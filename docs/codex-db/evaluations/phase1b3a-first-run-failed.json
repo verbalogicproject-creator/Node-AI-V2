@@ -1,0 +1,869 @@
+{
+  "database": "/root/reasoning-graph/kgs/codex.db",
+  "database_digest": "b2df2c7ab2937f1e23618136e978edc9f1cc3cec0d5a66028c5e05ae952393e8",
+  "fixture": "/root/reasoning-graph/systems/eco-system/extra/node-ai/docs/codex-db/blind-eval-v1.json",
+  "fixture_schema_version": "node-ai-codex-db-blind-eval-v1",
+  "metrics": {
+    "citation_validity": 1.0,
+    "critical_recall_at_5": 0.75,
+    "latency_ms": {
+      "max": 327.193,
+      "mean": 240.429,
+      "p95": 269.878
+    },
+    "mrr": 0.48333333333333334,
+    "no_evidence_accuracy": 0.75,
+    "recall_at_5": 0.6785714285714286
+  },
+  "no_evidence_observations": [
+    {
+      "id": "negative-zephyrium",
+      "passed": true,
+      "query": "zephyrium frobnicator",
+      "returned_ids": []
+    },
+    {
+      "id": "negative-quasarquilt",
+      "passed": false,
+      "query": "quasarquilt protocol",
+      "returned_ids": [
+        "section:a4e6ba064c44b57c4c6c9e92",
+        "section:4d87c66ff313a1e1053ce77c",
+        "section:59f1ed8b05f4ed04cfd61db9",
+        "section:78870eb90890b942862a31a9",
+        "section:e47fc56ca15b1a0c22d6efa8"
+      ]
+    },
+    {
+      "id": "negative-vellum",
+      "passed": true,
+      "query": "ultravellum chronoscope",
+      "returned_ids": []
+    },
+    {
+      "id": "negative-orchid",
+      "passed": true,
+      "query": "orchidaceous moonledger",
+      "returned_ids": []
+    }
+  ],
+  "observations": [
+    {
+      "citations_valid": true,
+      "critical": true,
+      "first_relevant_rank": 3,
+      "id": "project-instructions",
+      "intent": "project instruction discovery",
+      "passed": true,
+      "query": "How do I give Codex persistent instructions for one project?",
+      "relevant_ids": [],
+      "relevant_source_ids": [
+        "docs:agents-md"
+      ],
+      "returned_ids": [
+        "section:e5a3721bd0efb57390943ba4",
+        "section:1f94bc47626a927ebc021b8a",
+        "section:32a7de8e7c92b6d920032fd0",
+        "section:25ab3d1bf6c2c7ea9c7fe22d",
+        "section:69d1e77c33ea5f76964d5ae7"
+      ],
+      "returned_source_ids": [
+        "docs:codex-manual",
+        "docs:config-advanced",
+        "docs:agents-md",
+        "docs:subagents",
+        "docs:docs-index"
+      ]
+    },
+    {
+      "citations_valid": true,
+      "critical": false,
+      "first_relevant_rank": 1,
+      "id": "config-precedence",
+      "intent": "configuration location and precedence",
+      "passed": true,
+      "query": "Where is config.toml and which configuration value wins?",
+      "relevant_ids": [],
+      "relevant_source_ids": [
+        "docs:config-basic",
+        "docs:config-reference"
+      ],
+      "returned_ids": [
+        "section:6e7bca15b1c8691aea58ec4e",
+        "command:codex app-server generate-json-schema",
+        "command:codex app-server generate-ts",
+        "section:6e5a749e745be8a6c0129570",
+        "section:14e30f8df3e68c2b6e7d08b8"
+      ],
+      "returned_source_ids": [
+        "docs:config-reference",
+        "help:raw/app-server__generate-json-schema.stdout.txt",
+        "help:raw/app-server__generate-ts.stdout.txt",
+        "docs:codex-manual",
+        "docs:codex-manual"
+      ]
+    },
+    {
+      "citations_valid": true,
+      "critical": true,
+      "first_relevant_rank": 1,
+      "id": "workspace-network",
+      "intent": "network permission configuration",
+      "passed": true,
+      "query": "How can I allow network access inside the workspace sandbox?",
+      "relevant_ids": [],
+      "relevant_source_ids": [
+        "docs:agent-approvals-security",
+        "docs:permissions",
+        "docs:config-reference"
+      ],
+      "returned_ids": [
+        "section:fed1cb26c74d4cda4cd61af2",
+        "section:7bd1bef26497322a11d87114",
+        "section:8b623aec70fd48f38d06c3e9",
+        "section:eebf43b6e83f378b71c8adc6",
+        "section:cbf92051c432c06ea1354d07"
+      ],
+      "returned_source_ids": [
+        "docs:config-reference",
+        "docs:agent-approvals-security",
+        "docs:codex-manual",
+        "docs:codex-manual",
+        "docs:codex-manual"
+      ]
+    },
+    {
+      "citations_valid": true,
+      "critical": true,
+      "first_relevant_rank": null,
+      "id": "approval-policy",
+      "intent": "approval policy behavior",
+      "passed": false,
+      "query": "When should commands pause and ask me for approval?",
+      "relevant_ids": [],
+      "relevant_source_ids": [
+        "docs:agent-approvals-security",
+        "docs:config-advanced",
+        "docs:config-reference"
+      ],
+      "returned_ids": [
+        "section:c64e50b903b7d2aae19e9f09",
+        "section:568c58f6486dd2c4450a9f4d",
+        "section:e279af85659781b833f1330c",
+        "command:codex fork",
+        "command:codex resume"
+      ],
+      "returned_source_ids": [
+        "docs:codex-manual",
+        "docs:sandboxing",
+        "docs:codex-manual",
+        "help:raw/fork.stdout.txt",
+        "help:raw/resume.stdout.txt"
+      ]
+    },
+    {
+      "citations_valid": true,
+      "critical": true,
+      "first_relevant_rank": 1,
+      "id": "execution-rule",
+      "intent": "command execution rules",
+      "passed": true,
+      "query": "How do I create a rule that allows a specific shell command?",
+      "relevant_ids": [],
+      "relevant_source_ids": [
+        "docs:rules"
+      ],
+      "returned_ids": [
+        "section:d33b28223a4013d97c12cab8",
+        "section:73c7074593202eaf72bb741c",
+        "section:a3b320c87c87f28497267f1c",
+        "section:350739ac3683733e7b020db2",
+        "section:8b4b5befd12387c964639117"
+      ],
+      "returned_source_ids": [
+        "docs:rules",
+        "docs:codex-manual",
+        "docs:codex-manual",
+        "docs:agent-approvals-security",
+        "docs:codex-manual"
+      ]
+    },
+    {
+      "citations_valid": true,
+      "critical": false,
+      "first_relevant_rank": 1,
+      "id": "git-worktree",
+      "intent": "worktree workflow",
+      "passed": true,
+      "query": "How does Codex work with a Git worktree?",
+      "relevant_ids": [],
+      "relevant_source_ids": [
+        "docs:worktrees"
+      ],
+      "returned_ids": [
+        "section:9a86971870f47416b1c217ef",
+        "section:423c0a2e8a26c1b9b3a937a3",
+        "section:5d1a363603470b4958a4d76b",
+        "section:f58d3dc5d6ea59fd20ca3089",
+        "section:270f409b754120dfb2f7600b"
+      ],
+      "returned_source_ids": [
+        "docs:worktrees",
+        "docs:worktrees",
+        "docs:worktrees",
+        "docs:codex-manual",
+        "docs:codex-manual"
+      ]
+    },
+    {
+      "citations_valid": true,
+      "critical": false,
+      "first_relevant_rank": 3,
+      "id": "build-skill",
+      "intent": "skill authoring",
+      "passed": true,
+      "query": "How do I package reusable instructions as a skill?",
+      "relevant_ids": [],
+      "relevant_source_ids": [
+        "docs:build-skills",
+        "docs:skills-and-plugins"
+      ],
+      "returned_ids": [
+        "section:b287a1530a8fa0ab53fb5d76",
+        "section:86d97ac06cbd09bebaed3d11",
+        "section:089d5d1ac0aacba92adc2a5a",
+        "section:2f47e9a7e5d38f2a3606e39f",
+        "section:28342af4a2c0375e93c06885"
+      ],
+      "returned_source_ids": [
+        "docs:codex-manual",
+        "docs:codex-manual",
+        "docs:skills-and-plugins",
+        "docs:codex-manual",
+        "docs:codex-manual"
+      ]
+    },
+    {
+      "citations_valid": true,
+      "critical": false,
+      "first_relevant_rank": 1,
+      "id": "skill-vs-plugin",
+      "intent": "extension concept comparison",
+      "passed": true,
+      "query": "What is the difference between a skill and a plugin?",
+      "relevant_ids": [],
+      "relevant_source_ids": [
+        "docs:skills-and-plugins",
+        "docs:plugins"
+      ],
+      "returned_ids": [
+        "section:089d5d1ac0aacba92adc2a5a",
+        "section:b287a1530a8fa0ab53fb5d76",
+        "section:f3b3bd5efbf3d5680bf5f26a",
+        "section:514242c9f1474925bbc25f65",
+        "section:2f47e9a7e5d38f2a3606e39f"
+      ],
+      "returned_source_ids": [
+        "docs:skills-and-plugins",
+        "docs:codex-manual",
+        "docs:codex-manual",
+        "docs:worktrees",
+        "docs:codex-manual"
+      ]
+    },
+    {
+      "citations_valid": true,
+      "critical": false,
+      "first_relevant_rank": 1,
+      "id": "tool-hook",
+      "intent": "hook configuration",
+      "passed": true,
+      "query": "How do I run a lifecycle hook after a tool call?",
+      "relevant_ids": [],
+      "relevant_source_ids": [
+        "docs:hooks"
+      ],
+      "returned_ids": [
+        "section:93fd06d4f2a634218ae370f0",
+        "section:03ab206be012695b2a909096",
+        "section:a7d4c25b0401028db05d256d",
+        "section:468aa56ffac0a428ed907376",
+        "section:379a50b9e1b859955ace7c9d"
+      ],
+      "returned_source_ids": [
+        "docs:hooks",
+        "docs:codex-manual",
+        "docs:hooks",
+        "docs:codex-manual",
+        "docs:hooks"
+      ]
+    },
+    {
+      "citations_valid": true,
+      "critical": true,
+      "first_relevant_rank": 1,
+      "id": "spawn-subagent",
+      "intent": "multi-agent configuration",
+      "passed": true,
+      "query": "How do I configure and spawn subagents?",
+      "relevant_ids": [],
+      "relevant_source_ids": [
+        "docs:subagents"
+      ],
+      "returned_ids": [
+        "section:ad1b7db47fdce71eefdd6ffc",
+        "section:df67e5311efab9acfe233caf",
+        "section:e4adf1b764b451d01819c5dc",
+        "section:e2dd10e1b229355175a80581",
+        "section:66e4ff89554bd46975c7b90c"
+      ],
+      "returned_source_ids": [
+        "docs:subagents",
+        "docs:subagents",
+        "docs:codex-manual",
+        "docs:subagents",
+        "docs:codex-manual"
+      ]
+    },
+    {
+      "citations_valid": true,
+      "critical": true,
+      "first_relevant_rank": 5,
+      "id": "mcp-stdio",
+      "intent": "MCP server setup",
+      "passed": true,
+      "query": "How do I add an MCP server that communicates over stdio?",
+      "relevant_ids": [
+        "command:codex mcp add"
+      ],
+      "relevant_source_ids": [
+        "docs:mcp"
+      ],
+      "returned_ids": [
+        "section:c6f245ee913ea2b7c226ac46",
+        "section:bbd473f4f794e97e85080c7d",
+        "section:60c37e6f127fc32fbd3941dc",
+        "section:426f2d0fa0efc0eb9b55f998",
+        "section:8c1007c9d60875fb34b19037"
+      ],
+      "returned_source_ids": [
+        "docs:codex-manual",
+        "docs:developer-commands",
+        "docs:codex-manual",
+        "docs:codex-manual",
+        "docs:mcp"
+      ]
+    },
+    {
+      "citations_valid": true,
+      "critical": true,
+      "first_relevant_rank": 1,
+      "id": "mcp-oauth",
+      "intent": "MCP authentication",
+      "passed": true,
+      "query": "How do I sign in to an OAuth MCP server?",
+      "relevant_ids": [
+        "command:codex mcp login"
+      ],
+      "relevant_source_ids": [
+        "docs:mcp"
+      ],
+      "returned_ids": [
+        "section:781816906a647020dbf1c72c",
+        "section:915042c252589e8202911a5a",
+        "section:5dafef6b4582798916dfa1ee",
+        "section:60c37e6f127fc32fbd3941dc",
+        "section:2f656ebc0f3b8ba665bb4b3f"
+      ],
+      "returned_source_ids": [
+        "docs:mcp",
+        "docs:mcp",
+        "docs:codex-manual",
+        "docs:codex-manual",
+        "docs:codex-manual"
+      ]
+    },
+    {
+      "citations_valid": true,
+      "critical": true,
+      "first_relevant_rank": null,
+      "id": "ci-jsonl",
+      "intent": "non-interactive automation",
+      "passed": false,
+      "query": "How can I run Codex in CI and save JSONL events?",
+      "relevant_ids": [],
+      "relevant_source_ids": [
+        "docs:non-interactive-mode"
+      ],
+      "returned_ids": [
+        "section:0eb3b7e95d70311f84815d78",
+        "section:a276ded4b9ba2ba749c1e50e",
+        "section:3c40e1d2c870518f4fedf197",
+        "option:codex exec:--json",
+        "option:codex exec review:--json"
+      ],
+      "returned_source_ids": [
+        "docs:codex-manual",
+        "docs:codex-manual",
+        "docs:codex-manual",
+        "help:raw/exec.stdout.txt",
+        "help:raw/exec__review.stdout.txt"
+      ]
+    },
+    {
+      "citations_valid": true,
+      "critical": true,
+      "first_relevant_rank": 1,
+      "id": "output-schema",
+      "intent": "structured non-interactive output",
+      "passed": true,
+      "query": "How do I constrain the final response to a JSON schema?",
+      "relevant_ids": [
+        "option:codex exec:--output-schema"
+      ],
+      "relevant_source_ids": [
+        "docs:non-interactive-mode"
+      ],
+      "returned_ids": [
+        "section:275854a9799904c2c4fc03df",
+        "option:codex exec:--output-schema",
+        "option:codex exec resume:--output-schema",
+        "option:codex exec review:--output-schema",
+        "option:codex exec fork:--output-schema"
+      ],
+      "returned_source_ids": [
+        "docs:non-interactive-mode",
+        "help:raw/exec.stdout.txt",
+        "help:raw/exec__resume.stdout.txt",
+        "help:raw/exec__review.stdout.txt",
+        "help:raw/exec__fork.stdout.txt"
+      ]
+    },
+    {
+      "citations_valid": true,
+      "critical": false,
+      "first_relevant_rank": 2,
+      "id": "continue-session",
+      "intent": "session resume",
+      "passed": true,
+      "query": "How do I continue the most recent interactive session?",
+      "relevant_ids": [
+        "command:codex resume"
+      ],
+      "relevant_source_ids": [
+        "docs:cli"
+      ],
+      "returned_ids": [
+        "section:3ed936d0a5979524b9363730",
+        "command:codex resume",
+        "section:1692034f61f873456d2b988e",
+        "option:codex resume:--last",
+        "section:1f7f21627bfa309db54eabfa"
+      ],
+      "returned_source_ids": [
+        "docs:codex-manual",
+        "help:raw/resume.stdout.txt",
+        "docs:developer-commands",
+        "help:raw/resume.stdout.txt",
+        "docs:developer-commands"
+      ]
+    },
+    {
+      "citations_valid": true,
+      "critical": false,
+      "first_relevant_rank": null,
+      "id": "code-review",
+      "intent": "review workflow",
+      "passed": false,
+      "query": "How do I start a code review from the command line?",
+      "relevant_ids": [
+        "command:codex review"
+      ],
+      "relevant_source_ids": [
+        "docs:code-review"
+      ],
+      "returned_ids": [
+        "section:973a68a78b4c8b9586cc54c5",
+        "section:da24c54ab3bfbf6698d00bd8",
+        "section:ec8492b0394374be3b13171a",
+        "section:042151a7dfa72601cb688746",
+        "section:f0bab1e204230d58a7e1d3c5"
+      ],
+      "returned_source_ids": [
+        "docs:codex-manual",
+        "docs:prompting",
+        "docs:codex-manual",
+        "docs:developer-commands",
+        "docs:codex-manual"
+      ]
+    },
+    {
+      "citations_valid": true,
+      "critical": false,
+      "first_relevant_rank": null,
+      "id": "login-status",
+      "intent": "authentication status",
+      "passed": false,
+      "query": "How can I check whether the CLI is logged in?",
+      "relevant_ids": [
+        "command:codex login status"
+      ],
+      "relevant_source_ids": [
+        "docs:authentication"
+      ],
+      "returned_ids": [
+        "section:66726ec2ff0acacf88042175",
+        "section:973a68a78b4c8b9586cc54c5",
+        "section:7d4944c8850aed8200f3d03d",
+        "section:822fb7c891631d4aa8e4b482",
+        "section:2782905aad5e63f4f14cabb7"
+      ],
+      "returned_source_ids": [
+        "docs:codex-manual",
+        "docs:codex-manual",
+        "docs:codex-manual",
+        "docs:codex-manual",
+        "docs:prompting"
+      ]
+    },
+    {
+      "citations_valid": true,
+      "critical": false,
+      "first_relevant_rank": 3,
+      "id": "fish-completion",
+      "intent": "shell completion generation",
+      "passed": true,
+      "query": "How do I generate tab completion for the fish shell?",
+      "relevant_ids": [
+        "command:codex completion"
+      ],
+      "relevant_source_ids": [],
+      "returned_ids": [
+        "section:a11a1ba2b4b89ab6203f947a",
+        "section:49374ed71ed24afd166d80a1",
+        "command:codex completion",
+        "section:f6f714c4917d6a86d80110e3",
+        "section:5547ccec64e86a910a3783ea"
+      ],
+      "returned_source_ids": [
+        "docs:cli-customization",
+        "docs:codex-manual",
+        "help:raw/completion.stdout.txt",
+        "docs:developer-commands",
+        "docs:codex-manual"
+      ]
+    },
+    {
+      "citations_valid": true,
+      "critical": false,
+      "first_relevant_rank": 2,
+      "id": "model-effort",
+      "intent": "model configuration",
+      "passed": true,
+      "query": "How do I choose a model and set its reasoning effort?",
+      "relevant_ids": [],
+      "relevant_source_ids": [
+        "docs:models",
+        "docs:config-reference",
+        "docs:config-advanced"
+      ],
+      "returned_ids": [
+        "section:f3d5ab7e6b0d0ee87058dac8",
+        "section:e17e4bc863fea6d867969bfc",
+        "section:6290e9b86accbbb29a8495a9",
+        "section:c75e175f702386046f5e62a8",
+        "section:e2dd10e1b229355175a80581"
+      ],
+      "returned_source_ids": [
+        "docs:codex-manual",
+        "docs:config-reference",
+        "docs:models",
+        "docs:models",
+        "docs:subagents"
+      ]
+    },
+    {
+      "citations_valid": true,
+      "critical": false,
+      "first_relevant_rank": 2,
+      "id": "local-model",
+      "intent": "local model provider",
+      "passed": true,
+      "query": "How can I run with a local Ollama provider?",
+      "relevant_ids": [
+        "option:codex:--oss",
+        "option:codex:--local-provider"
+      ],
+      "relevant_source_ids": [
+        "docs:open-source",
+        "docs:cli"
+      ],
+      "returned_ids": [
+        "section:7979377b4f8e8f6fb30b62da",
+        "option:codex:--local-provider",
+        "option:codex delete:--local-provider",
+        "option:codex resume:--local-provider",
+        "option:codex queue:--local-provider"
+      ],
+      "returned_source_ids": [
+        "docs:config-advanced",
+        "help:raw/root.stdout.txt",
+        "help:raw/delete.stdout.txt",
+        "help:raw/resume.stdout.txt",
+        "help:raw/queue.stdout.txt"
+      ]
+    },
+    {
+      "citations_valid": true,
+      "critical": false,
+      "first_relevant_rank": 1,
+      "id": "app-server-typescript",
+      "intent": "app-server code generation",
+      "passed": true,
+      "query": "How do I generate TypeScript bindings for the app server protocol?",
+      "relevant_ids": [
+        "command:codex app-server generate-ts"
+      ],
+      "relevant_source_ids": [
+        "docs:app-server"
+      ],
+      "returned_ids": [
+        "command:codex app-server generate-ts",
+        "command:codex app-server",
+        "section:d352378328c88f8398e3ba0b",
+        "section:945932d30f1dbd6efab00720",
+        "section:bbd473f4f794e97e85080c7d"
+      ],
+      "returned_source_ids": [
+        "help:raw/app-server__generate-ts.stdout.txt",
+        "help:raw/app-server.stdout.txt",
+        "docs:app-server",
+        "docs:codex-manual",
+        "docs:developer-commands"
+      ]
+    },
+    {
+      "citations_valid": true,
+      "critical": false,
+      "first_relevant_rank": null,
+      "id": "remote-pair",
+      "intent": "remote-control pairing",
+      "passed": false,
+      "query": "How do I pair remote control with this device?",
+      "relevant_ids": [
+        "command:codex remote-control pair"
+      ],
+      "relevant_source_ids": [],
+      "returned_ids": [
+        "section:577649ced9e538630726b8e2",
+        "section:aa564458cbf5c10323b5a197",
+        "section:55064d4ecf8947739e40a4e6",
+        "option:codex remote-control pair:--json",
+        "option:codex remote-control pair:--help"
+      ],
+      "returned_source_ids": [
+        "docs:codex-manual",
+        "docs:developer-commands",
+        "docs:codex-manual",
+        "help:raw/remote-control__pair.stdout.txt",
+        "help:raw/remote-control__pair.stdout.txt"
+      ]
+    },
+    {
+      "citations_valid": true,
+      "critical": false,
+      "first_relevant_rank": null,
+      "id": "disable-feature",
+      "intent": "feature-state mutation command",
+      "passed": false,
+      "query": "How can I disable one feature flag?",
+      "relevant_ids": [
+        "command:codex features disable"
+      ],
+      "relevant_source_ids": [],
+      "returned_ids": [
+        "command:codex migrate-rollouts",
+        "section:d95d7f02373ffbc704533fce",
+        "section:d33b28223a4013d97c12cab8",
+        "section:5547ccec64e86a910a3783ea",
+        "command:codex debug prompt-input"
+      ],
+      "returned_source_ids": [
+        "help:raw/migrate-rollouts.stdout.txt",
+        "docs:codex-manual",
+        "docs:rules",
+        "docs:codex-manual",
+        "help:raw/debug__prompt-input.stdout.txt"
+      ]
+    },
+    {
+      "citations_valid": true,
+      "critical": false,
+      "first_relevant_rank": null,
+      "id": "archive-restore",
+      "intent": "conversation archival lifecycle",
+      "passed": false,
+      "query": "How do I archive a conversation and restore it later?",
+      "relevant_ids": [
+        "command:codex archive",
+        "command:codex unarchive"
+      ],
+      "relevant_source_ids": [],
+      "returned_ids": [
+        "section:4441c615711d5bc6bc79f966",
+        "section:42756d082363daad0c46359f",
+        "section:ff168585847b730c76efe42f",
+        "section:e817e6a526d285d5ab97699d",
+        "option:codex archive:--image"
+      ],
+      "returned_source_ids": [
+        "docs:developer-commands",
+        "docs:worktrees",
+        "docs:codex-manual",
+        "docs:developer-commands",
+        "help:raw/archive.stdout.txt"
+      ]
+    },
+    {
+      "citations_valid": true,
+      "critical": false,
+      "first_relevant_rank": null,
+      "id": "plugin-marketplace",
+      "intent": "plugin marketplace configuration",
+      "passed": false,
+      "query": "How do I add another plugin marketplace?",
+      "relevant_ids": [
+        "command:codex plugin marketplace add"
+      ],
+      "relevant_source_ids": [
+        "docs:plugins"
+      ],
+      "returned_ids": [
+        "section:455f1f7383cea4b052dc5e61",
+        "section:f3b3bd5efbf3d5680bf5f26a",
+        "section:42a7f4c4f3c19d14f31354b9",
+        "command:codex plugin add",
+        "section:f65eb28aae290977ffd7e392"
+      ],
+      "returned_source_ids": [
+        "docs:codex-manual",
+        "docs:codex-manual",
+        "docs:codex-manual",
+        "help:raw/plugin__add.stdout.txt",
+        "docs:developer-commands"
+      ]
+    },
+    {
+      "citations_valid": true,
+      "critical": true,
+      "first_relevant_rank": 2,
+      "id": "removed-mcp-server",
+      "intent": "documented/runtime conflict",
+      "passed": true,
+      "query": "Why is the old Codex MCP server command being removed?",
+      "relevant_ids": [
+        "command:codex mcp-server"
+      ],
+      "relevant_source_ids": [
+        "docs:mcp-server-removal"
+      ],
+      "returned_ids": [
+        "section:5421d30d0e7eeb52ae6483b8",
+        "section:7e7932c94b15064606a99eab",
+        "section:de8ccdc0589cac22883b2b29",
+        "section:2fbb5d7fe8b4b90f60f741cc",
+        "section:843f1555f1e069116e106fe7"
+      ],
+      "returned_source_ids": [
+        "docs:developer-commands",
+        "docs:mcp-server-removal",
+        "docs:codex-manual",
+        "docs:docs-index",
+        "docs:app-server"
+      ]
+    },
+    {
+      "citations_valid": true,
+      "critical": true,
+      "first_relevant_rank": 3,
+      "id": "ignore-rules",
+      "intent": "one-run rule bypass option",
+      "passed": true,
+      "query": "How can one non-interactive run ignore repository rules?",
+      "relevant_ids": [
+        "option:codex exec:--ignore-rules"
+      ],
+      "relevant_source_ids": [],
+      "returned_ids": [
+        "section:e6e3955afd6d7db878c5e012",
+        "section:f5cc99a58a24b6270514347c",
+        "option:codex exec:--ignore-rules",
+        "option:codex exec resume:--ignore-rules",
+        "option:codex exec fork:--ignore-rules"
+      ],
+      "returned_source_ids": [
+        "docs:codex-manual",
+        "docs:non-interactive-mode",
+        "help:raw/exec.stdout.txt",
+        "help:raw/exec__resume.stdout.txt",
+        "help:raw/exec__fork.stdout.txt"
+      ]
+    },
+    {
+      "citations_valid": true,
+      "critical": true,
+      "first_relevant_rank": null,
+      "id": "extra-writable-dir",
+      "intent": "additional writable root option",
+      "passed": false,
+      "query": "How do I grant access to another writable directory?",
+      "relevant_ids": [
+        "option:codex:--add-dir",
+        "option:codex exec:--add-dir"
+      ],
+      "relevant_source_ids": [
+        "docs:agent-approvals-security"
+      ],
+      "returned_ids": [
+        "section:66726ec2ff0acacf88042175",
+        "section:4681c1293173e1cd3b39ddaf",
+        "section:3c40e1d2c870518f4fedf197",
+        "section:d00b230eacf9853b0211b6d7",
+        "section:7f7db90e698f9032dba35980"
+      ],
+      "returned_source_ids": [
+        "docs:codex-manual",
+        "docs:auto-review",
+        "docs:codex-manual",
+        "docs:developer-commands",
+        "docs:codex-manual"
+      ]
+    }
+  ],
+  "population": {
+    "independence_basis": "No query output from this fixture was inspected while authoring or labeling it. Query text is natural operator language rather than copied command names where practical. The set is immutable after its first checkpoint; failures produce retrieval changes or a separately versioned future cohort, never edits to this cohort.",
+    "independent_queries": 28,
+    "judge": "Relevance labels authored after builder completion from pre-existing operator needs and the official source inventory; the fixture is checkpointed before its first retrieval run.",
+    "no_evidence_queries": 4,
+    "queries": 28
+  },
+  "proof_limit": "Held-out operator-intent results apply to this frozen fixture, database digest, retrieval recipe, and device run; they do not prove broad external generalization.",
+  "quality_passed": false,
+  "quality_qualification": "FAILED_FROZEN_LEXICAL_BASELINE",
+  "regression_passed": false,
+  "schema_version": "node-ai-codex-db-evaluation-v2",
+  "threshold_results": {
+    "citation_validity": true,
+    "critical_recall_at_5": false,
+    "mrr": false,
+    "no_evidence_accuracy": false,
+    "recall_at_5": false
+  },
+  "thresholds": {
+    "citation_validity": 1.0,
+    "critical_recall_at_5": 1.0,
+    "mrr": 0.7,
+    "no_evidence_accuracy": 1.0,
+    "recall_at_5": 0.85
+  }
+}

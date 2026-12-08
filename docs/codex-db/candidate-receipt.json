@@ -1,0 +1,53 @@
+{
+  "schema_version": "node-ai-codex-db-candidate-receipt-v1",
+  "date": "2026-09-12",
+  "artifact": {
+    "manual_test_path": "/tmp/codex-a.db",
+    "published": false,
+    "bytes": 18137088,
+    "sha256": "1f14b6ca71d6bad57611564dd3e410b419f379d370eb0afc192b845e90aae223",
+    "logical_digest": "b2df2c7ab2937f1e23618136e978edc9f1cc3cec0d5a66028c5e05ae952393e8",
+    "input_digest": "7cbcbc0a1103ede08e61f6d972027e6080af6eabf79b27131e9ebb7c5e2bb633"
+  },
+  "counts": {
+    "sources": 112,
+    "nodes": 3568,
+    "edges": 3527,
+    "commands": 72,
+    "options": 569,
+    "arguments": 37,
+    "features": 135,
+    "aliases": 853,
+    "examples": 1204,
+    "chunks": 2176,
+    "conflicts": 1,
+    "unresolved_fragments": 35
+  },
+  "verification": {
+    "byte_identical_two_builds": true,
+    "integrity_check": "ok",
+    "foreign_key_violations": 0,
+    "focused_tests": "4 passed",
+    "builder_regression_queries": 10,
+    "recall_at_5": 1.0,
+    "critical_recall_at_5": 1.0,
+    "independent_blind_queries": 0,
+    "quality_qualification": "NOT_ESTABLISHED",
+    "visual_100_nodes_bytes": 18933,
+    "owner_manual_cli": {
+      "status": "pass",
+      "tested_logical_digest": "5f607a422060945ddb57f5d838537e81606016fa63fb6d60cee70e4517b1e92e",
+      "commands": [
+        "status",
+        "show e",
+        "query approval policy",
+        "query multi_agent",
+        "conflicts",
+        "visualize 250"
+      ],
+      "followup_change": "Conflict disposition wording only; rebuilt candidate was byte-deterministic and its corrected conflict response was smoke-tested.",
+      "visual_artifact_generated_bytes": 47122,
+      "browser_render_explicitly_confirmed": false
+    }
+  }
+}

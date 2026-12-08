@@ -1,0 +1,2011 @@
+{
+  "captured_at": "2026-09-12T16:20:45.474051Z",
+  "codex_binary": {
+    "requested": "codex",
+    "resolved": "/root/.local/bin/codex"
+  },
+  "commands": [
+    {
+      "argv": [
+        "codex",
+        "--help"
+      ],
+      "command_path": [],
+      "discovered_subcommands": [
+        "agents",
+        "exec",
+        "review",
+        "login",
+        "logout",
+        "mcp",
+        "plugin",
+        "mcp-server",
+        "app-server",
+        "remote-control",
+        "completion",
+        "update",
+        "doctor",
+        "sandbox",
+        "debug",
+        "apply",
+        "resume",
+        "queue",
+        "archive",
+        "delete",
+        "migrate-rollouts",
+        "unarchive",
+        "fork",
+        "cloud",
+        "exec-server",
+        "features",
+        "help"
+      ],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/root.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 5651,
+        "path": "raw/root.stdout.txt",
+        "sha256": "50647aa27059558adc3a6a3b9c6faa2a74f71e8e71d5a2eec63942d1cd92756d"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "agents",
+        "--help"
+      ],
+      "command_path": [
+        "agents"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/agents.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1347,
+        "path": "raw/agents.stdout.txt",
+        "sha256": "ebc077925f0f9bb9d96675a0fa1d3391f29eec95475a0fd4f4bbc72acdb1b7a6"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "exec",
+        "--help"
+      ],
+      "command_path": [
+        "exec"
+      ],
+      "discovered_subcommands": [
+        "resume",
+        "fork",
+        "review",
+        "help"
+      ],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/exec.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 3957,
+        "path": "raw/exec.stdout.txt",
+        "sha256": "e504bac5a6364566fbe408132dec7993639def9258ece34e8352f51f8d43687c"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "review",
+        "--help"
+      ],
+      "command_path": [
+        "review"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/review.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1383,
+        "path": "raw/review.stdout.txt",
+        "sha256": "cea76537e3c698800cad0181fcd31c87f321e3f3c3363d5b9572be50661dfeb6"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "login",
+        "--help"
+      ],
+      "command_path": [
+        "login"
+      ],
+      "discovered_subcommands": [
+        "status",
+        "help"
+      ],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/login.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1226,
+        "path": "raw/login.stdout.txt",
+        "sha256": "06ef70370c92189627bf3d969c6b304506f5b161f8f751496a02668d2103771f"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "logout",
+        "--help"
+      ],
+      "command_path": [
+        "logout"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/logout.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 833,
+        "path": "raw/logout.stdout.txt",
+        "sha256": "93fb09bdb7d5c8ad68a49253488b88163595249490b72414d029d2dea477a9bf"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "mcp",
+        "--help"
+      ],
+      "command_path": [
+        "mcp"
+      ],
+      "discovered_subcommands": [
+        "list",
+        "get",
+        "add",
+        "remove",
+        "login",
+        "logout",
+        "help"
+      ],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/mcp.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 982,
+        "path": "raw/mcp.stdout.txt",
+        "sha256": "9e7d1a796b488470f391207bc994f268a100d85e7b2224e04b1514b8787bad09"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "plugin",
+        "--help"
+      ],
+      "command_path": [
+        "plugin"
+      ],
+      "discovered_subcommands": [
+        "add",
+        "list",
+        "marketplace",
+        "remove",
+        "help"
+      ],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/plugin.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1194,
+        "path": "raw/plugin.stdout.txt",
+        "sha256": "a517a3a2d1801d812751d98c8bc4d27de6bb5367aafc67495e0cde3a99680124"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "mcp-server",
+        "--help"
+      ],
+      "command_path": [
+        "mcp-server"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/mcp-server.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 968,
+        "path": "raw/mcp-server.stdout.txt",
+        "sha256": "4f3521b8e79705153d925eb2ffa32e206888839644092b28b64c68c67bce53c2"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "app-server",
+        "--help"
+      ],
+      "command_path": [
+        "app-server"
+      ],
+      "discovered_subcommands": [
+        "daemon",
+        "proxy",
+        "generate-ts",
+        "generate-json-schema",
+        "help"
+      ],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/app-server.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 3206,
+        "path": "raw/app-server.stdout.txt",
+        "sha256": "95d290035d274e91e6f85b9af63e9a3fd2cf70a2295d9eedbfc23a2ee82d4383"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "remote-control",
+        "--help"
+      ],
+      "command_path": [
+        "remote-control"
+      ],
+      "discovered_subcommands": [
+        "start",
+        "stop",
+        "pair",
+        "help"
+      ],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/remote-control.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1172,
+        "path": "raw/remote-control.stdout.txt",
+        "sha256": "133990a81e1bb6d882d7e8b3a07c691e0054212cbfa798cb0f629a3613f6846e"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "completion",
+        "--help"
+      ],
+      "command_path": [
+        "completion"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/completion.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1006,
+        "path": "raw/completion.stdout.txt",
+        "sha256": "8a48b5216ca30ec1254d019997419404b76de7f0b5467e86d9428a0384394487"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "update",
+        "--help"
+      ],
+      "command_path": [
+        "update"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/update.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 827,
+        "path": "raw/update.stdout.txt",
+        "sha256": "f95f87b22c25ccc49f20ec5c15d68181b1ab5a90ae6659aa51e6c16e40e9baf0"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "doctor",
+        "--help"
+      ],
+      "command_path": [
+        "doctor"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/doctor.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1217,
+        "path": "raw/doctor.stdout.txt",
+        "sha256": "ec1fc4ad3912ac286f726fd7ff536c7121b80d60a5bbca64cb839ddeedc803e1"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "sandbox",
+        "--help"
+      ],
+      "command_path": [
+        "sandbox"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/sandbox.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1048,
+        "path": "raw/sandbox.stdout.txt",
+        "sha256": "a7ea6c5e35d1bcafaec716327e1672089097530dbaf97a9a1fba36c5e2674f4d"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "debug",
+        "--help"
+      ],
+      "command_path": [
+        "debug"
+      ],
+      "discovered_subcommands": [
+        "models",
+        "app-server",
+        "prompt-input",
+        "help"
+      ],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/debug.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1074,
+        "path": "raw/debug.stdout.txt",
+        "sha256": "543c51e93af525eafdeb308da60f15fc92062f1e5ce3aed1b2edfb4debfdddeb"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "apply",
+        "--help"
+      ],
+      "command_path": [
+        "apply"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/apply.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 926,
+        "path": "raw/apply.stdout.txt",
+        "sha256": "b952a389bb44437640f1cb784bfcd416027baeb4d91c39442d84ffa937c47360"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "resume",
+        "--help"
+      ],
+      "command_path": [
+        "resume"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/resume.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 4114,
+        "path": "raw/resume.stdout.txt",
+        "sha256": "181dc1f2d2ac2bdbcfccb1a4c8626e63c4f3efb8dd245405d5351779f6650ef0"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "queue",
+        "--help"
+      ],
+      "command_path": [
+        "queue"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/queue.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 2946,
+        "path": "raw/queue.stdout.txt",
+        "sha256": "1c1bed6b2c7620c6f661114c7469d22286431b409f2e15446552a19ce75eb797"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "archive",
+        "--help"
+      ],
+      "command_path": [
+        "archive"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/archive.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 2907,
+        "path": "raw/archive.stdout.txt",
+        "sha256": "1af07fbe6724d3350667f41e44e5c597d4a15e74fb54382db957513951fd1ec9"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "delete",
+        "--help"
+      ],
+      "command_path": [
+        "delete"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/delete.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 2991,
+        "path": "raw/delete.stdout.txt",
+        "sha256": "56717fa20e22b5e14333300f8ecfbf7b2fe5e2e0b3b352639f93742248fd6c07"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "migrate-rollouts",
+        "--help"
+      ],
+      "command_path": [
+        "migrate-rollouts"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/migrate-rollouts.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1328,
+        "path": "raw/migrate-rollouts.stdout.txt",
+        "sha256": "d0656b2cb51454560769b123bd74ea73678d982aea5dfdd568b3a937fe7d98cf"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "unarchive",
+        "--help"
+      ],
+      "command_path": [
+        "unarchive"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/unarchive.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 2911,
+        "path": "raw/unarchive.stdout.txt",
+        "sha256": "b9e3b1c1140e320a3602e060b4d252233371327f546a5cf5c73fe1f131349d41"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "fork",
+        "--help"
+      ],
+      "command_path": [
+        "fork"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/fork.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 3980,
+        "path": "raw/fork.stdout.txt",
+        "sha256": "ac1dc728a6491a6db82ff5e77ee5203a1eec5ecca3de52587cfdd63ba1cfed64"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "cloud",
+        "--help"
+      ],
+      "command_path": [
+        "cloud"
+      ],
+      "discovered_subcommands": [
+        "exec",
+        "status",
+        "list",
+        "apply",
+        "diff",
+        "help"
+      ],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/cloud.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1250,
+        "path": "raw/cloud.stdout.txt",
+        "sha256": "56877a6b0c1eb44915348b62b5a8b1d9d10a8e49e5b9c549c9200b82c2540cb2"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "exec-server",
+        "--help"
+      ],
+      "command_path": [
+        "exec-server"
+      ],
+      "discovered_subcommands": [
+        "forward",
+        "help"
+      ],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/exec-server.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1963,
+        "path": "raw/exec-server.stdout.txt",
+        "sha256": "5f3218ebbf177360e79b06c70991e342aead7e843d3284ddec9ac44785775a2a"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "features",
+        "--help"
+      ],
+      "command_path": [
+        "features"
+      ],
+      "discovered_subcommands": [
+        "list",
+        "enable",
+        "disable",
+        "help"
+      ],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/features.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1061,
+        "path": "raw/features.stdout.txt",
+        "sha256": "dbbe49450f954f7ca9a00f761ef88842a3f24df3d864bbdfe57603f6dc36a804"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "exec",
+        "resume",
+        "--help"
+      ],
+      "command_path": [
+        "exec",
+        "resume"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/exec__resume.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 2809,
+        "path": "raw/exec__resume.stdout.txt",
+        "sha256": "8746529c945b4342fc140f68e4f4d0893c945be73fe2d6892573fa235454308d"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "exec",
+        "fork",
+        "--help"
+      ],
+      "command_path": [
+        "exec",
+        "fork"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/exec__fork.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 2516,
+        "path": "raw/exec__fork.stdout.txt",
+        "sha256": "b24e199f352021b31d5300c210a6abd4a72b99c52c3a783e296ef88ec29828f7"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "exec",
+        "review",
+        "--help"
+      ],
+      "command_path": [
+        "exec",
+        "review"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/exec__review.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 2639,
+        "path": "raw/exec__review.stdout.txt",
+        "sha256": "0d6cde621f0c8193da37b46b30f9d2247aa736b521ac96b4205d26f8c77b2843"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "login",
+        "status",
+        "--help"
+      ],
+      "command_path": [
+        "login",
+        "status"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/login__status.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 816,
+        "path": "raw/login__status.stdout.txt",
+        "sha256": "062ee82e04a07d4b62d4940c2b0101b67f7172bec797f35599867224bda9970b"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "mcp",
+        "list",
+        "--help"
+      ],
+      "command_path": [
+        "mcp",
+        "list"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/mcp__list.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 855,
+        "path": "raw/mcp__list.stdout.txt",
+        "sha256": "0436971e8964b5da4d13fee80507de6311f444e0717926a2da6df72ea681b245"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "mcp",
+        "get",
+        "--help"
+      ],
+      "command_path": [
+        "mcp",
+        "get"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/mcp__get.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 928,
+        "path": "raw/mcp__get.stdout.txt",
+        "sha256": "f310d09fb1a70487659715028fef0e21bfd1fff0682199184de0419a7e454f28"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "mcp",
+        "add",
+        "--help"
+      ],
+      "command_path": [
+        "mcp",
+        "add"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/mcp__add.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1739,
+        "path": "raw/mcp__add.stdout.txt",
+        "sha256": "16606aab03f6c1389ca2097c6e8a820bc33c641f41843f46e49d2c08c12ec38d"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "mcp",
+        "remove",
+        "--help"
+      ],
+      "command_path": [
+        "mcp",
+        "remove"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/mcp__remove.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 880,
+        "path": "raw/mcp__remove.stdout.txt",
+        "sha256": "47372f7b4e016fe126d061c1e21e5a93a4b8a463850f661d00400ee410587b27"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "mcp",
+        "login",
+        "--help"
+      ],
+      "command_path": [
+        "mcp",
+        "login"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/mcp__login.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1142,
+        "path": "raw/mcp__login.stdout.txt",
+        "sha256": "8dde0800f15788e14862268ce4102c18979d0c8d038e13f047369b885a731195"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "mcp",
+        "logout",
+        "--help"
+      ],
+      "command_path": [
+        "mcp",
+        "logout"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/mcp__logout.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 874,
+        "path": "raw/mcp__logout.stdout.txt",
+        "sha256": "4254238ac16d0bbd5523eb9a07a0af074a8e663b3b48ab35d4762edcb01b141a"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "plugin",
+        "add",
+        "--help"
+      ],
+      "command_path": [
+        "plugin",
+        "add"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/plugin__add.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1346,
+        "path": "raw/plugin__add.stdout.txt",
+        "sha256": "7a8058c501cb88472e9a76c936b36cbc878bc1fe8d91fb889a627de35a13a9f6"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "plugin",
+        "list",
+        "--help"
+      ],
+      "command_path": [
+        "plugin",
+        "list"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/plugin__list.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1226,
+        "path": "raw/plugin__list.stdout.txt",
+        "sha256": "8713d975a75091c7be8852215e5ac39b4c61764080d0540d7e81e850ca623afa"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "plugin",
+        "marketplace",
+        "--help"
+      ],
+      "command_path": [
+        "plugin",
+        "marketplace"
+      ],
+      "discovered_subcommands": [
+        "add",
+        "list",
+        "upgrade",
+        "remove",
+        "help"
+      ],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/plugin__marketplace.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1232,
+        "path": "raw/plugin__marketplace.stdout.txt",
+        "sha256": "d0da9efccab098da6b32bdd8e84f649bcf60fd4fb261eb80491ba1b02cda7487"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "plugin",
+        "remove",
+        "--help"
+      ],
+      "command_path": [
+        "plugin",
+        "remove"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/plugin__remove.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1342,
+        "path": "raw/plugin__remove.stdout.txt",
+        "sha256": "e5f987001cebb1530f2971ffd0b4eaf48fb3f930bb58ac8daae663fd51457af3"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "app-server",
+        "daemon",
+        "--help"
+      ],
+      "command_path": [
+        "app-server",
+        "daemon"
+      ],
+      "discovered_subcommands": [
+        "bootstrap",
+        "start",
+        "restart",
+        "enable-remote-control",
+        "disable-remote-control",
+        "stop",
+        "version",
+        "help"
+      ],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/app-server__daemon.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1587,
+        "path": "raw/app-server__daemon.stdout.txt",
+        "sha256": "9f53c5e6402a69475a89e4517667745cb80ccdf5837951966a8b1b70ab31192f"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "app-server",
+        "proxy",
+        "--help"
+      ],
+      "command_path": [
+        "app-server",
+        "proxy"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/app-server__proxy.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 955,
+        "path": "raw/app-server__proxy.stdout.txt",
+        "sha256": "5059c3cd5cbcf876b0e545048ec22fa134db8cf70c1646ef7917b4b4506a37a1"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "app-server",
+        "generate-ts",
+        "--help"
+      ],
+      "command_path": [
+        "app-server",
+        "generate-ts"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/app-server__generate-ts.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1176,
+        "path": "raw/app-server__generate-ts.stdout.txt",
+        "sha256": "fc67b780ffc3bd53299b95b687ba016e2fe0d1e40daf92c319a32913c85d4956"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "app-server",
+        "generate-json-schema",
+        "--help"
+      ],
+      "command_path": [
+        "app-server",
+        "generate-json-schema"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/app-server__generate-json-schema.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1075,
+        "path": "raw/app-server__generate-json-schema.stdout.txt",
+        "sha256": "c119fb866c02811bd66e23b7792f76fc16df91452caf8b47b34788c6ac97da1b"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "remote-control",
+        "start",
+        "--help"
+      ],
+      "command_path": [
+        "remote-control",
+        "start"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/remote-control__start.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 913,
+        "path": "raw/remote-control__start.stdout.txt",
+        "sha256": "6f2542a82674565b07b332fd316d4e0fe11778527aa267fe40531216f1c924d2"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "remote-control",
+        "stop",
+        "--help"
+      ],
+      "command_path": [
+        "remote-control",
+        "stop"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/remote-control__stop.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 883,
+        "path": "raw/remote-control__stop.stdout.txt",
+        "sha256": "7000dfb67e2f24bc5273ac0419324289aad60cf2c61f6fe4cb861009736688a3"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "remote-control",
+        "pair",
+        "--help"
+      ],
+      "command_path": [
+        "remote-control",
+        "pair"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/remote-control__pair.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 907,
+        "path": "raw/remote-control__pair.stdout.txt",
+        "sha256": "e5aac0cd6a366342977544b278f610234be88c3d1976ad304f22e70df8c39313"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "debug",
+        "models",
+        "--help"
+      ],
+      "command_path": [
+        "debug",
+        "models"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/debug__models.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 934,
+        "path": "raw/debug__models.stdout.txt",
+        "sha256": "6b856e8b57c3e466b52be3d179ffc760b6b7bcd1f09d16ebb9c2e78a8a9b1b6a"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "debug",
+        "app-server",
+        "--help"
+      ],
+      "command_path": [
+        "debug",
+        "app-server"
+      ],
+      "discovered_subcommands": [
+        "send-message-v2",
+        "help"
+      ],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/debug__app-server.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 956,
+        "path": "raw/debug__app-server.stdout.txt",
+        "sha256": "f6d9aecf0d2c594b863a179bbdf0ea6b339d8de81bd7555f80e62c10a7cd76df"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "debug",
+        "prompt-input",
+        "--help"
+      ],
+      "command_path": [
+        "debug",
+        "prompt-input"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/debug__prompt-input.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1032,
+        "path": "raw/debug__prompt-input.stdout.txt",
+        "sha256": "d24c1bff8da56a7db440b036ff8f951ae658a07ceeb1f72ecce234d8b42ba54d"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "cloud",
+        "exec",
+        "--help"
+      ],
+      "command_path": [
+        "cloud",
+        "exec"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/cloud__exec.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1244,
+        "path": "raw/cloud__exec.stdout.txt",
+        "sha256": "dc42c5a0cd1bcf097b54cb3d9d9ca51743e499d46d1acad880ce1e61fa65be32"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "cloud",
+        "status",
+        "--help"
+      ],
+      "command_path": [
+        "cloud",
+        "status"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/cloud__status.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 919,
+        "path": "raw/cloud__status.stdout.txt",
+        "sha256": "f2ecbfd491cdea70fb82d6a26161933a13d523a31a68e18b1ef203f20f98bb56"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "cloud",
+        "list",
+        "--help"
+      ],
+      "command_path": [
+        "cloud",
+        "list"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/cloud__list.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1132,
+        "path": "raw/cloud__list.stdout.txt",
+        "sha256": "6a0fccd0156ba7b439120da55198b97a3bb3497d1b1aeb93e8044902f32957f3"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "cloud",
+        "apply",
+        "--help"
+      ],
+      "command_path": [
+        "cloud",
+        "apply"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/cloud__apply.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 989,
+        "path": "raw/cloud__apply.stdout.txt",
+        "sha256": "2b623daf587aad98b843b31c1b22c3fe89534047cfdb1ca5a70140365569b226"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "cloud",
+        "diff",
+        "--help"
+      ],
+      "command_path": [
+        "cloud",
+        "diff"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/cloud__diff.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 991,
+        "path": "raw/cloud__diff.stdout.txt",
+        "sha256": "228d6010aac5002800a10639b730defd461c908a8f8ac0b2fff3beeae585da10"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "exec-server",
+        "forward",
+        "--help"
+      ],
+      "command_path": [
+        "exec-server",
+        "forward"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/exec-server__forward.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1669,
+        "path": "raw/exec-server__forward.stdout.txt",
+        "sha256": "d83e322343ed43b91e79ecdb4f4b7bcf7d449e310e4e763d9eb87ddcaeb611ea"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "features",
+        "list",
+        "--help"
+      ],
+      "command_path": [
+        "features",
+        "list"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/features__list.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 856,
+        "path": "raw/features__list.stdout.txt",
+        "sha256": "d29e1712490a815cd4cd749bbd36ba18922411e81082784c90e363d41b94da98"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "features",
+        "enable",
+        "--help"
+      ],
+      "command_path": [
+        "features",
+        "enable"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/features__enable.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 927,
+        "path": "raw/features__enable.stdout.txt",
+        "sha256": "51e5098a14642ed51a2e0f5d01d6ed89d4a055ff84d039b111f2b442633ef4d0"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "features",
+        "disable",
+        "--help"
+      ],
+      "command_path": [
+        "features",
+        "disable"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/features__disable.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 929,
+        "path": "raw/features__disable.stdout.txt",
+        "sha256": "0a30a8a6d812fe2b20e411ccd9e757c761351c57e9e6c321608340a6ad2edbb9"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "plugin",
+        "marketplace",
+        "add",
+        "--help"
+      ],
+      "command_path": [
+        "plugin",
+        "marketplace",
+        "add"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/plugin__marketplace__add.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1423,
+        "path": "raw/plugin__marketplace__add.stdout.txt",
+        "sha256": "9f8cea727d96250c8d80f3cef0b3e067e0b6f7fccebb1aee0720f543a1bbb64f"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "plugin",
+        "marketplace",
+        "list",
+        "--help"
+      ],
+      "command_path": [
+        "plugin",
+        "marketplace",
+        "list"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/plugin__marketplace__list.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 937,
+        "path": "raw/plugin__marketplace__list.stdout.txt",
+        "sha256": "62cbb2b946caf4fea4eeb9943670031afc691a6feed33904f7d48e2d70c09b17"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "plugin",
+        "marketplace",
+        "upgrade",
+        "--help"
+      ],
+      "command_path": [
+        "plugin",
+        "marketplace",
+        "upgrade"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/plugin__marketplace__upgrade.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1214,
+        "path": "raw/plugin__marketplace__upgrade.stdout.txt",
+        "sha256": "fac93121fe4b8d921b93e54b8da8c82831e8c0947945fc3a3ed8dfc1e7ed92c7"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "plugin",
+        "marketplace",
+        "remove",
+        "--help"
+      ],
+      "command_path": [
+        "plugin",
+        "marketplace",
+        "remove"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/plugin__marketplace__remove.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1061,
+        "path": "raw/plugin__marketplace__remove.stdout.txt",
+        "sha256": "5d80ff0b74a098622762d32e3fe3ee376cf34454cd1e520e484b9a574886359f"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "app-server",
+        "daemon",
+        "bootstrap",
+        "--help"
+      ],
+      "command_path": [
+        "app-server",
+        "daemon",
+        "bootstrap"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/app-server__daemon__bootstrap.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 968,
+        "path": "raw/app-server__daemon__bootstrap.stdout.txt",
+        "sha256": "89c86408e0b3dd0248ad2a34e126260c4cfb9c27abd85e9b0f18a082af1e3c3b"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "app-server",
+        "daemon",
+        "start",
+        "--help"
+      ],
+      "command_path": [
+        "app-server",
+        "daemon",
+        "start"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/app-server__daemon__start.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 872,
+        "path": "raw/app-server__daemon__start.stdout.txt",
+        "sha256": "95336ebafae3beda6de351d301a37dbf440e3f8c4c6b735a5e24b42fb0ff19b0"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "app-server",
+        "daemon",
+        "restart",
+        "--help"
+      ],
+      "command_path": [
+        "app-server",
+        "daemon",
+        "restart"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/app-server__daemon__restart.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 847,
+        "path": "raw/app-server__daemon__restart.stdout.txt",
+        "sha256": "f4fb742eceaa4fb2488312e408332c016ec9ae22a0956881a0e1d7b5f6f9f77f"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "app-server",
+        "daemon",
+        "enable-remote-control",
+        "--help"
+      ],
+      "command_path": [
+        "app-server",
+        "daemon",
+        "enable-remote-control"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/app-server__daemon__enable-remote-control.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 904,
+        "path": "raw/app-server__daemon__enable-remote-control.stdout.txt",
+        "sha256": "63a3b066548cb81786e5f122be58bba6665339fee6bbbc3533538e4b03100461"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "app-server",
+        "daemon",
+        "disable-remote-control",
+        "--help"
+      ],
+      "command_path": [
+        "app-server",
+        "daemon",
+        "disable-remote-control"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/app-server__daemon__disable-remote-control.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 906,
+        "path": "raw/app-server__daemon__disable-remote-control.stdout.txt",
+        "sha256": "f963754a94ec2f6c9e232752b74b0fb58144f31fc9a874fcfe62f591636719c7"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "app-server",
+        "daemon",
+        "stop",
+        "--help"
+      ],
+      "command_path": [
+        "app-server",
+        "daemon",
+        "stop"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/app-server__daemon__stop.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 841,
+        "path": "raw/app-server__daemon__stop.stdout.txt",
+        "sha256": "dfbc1b3f4d3483f6dbbcb4e7f16919adaff3262d8b7906abc474b694f902a638"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "app-server",
+        "daemon",
+        "version",
+        "--help"
+      ],
+      "command_path": [
+        "app-server",
+        "daemon",
+        "version"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/app-server__daemon__version.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 867,
+        "path": "raw/app-server__daemon__version.stdout.txt",
+        "sha256": "a5109aa9fdc2e7c986336a42e82a3c40ccbfb88445dad83ade3047c06449cd4f"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "debug",
+        "app-server",
+        "send-message-v2",
+        "--help"
+      ],
+      "command_path": [
+        "debug",
+        "app-server",
+        "send-message-v2"
+      ],
+      "discovered_subcommands": [],
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/debug__app-server__send-message-v2.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 872,
+        "path": "raw/debug__app-server__send-message-v2.stdout.txt",
+        "sha256": "b456a308b8dc2588881c1e9a6cc92addc8fcf48b285195126ae54fa8eca548e1"
+      },
+      "timed_out": false
+    }
+  ],
+  "discovery_omissions": [
+    {
+      "command_path": [
+        "help"
+      ],
+      "reason": "clap-help-pseudo-command-is-represented-by-parent-and-does-not-accept---help"
+    },
+    {
+      "command_path": [
+        "exec",
+        "help"
+      ],
+      "reason": "clap-help-pseudo-command-is-represented-by-parent-and-does-not-accept---help"
+    },
+    {
+      "command_path": [
+        "login",
+        "help"
+      ],
+      "reason": "clap-help-pseudo-command-is-represented-by-parent-and-does-not-accept---help"
+    },
+    {
+      "command_path": [
+        "mcp",
+        "help"
+      ],
+      "reason": "clap-help-pseudo-command-is-represented-by-parent-and-does-not-accept---help"
+    },
+    {
+      "command_path": [
+        "plugin",
+        "help"
+      ],
+      "reason": "clap-help-pseudo-command-is-represented-by-parent-and-does-not-accept---help"
+    },
+    {
+      "command_path": [
+        "app-server",
+        "help"
+      ],
+      "reason": "clap-help-pseudo-command-is-represented-by-parent-and-does-not-accept---help"
+    },
+    {
+      "command_path": [
+        "remote-control",
+        "help"
+      ],
+      "reason": "clap-help-pseudo-command-is-represented-by-parent-and-does-not-accept---help"
+    },
+    {
+      "command_path": [
+        "debug",
+        "help"
+      ],
+      "reason": "clap-help-pseudo-command-is-represented-by-parent-and-does-not-accept---help"
+    },
+    {
+      "command_path": [
+        "cloud",
+        "help"
+      ],
+      "reason": "clap-help-pseudo-command-is-represented-by-parent-and-does-not-accept---help"
+    },
+    {
+      "command_path": [
+        "exec-server",
+        "help"
+      ],
+      "reason": "clap-help-pseudo-command-is-represented-by-parent-and-does-not-accept---help"
+    },
+    {
+      "command_path": [
+        "features",
+        "help"
+      ],
+      "reason": "clap-help-pseudo-command-is-represented-by-parent-and-does-not-accept---help"
+    },
+    {
+      "command_path": [
+        "plugin",
+        "marketplace",
+        "help"
+      ],
+      "reason": "clap-help-pseudo-command-is-represented-by-parent-and-does-not-accept---help"
+    },
+    {
+      "command_path": [
+        "app-server",
+        "daemon",
+        "help"
+      ],
+      "reason": "clap-help-pseudo-command-is-represented-by-parent-and-does-not-accept---help"
+    },
+    {
+      "command_path": [
+        "debug",
+        "app-server",
+        "help"
+      ],
+      "reason": "clap-help-pseudo-command-is-represented-by-parent-and-does-not-accept---help"
+    }
+  ],
+  "discovery_truncated": false,
+  "limits": {
+    "max_commands": 512,
+    "max_depth": 6,
+    "timeout_seconds": 10.0
+  },
+  "policy": {
+    "allowed_invocations": [
+      "codex --version",
+      "codex [SUBCOMMAND ...] --help"
+    ],
+    "shell": false,
+    "stdin": "DEVNULL"
+  },
+  "schema_version": "node-ai-codex-help-capture-v1",
+  "version": {
+    "argv": [
+      "codex",
+      "--version"
+    ],
+    "exit_code": 0,
+    "stderr": {
+      "bytes": 0,
+      "path": "raw/version.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stdout": {
+      "bytes": 18,
+      "path": "raw/version.stdout.txt",
+      "sha256": "29547f52545d0f1c0e98b915b7ca97a187bf48f45e591d271895d89069cc9fbd"
+    },
+    "text": "codex-cli 0.153.3",
+    "timed_out": false
+  }
+}

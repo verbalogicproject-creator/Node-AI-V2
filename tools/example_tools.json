@@ -1,0 +1,111 @@
+[
+  {
+    "tool_name": "web_search",
+    "description": "Search the web for information about a specific topic, returning top results with summaries",
+    "category": "search",
+    "tags": ["web", "search", "information-retrieval"],
+    "parameters": [
+      {
+        "name": "query",
+        "type": "string",
+        "description": "The search query to execute",
+        "required": true
+      },
+      {
+        "name": "max_results",
+        "type": "integer",
+        "description": "Maximum number of results to return",
+        "required": false,
+        "default": 10,
+        "min_value": 1,
+        "max_value": 50
+      }
+    ],
+    "implementation": {
+      "handler": "web_search_handler",
+      "timeout_seconds": 30,
+      "retry_policy": "exponential_backoff",
+      "max_retries": 3,
+      "error_handling_required": true
+    },
+    "caching": {
+      "enabled": true,
+      "cache_control": "ephemeral",
+      "ttl_minutes": 5
+    }
+  },
+  {
+    "tool_name": "document_analyzer",
+    "description": "Analyze structured documents and extract key insights and patterns",
+    "category": "analysis",
+    "tags": ["analysis", "documents", "insights"],
+    "parameters": [
+      {
+        "name": "document_content",
+        "type": "string",
+        "description": "The document text to analyze",
+        "required": true
+      },
+      {
+        "name": "analysis_type",
+        "type": "string",
+        "description": "Type of analysis to perform",
+        "required": false,
+        "default": "summary",
+        "enum": ["summary", "insights", "keywords", "sentiment"]
+      }
+    ],
+    "implementation": {
+      "handler": "document_analyzer_handler",
+      "timeout_seconds": 60,
+      "retry_policy": "exponential_backoff",
+      "max_retries": 2,
+      "error_handling_required": true
+    },
+    "caching": {
+      "enabled": true,
+      "cache_control": "ephemeral",
+      "ttl_minutes": 5
+    }
+  },
+  {
+    "tool_name": "data_retrieval",
+    "description": "Retrieve structured data from database based on query criteria",
+    "category": "retrieval",
+    "tags": ["database", "retrieval", "data"],
+    "parameters": [
+      {
+        "name": "table_name",
+        "type": "string",
+        "description": "Name of the database table to query",
+        "required": true
+      },
+      {
+        "name": "filters",
+        "type": "string",
+        "description": "Filter conditions in JSON format",
+        "required": false
+      },
+      {
+        "name": "limit",
+        "type": "integer",
+        "description": "Maximum number of rows to return",
+        "required": false,
+        "default": 100
+      }
+    ],
+    "implementation": {
+      "handler": "data_retrieval_handler",
+      "timeout_seconds": 30,
+      "retry_policy": "exponential_backoff",
+      "max_retries": 3,
+      "fallback_handler": "cached_retrieval",
+      "error_handling_required": true
+    },
+    "caching": {
+      "enabled": true,
+      "cache_control": "ephemeral",
+      "ttl_minutes": 10
+    }
+  }
+]

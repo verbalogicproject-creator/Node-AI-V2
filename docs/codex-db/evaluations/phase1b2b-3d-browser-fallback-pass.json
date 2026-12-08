@@ -1,0 +1,73 @@
+{
+  "schema_version": "node-ai-graph-3d-browser-check-v1",
+  "url": "http://127.0.0.1:8765/codex-exec-3d-type-colors.html",
+  "results": [
+    {
+      "profile": "desktop",
+      "renderer": "unavailable-in-headless-environment",
+      "fallbackState": {
+        "reason": "webgl-context-lost",
+        "visible": true,
+        "records": 120,
+        "nodes": 120
+      },
+      "expectedRendererErrors": []
+    },
+    {
+      "profile": "mobile",
+      "renderer": "unavailable-in-headless-environment",
+      "fallbackState": {
+        "reason": "webgl-unavailable",
+        "visible": true,
+        "records": 120,
+        "nodes": 120
+      },
+      "expectedRendererErrors": [
+        "console: THREE.WebGLRenderer: A WebGL context could not be created. Reason:  Could not create a WebGL context, VENDOR = 0xffff, DEVICE = 0xffff, Sandboxed = no, Optimus = no, AMD switchable = no, Reset notification strategy = 0x0000, ErrorMessage = BindToCurrentSequence failed: .",
+        "console: THREE.WebGLRenderer: A WebGL context could not be created. Reason:  Web page caused context loss and was blocked",
+        "console: THREE.WebGLRenderer: A WebGL context could not be created. Reason:  Could not create a WebGL context, VENDOR = 0xffff, DEVICE = 0xffff, Sandboxed = no, Optimus = no, AMD switchable = no, Reset notification strategy = 0x0000, ErrorMessage = BindToCurrentSequence failed: .",
+        "console: THREE.WebGLRenderer: A WebGL context could not be created. Reason:  Web page caused context loss and was blocked",
+        "console: THREE.WebGLRenderer: Error creating WebGL context."
+      ]
+    },
+    {
+      "profile": "mobile-reduced-motion",
+      "motion": "reduce",
+      "runtime": {
+        "schema_version": "node-ai-graph-3d-runtime-v1",
+        "engine": "three.js 0.170.0",
+        "rendering": "on-demand",
+        "renders": 0,
+        "last_render_ms": null,
+        "quality": "full",
+        "pixel_ratio": null,
+        "visible_nodes": 120,
+        "visible_edges": 119,
+        "context_lost": false,
+        "reduced_motion": true
+      }
+    },
+    {
+      "profile": "context-loss",
+      "extensionPresent": false,
+      "fallbackVisible": true,
+      "proofLimit": "headless WebGL unavailable; native gate required"
+    },
+    {
+      "profile": "no-js",
+      "fallbackVisible": true
+    }
+  ],
+  "qualification": "headless-fallback-and-accessibility-paths-only",
+  "native_gate": {
+    "date": "2026-09-13",
+    "environment": "native Android Chrome over loopback HTTP",
+    "artifact": "codex-exec-3d-type-colors.html",
+    "nodes": 120,
+    "edges": 119,
+    "renderer_sha256": "c58c0aac29ca693272c690f0ffd8d23a998d5b8ae95f2f30e5e69a68db8f126b",
+    "node_color_transport": "fixed-material-batches",
+    "result": "owner-accepted-functional-interaction-and-visible-semantic-colors"
+  },
+  "proof_limit": "Headless ARM64 Chromium did not provide usable WebGL; native Android Chrome is the visual renderer gate."
+}

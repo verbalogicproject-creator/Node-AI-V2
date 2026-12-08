@@ -1,0 +1,22 @@
+{
+  "bytes": 24764416,
+  "counts": {
+    "arguments": 37,
+    "chunks": 2176,
+    "commands": 72,
+    "conflicts": 1,
+    "edges": 3527,
+    "features": 135,
+    "nodes": 3568,
+    "options": 569,
+    "sources": 112,
+    "unresolved_fragments": 35
+  },
+  "foreign_key_violations": 0,
+  "input_digest": "7cbcbc0a1103ede08e61f6d972027e6080af6eabf79b27131e9ebb7c5e2bb633",
+  "integrity_check": "ok",
+  "logical_digest": "b2df2c7ab2937f1e23618136e978edc9f1cc3cec0d5a66028c5e05ae952393e8",
+  "output": "/tmp/codex-phase1b3b-canonical-a.db",
+  "published": false,
+  "schema_version": "node-ai-codex-db-build-v1"
+}

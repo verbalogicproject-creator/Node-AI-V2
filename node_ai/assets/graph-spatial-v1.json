@@ -1,0 +1,67 @@
+{
+  "schema_version": "node-ai-graph-spatial-v1",
+  "purpose": "Inspect a deterministic, bounded knowledge-graph neighborhood in depth without implying semantic distance.",
+  "provenance": "Synthetic display coordinates derived deterministically from graph hop distance and stable node order.",
+  "renderer": {
+    "engine": "three.js",
+    "version": "0.170.0",
+    "delivery": "offline-local-es-module",
+    "rendering": "on-demand"
+  },
+  "projection": {
+    "scope": "neighborhood",
+    "max_nodes": 160,
+    "max_edges": 320,
+    "max_depth": 2,
+    "max_html_bytes": 350000,
+    "max_package_bytes": 1100000
+  },
+  "scale": {
+    "unit": "display-point",
+    "hop_radius": 210,
+    "node_radius_min": 7,
+    "node_radius_max": 14
+  },
+  "camera": {
+    "position": [0, 80, 900],
+    "target": [0, 0, 0],
+    "fov": 42,
+    "near": 1,
+    "far": 5000,
+    "min_radius": 120,
+    "max_radius": 2400
+  },
+  "lighting": {
+    "ambient_intensity": 1.2,
+    "key_position": [-420, 520, 680],
+    "key_intensity": 2.6
+  },
+  "quality": {
+    "dpr_min": 0.75,
+    "dpr_max": 1.5,
+    "slow_frame_ms": 33.3,
+    "downgrade_after_slow_frames": 4
+  },
+  "interaction": {
+    "one_pointer": "orbit-or-select",
+    "two_pointer": "pinch-zoom-and-pan",
+    "wheel": "zoom",
+    "keyboard": "arrow-orbit-plus-minus-zoom-r-reset-escape-close",
+    "visible_controls": ["zoom-in", "zoom-out", "reset", "list"]
+  },
+  "fallback": {
+    "webgl_failure": "complete-bounded-record-list",
+    "javascript_disabled": "complete-bounded-record-list",
+    "large_or_non_neighborhood_projection": "generate-2d"
+  },
+  "colors": {
+    "background": "#071016",
+    "surface": "#0e1a22",
+    "surface_raised": "#142630",
+    "line": "#29404a",
+    "text": "#eff8f5",
+    "muted": "#91a8a3",
+    "accent": "#63d5b0",
+    "warning": "#f3c979"
+  }
+}

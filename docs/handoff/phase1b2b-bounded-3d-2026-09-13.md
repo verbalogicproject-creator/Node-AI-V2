@@ -1,0 +1,9 @@
+# Phase 1B.2B bounded 3D closure — 2026-09-13
+
+Phase 1B.2B adds a separately packaged offline Three.js renderer for exact Codex knowledge neighborhoods. Projection remains owned by `node_ai.graph_view`; the browser receives only deterministic `node-ai-graph-view-v1` data and never reads SQLite or selects evidence.
+
+The service and CLI expose `--mode 3d` with conditional defaults and hard ceilings of 160 nodes, 320 edges, depth two, 350,000 HTML bytes, and 1,100,000 total package bytes. Overview, clusters, larger limits, and deeper traversals return specific structured errors and direct the operator to 2D. The output includes the local Three.js module, spatial contract, renderer, complete bounded record fallback, evidence controls, mobile safe areas, touch gestures, keyboard controls, reduced motion, context-loss handling, and disposal.
+
+Native Android Chrome exposed a real compatibility defect that headless fallback testing could not: both lit and unlit per-instance node colors appeared black. The final renderer uses fixed type-material batches and separate fixed-color selection/neighbor overlays. The owner accepted the corrected native view. See `docs/codex-db/graph-3d-gate-v1.md` and the tracked automated receipt.
+
+Final automated results: `140 passed, 2 skipped, and 52 subtests passed in 108.61 seconds; final 3D fallback/accessibility and 2D desktop/mobile/no-JavaScript browser contracts passed; the 1,143,240-byte wheel contains every pinned 3D asset and license (SHA-256 5c47e0e9ec3a338a414d503401f91b957743ba8c7368ed50bd61f360aa8dc87e)`. The staged-index guard passed with exactly 28 expected `extra/node-ai/` paths, no unexpected paths, and a clean cached diff. No database bytes, provider work, drift automation, whole-graph 3D, or unrelated product work belong in this commit.

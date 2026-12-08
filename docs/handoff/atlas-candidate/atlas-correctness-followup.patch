@@ -1,0 +1,15 @@
+diff --git a/packages/atlas-core/src/atlas_core/retrieval.py b/packages/atlas-core/src/atlas_core/retrieval.py
+--- a/packages/atlas-core/src/atlas_core/retrieval.py
++++ b/packages/atlas-core/src/atlas_core/retrieval.py
+@@ -371,7 +371,10 @@ def _load_checkpoint(
+     records = value.get("records")
+     if not isinstance(records, list):
+         raise RetrievalError("checkpoint_invalid", "retrieval checkpoint records are invalid")
+-    expected_dimensions = int(binding["dimensions"])
++    embedding_space = binding.get("embedding_space")
++    if not isinstance(embedding_space, dict) or isinstance(embedding_space.get("dimensions"), bool) or not isinstance(embedding_space.get("dimensions"), int):
++        raise RetrievalError("checkpoint_invalid", "retrieval checkpoint binding has no valid embedding-space identity")
++    expected_dimensions = embedding_space["dimensions"]
+     resumed: dict[str, dict[str, Any]] = {}
+     for item in records:
+         if not isinstance(item, dict) or set(item) != {

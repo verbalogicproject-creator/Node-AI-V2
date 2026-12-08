@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "node-ai-codex-help-ai-review-v1",
+  "title": "Node AI Codex help AI-assisted review queue v1",
+  "type": "object",
+  "required": ["schema_version", "policy", "items", "summary"],
+  "properties": {
+    "schema_version": {"const": "node-ai-codex-help-ai-review-v1"},
+    "policy": {
+      "type": "object",
+      "required": ["provider_invocation", "acceptance", "purpose"],
+      "properties": {
+        "provider_invocation": {"const": "disabled"},
+        "acceptance": {"const": "human-required"}
+      }
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "reason", "command_path", "changed_fields", "before_source", "after_source", "status", "ai_provider", "ai_analysis", "human_decision"],
+        "properties": {
+          "status": {"const": "pending-human-review"},
+          "ai_provider": {"type": "null"},
+          "ai_analysis": {"type": "null"},
+          "human_decision": {"type": "null"}
+        }
+      }
+    },
+    "summary": {"type": "object", "required": ["pending_human_review"]}
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "schema_version": "node-ai-codex-performance-gate-v1",
+  "database_logical_digest": "b2df2c7ab2937f1e23618136e978edc9f1cc3cec0d5a66028c5e05ae952393e8",
+  "candidate_file_sha256": "122991cb4acdf90f2c1b805bb2ed3a717245364427921bd6de851c90e5daebbe",
+  "fixture_sha256": "d3666f66fc568e31a10d94ebcea2a9587ce2a731274aa8d5929fa190b781debf",
+  "latency_ms": {
+    "mean_max": 300.0,
+    "p95_max": 400.0,
+    "max_max": 500.0
+  },
+  "required_equivalence": [
+    "database logical digest",
+    "retrieval recipe",
+    "returned IDs and ordering",
+    "returned source IDs and ordering",
+    "first relevant ranks",
+    "citation validity",
+    "no-evidence results",
+    "all frozen quality metrics"
+  ],
+  "device_context": "Canonical Node AI environment on the owner's Android/Termux Linux host, 2026-09-12",
+  "proof_limit": "These ceilings qualify this device and frozen cohort only; later database or runtime changes require a new before/after receipt without editing this contract."
+}

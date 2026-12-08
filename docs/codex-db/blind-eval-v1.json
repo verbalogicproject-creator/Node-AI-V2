@@ -1,0 +1,53 @@
+{
+  "schema_version": "node-ai-codex-db-blind-eval-v1",
+  "cohort": "phase1b3a-held-out-operator-intent-v1",
+  "judge": "Relevance labels authored after builder completion from pre-existing operator needs and the official source inventory; the fixture is checkpointed before its first retrieval run.",
+  "independence_basis": "No query output from this fixture was inspected while authoring or labeling it. Query text is natural operator language rather than copied command names where practical. The set is immutable after its first checkpoint; failures produce retrieval changes or a separately versioned future cohort, never edits to this cohort.",
+  "database_logical_digest": "b2df2c7ab2937f1e23618136e978edc9f1cc3cec0d5a66028c5e05ae952393e8",
+  "builder_regression_fixture_sha256": "45c7d5c50066e5777c62083eba2534f9b9b14117fccc78b47a99978b7c0afb58",
+  "retrieval_recipe": "exact+fts5-bm25+bounded-graph-1hop/v1",
+  "evaluation_limit": 5,
+  "thresholds": {
+    "recall_at_5": 0.85,
+    "critical_recall_at_5": 1.0,
+    "mrr": 0.7,
+    "citation_validity": 1.0,
+    "no_evidence_accuracy": 1.0
+  },
+  "queries": [
+    {"id":"project-instructions","query":"How do I give Codex persistent instructions for one project?","intent":"project instruction discovery","relevant_source_ids":["docs:agents-md"],"critical":true,"independent":true},
+    {"id":"config-precedence","query":"Where is config.toml and which configuration value wins?","intent":"configuration location and precedence","relevant_source_ids":["docs:config-basic","docs:config-reference"],"critical":false,"independent":true},
+    {"id":"workspace-network","query":"How can I allow network access inside the workspace sandbox?","intent":"network permission configuration","relevant_source_ids":["docs:agent-approvals-security","docs:permissions","docs:config-reference"],"critical":true,"independent":true},
+    {"id":"approval-policy","query":"When should commands pause and ask me for approval?","intent":"approval policy behavior","relevant_source_ids":["docs:agent-approvals-security","docs:config-advanced","docs:config-reference"],"critical":true,"independent":true},
+    {"id":"execution-rule","query":"How do I create a rule that allows a specific shell command?","intent":"command execution rules","relevant_source_ids":["docs:rules"],"critical":true,"independent":true},
+    {"id":"git-worktree","query":"How does Codex work with a Git worktree?","intent":"worktree workflow","relevant_source_ids":["docs:worktrees"],"critical":false,"independent":true},
+    {"id":"build-skill","query":"How do I package reusable instructions as a skill?","intent":"skill authoring","relevant_source_ids":["docs:build-skills","docs:skills-and-plugins"],"critical":false,"independent":true},
+    {"id":"skill-vs-plugin","query":"What is the difference between a skill and a plugin?","intent":"extension concept comparison","relevant_source_ids":["docs:skills-and-plugins","docs:plugins"],"critical":false,"independent":true},
+    {"id":"tool-hook","query":"How do I run a lifecycle hook after a tool call?","intent":"hook configuration","relevant_source_ids":["docs:hooks"],"critical":false,"independent":true},
+    {"id":"spawn-subagent","query":"How do I configure and spawn subagents?","intent":"multi-agent configuration","relevant_source_ids":["docs:subagents"],"critical":true,"independent":true},
+    {"id":"mcp-stdio","query":"How do I add an MCP server that communicates over stdio?","intent":"MCP server setup","relevant_ids":["command:codex mcp add"],"relevant_source_ids":["docs:mcp"],"critical":true,"independent":true},
+    {"id":"mcp-oauth","query":"How do I sign in to an OAuth MCP server?","intent":"MCP authentication","relevant_ids":["command:codex mcp login"],"relevant_source_ids":["docs:mcp"],"critical":true,"independent":true},
+    {"id":"ci-jsonl","query":"How can I run Codex in CI and save JSONL events?","intent":"non-interactive automation","relevant_source_ids":["docs:non-interactive-mode"],"critical":true,"independent":true},
+    {"id":"output-schema","query":"How do I constrain the final response to a JSON schema?","intent":"structured non-interactive output","relevant_ids":["option:codex exec:--output-schema"],"relevant_source_ids":["docs:non-interactive-mode"],"critical":true,"independent":true},
+    {"id":"continue-session","query":"How do I continue the most recent interactive session?","intent":"session resume","relevant_ids":["command:codex resume"],"relevant_source_ids":["docs:cli"],"critical":false,"independent":true},
+    {"id":"code-review","query":"How do I start a code review from the command line?","intent":"review workflow","relevant_ids":["command:codex review"],"relevant_source_ids":["docs:code-review"],"critical":false,"independent":true},
+    {"id":"login-status","query":"How can I check whether the CLI is logged in?","intent":"authentication status","relevant_ids":["command:codex login status"],"relevant_source_ids":["docs:authentication"],"critical":false,"independent":true},
+    {"id":"fish-completion","query":"How do I generate tab completion for the fish shell?","intent":"shell completion generation","relevant_ids":["command:codex completion"],"critical":false,"independent":true},
+    {"id":"model-effort","query":"How do I choose a model and set its reasoning effort?","intent":"model configuration","relevant_source_ids":["docs:models","docs:config-reference","docs:config-advanced"],"critical":false,"independent":true},
+    {"id":"local-model","query":"How can I run with a local Ollama provider?","intent":"local model provider","relevant_ids":["option:codex:--oss","option:codex:--local-provider"],"relevant_source_ids":["docs:open-source","docs:cli"],"critical":false,"independent":true},
+    {"id":"app-server-typescript","query":"How do I generate TypeScript bindings for the app server protocol?","intent":"app-server code generation","relevant_ids":["command:codex app-server generate-ts"],"relevant_source_ids":["docs:app-server"],"critical":false,"independent":true},
+    {"id":"remote-pair","query":"How do I pair remote control with this device?","intent":"remote-control pairing","relevant_ids":["command:codex remote-control pair"],"critical":false,"independent":true},
+    {"id":"disable-feature","query":"How can I disable one feature flag?","intent":"feature-state mutation command","relevant_ids":["command:codex features disable"],"critical":false,"independent":true},
+    {"id":"archive-restore","query":"How do I archive a conversation and restore it later?","intent":"conversation archival lifecycle","relevant_ids":["command:codex archive","command:codex unarchive"],"critical":false,"independent":true},
+    {"id":"plugin-marketplace","query":"How do I add another plugin marketplace?","intent":"plugin marketplace configuration","relevant_ids":["command:codex plugin marketplace add"],"relevant_source_ids":["docs:plugins"],"critical":false,"independent":true},
+    {"id":"removed-mcp-server","query":"Why is the old Codex MCP server command being removed?","intent":"documented/runtime conflict","relevant_ids":["command:codex mcp-server"],"relevant_source_ids":["docs:mcp-server-removal"],"critical":true,"independent":true},
+    {"id":"ignore-rules","query":"How can one non-interactive run ignore repository rules?","intent":"one-run rule bypass option","relevant_ids":["option:codex exec:--ignore-rules"],"critical":true,"independent":true},
+    {"id":"extra-writable-dir","query":"How do I grant access to another writable directory?","intent":"additional writable root option","relevant_ids":["option:codex:--add-dir","option:codex exec:--add-dir"],"relevant_source_ids":["docs:agent-approvals-security"],"critical":true,"independent":true}
+  ],
+  "no_evidence_queries": [
+    {"id":"negative-zephyrium","query":"zephyrium frobnicator"},
+    {"id":"negative-quasarquilt","query":"quasarquilt protocol"},
+    {"id":"negative-vellum","query":"ultravellum chronoscope"},
+    {"id":"negative-orchid","query":"orchidaceous moonledger"}
+  ]
+}

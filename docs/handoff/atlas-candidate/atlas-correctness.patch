@@ -1,0 +1,432 @@
+diff --git a/packages/atlas-core/src/atlas_core/core.py b/packages/atlas-core/src/atlas_core/core.py
+--- a/packages/atlas-core/src/atlas_core/core.py
++++ b/packages/atlas-core/src/atlas_core/core.py
+@@ -340,6 +340,22 @@ def _terms(value: str) -> set[str]:
+     return {token.lower() for token in TOKEN_RE.findall(value) if len(token) > 1}
+ 
+ 
++def _selected_context_item(item: dict[str, Any], score: int) -> dict[str, Any]:
++    # These two fields are generated at the context boundary and must not be
++    # supplied by imported knowledge items.
++    payload = {key: value for key, value in item.items() if key not in {"score", "estimated_tokens"}}
++    estimate = 1
++    while True:
++        selected = {**payload, "score": score, "estimated_tokens": estimate}
++        next_estimate = max(1, math.ceil(len(canonical(selected)) / 4))
++        if next_estimate == estimate:
++            return selected
++        estimate = next_estimate
++
++
+ def context_pack(data: dict[str, Any], intent: str, budget_tokens: int = 1800, state: dict[str, Any] | None = None) -> dict[str, Any]:
+     if budget_tokens < 128:
+         raise AtlasError("context budget must be at least 128 estimated tokens")
+@@ -355,11 +371,11 @@ def context_pack(data: dict[str, Any], intent: str, budget_tokens: int = 1800,
+     candidates.sort(key=lambda row: (-row[0], row[1]))
+     selected, used = [], 0
+     for score, _, item in candidates:
+-        estimate = max(1, math.ceil(len(canonical(item)) / 4))
+-        if selected and used + estimate > budget_tokens:
++        context_item = _selected_context_item(item, score)
++        estimate = context_item["estimated_tokens"]
++        if used + estimate > budget_tokens:
+             continue
+-        selected.append({"score": score, "estimated_tokens": estimate, **item})
++        selected.append(context_item)
+         used += estimate
+     return {"schema": CONTEXT_SCHEMA, "intent": intent, "atlas_contract": CONTRACT, "atlas_snapshot_sha256": data.get("snapshot_sha256") or data.get("source_snapshot_sha256"), "freshness": state or {"state": "unchecked", "reasons": []}, "budget_tokens": budget_tokens, "estimated_tokens": used, "selected": selected, "sources": sorted({source for item in selected for source in item.get("sources", [])}), "omitted_count": max(0, len(list(_items(content))) - len(selected)), "proof_limit": "Deterministic relevance selects repository claims; it does not prove them or grant authority."}
+ 
+diff --git a/packages/atlas-core/src/atlas_core/retrieval.py b/packages/atlas-core/src/atlas_core/retrieval.py
+--- a/packages/atlas-core/src/atlas_core/retrieval.py
++++ b/packages/atlas-core/src/atlas_core/retrieval.py
+@@ -21,6 +21,7 @@ CHECKPOINT_SCHEMA = "project-atlas-index-checkpoint/1.0"
+ RERANK_CACHE_SCHEMA = "project-atlas-rerank-cache/1.0"
+ RETRIEVAL_RECIPE = "semantic-primary-exact-lexical/1.0"
+ RERANK_RECIPE = "embedding-candidates-bge-cross-encoder/1.0"
++EMBEDDING_SPACE_SCHEMA = "project-atlas-embedding-space/1.0"
+ CHUNKING_RECIPE = "repository-text-window/1.0"
+ MAX_SOURCE_BYTES = 512_000
+ CHUNK_CHARS = 1_600
+@@ -77,6 +78,7 @@ RERANKERS: dict[str, dict[str, Any]] = {
+     },
+ }
+ 
++EMBEDDING_IDENTITY_FIELDS = ("model", "model_digest", "dimensions", "prompt_revision", "pooling", "normalization")
+ 
+ class RetrievalError(AtlasError):
+     def __init__(self, code: str, message: str):
+@@ -112,6 +114,55 @@ def _reranker_profile(name: str) -> dict[str, Any]:
+     return RERANKERS[name]
+ 
+ 
++def _chunking_identity() -> dict[str, Any]:
++    return {"recipe": CHUNKING_RECIPE, "max_chars": CHUNK_CHARS, "overlap_chars": CHUNK_OVERLAP}
++
++
++def _embedding_space_identity(profile: str, description: dict[str, Any]) -> dict[str, Any]:
++    settings = _profile(profile)
++    values: dict[str, Any] = {}
++    for field in EMBEDDING_IDENTITY_FIELDS:
++        value = description.get(field)
++        if field == "dimensions":
++            if isinstance(value, bool) or not isinstance(value, int) or value < 1:
++                raise RetrievalError("embedding_identity", f"embedding identity has invalid {field}")
++        elif not isinstance(value, str) or not value:
++            raise RetrievalError("embedding_identity", f"embedding identity has invalid {field}")
++        values[field] = value
++    return {
++        "schema": EMBEDDING_SPACE_SCHEMA,
++        "profile": profile,
++        **values,
++        "preprocessing": {
++            "document_template_sha256": digest(settings["document_template"]),
++            "query_template_sha256": digest(settings["query_template"]),
++        },
++        "chunking": _chunking_identity(),
++    }
++
++
++def _validated_embedding_space_identity(profile: str, description: dict[str, Any]) -> dict[str, Any]:
++    settings = _profile(profile)
++    if description.get("id") != profile:
++        raise RetrievalError("model_mismatch", "embedding model does not describe the requested retrieval profile")
++    for field in ("model", "dimensions", "prompt_revision", "pooling", "normalization"):
++        if description.get(field) != settings[field]:
++            raise RetrievalError("model_mismatch", "embedding model does not match the pinned retrieval profile")
++    return _embedding_space_identity(profile, description)
++
++
++def _index_embedding_space_identity(index: dict[str, Any]) -> dict[str, Any]:
++    description = index.get("profile")
++    if not isinstance(description, dict) or not isinstance(description.get("id"), str):
++        raise RetrievalError("index_embedding_identity", "retrieval index has no complete embedding-space identity")
++    expected = _validated_embedding_space_identity(description["id"], description)
++    if index.get("embedding_space") != expected:
++        raise RetrievalError("index_embedding_identity", "retrieval index embedding-space identity is incomplete or stale")
++    return expected
++
++
+ def _safe_source(root: Path, value: str) -> Path:
+     if not value or "\\" in value or PurePosixPath(value).is_absolute() or ".." in PurePosixPath(value).parts:
+         raise RetrievalError("source_unsafe", f"unsafe inventory source path: {value!r}")
+@@ -271,13 +322,12 @@ def _checkpoint_binding(
+         "atlas_snapshot_sha256": data.get("snapshot_sha256") or data.get("source_snapshot_sha256"),
+         "inventory_manifest_sha256": data.get("inventory", {}).get("file_manifest_sha256"),
+         "profile": profile,
+-        "model_digest": description.get("model_digest"),
+-        "dimensions": description.get("dimensions"),
+-        "chunking_recipe": CHUNKING_RECIPE,
++        "embedding_space": _embedding_space_identity(profile, description),
+         "source_plan_sha256": digest(canonical(plan)),
+     }
+ 
+@@ -366,6 +416,8 @@ def validate_index(value: dict[str, Any]) -> None:
+     dimensions = int(value.get("profile", {}).get("dimensions", 0))
+     if dimensions != settings["dimensions"]:
+         raise RetrievalError("index_dimensions", "retrieval index dimensions do not match the declared profile")
++    if _index_embedding_space_identity(value)["dimensions"] != dimensions:
++        raise RetrievalError("index_dimensions", "retrieval index embedding-space dimensions do not match the profile")
+     identifiers: list[str] = []
+     for record in value.get("records", []):
+         identifiers.append(str(record.get("record_id", "")))
+@@ -416,8 +468,8 @@ def build_index(
+         raise RetrievalError("atlas_stale", "Atlas is stale; refresh it before indexing")
+     settings = _profile(profile)
+     description = embedder.describe(profile)
+-    if description.get("model") != settings["model"] or description.get("dimensions") != settings["dimensions"]:
+-        raise RetrievalError("model_mismatch", "embedding model does not match the pinned retrieval profile")
++    embedding_space = _validated_embedding_space_identity(profile, description)
+     records, skipped = source_records(root, data)
+     index_path, manifest_path = index_paths(root, profile, index_root)
+     checkpoint = checkpoint_path(root, profile, index_root)
+@@ -430,13 +482,14 @@ def build_index(
+             previous = load_index(root, profile, index_root)
+         except RetrievalError:
+             previous = None
++    previous_embedding_space = _index_embedding_space_identity(previous) if previous else None
+     previous_records = {
+         record["record_id"]: record for record in (previous or {}).get("records", [])
+-        if (previous or {}).get("profile", {}).get("model_digest") == description.get("model_digest")
+-        and (previous or {}).get("chunking", {}).get("recipe") == CHUNKING_RECIPE
++        if previous_embedding_space == embedding_space
+     }
+     source_by_id = {record["record_id"]: record for record in records}
+     binding = _checkpoint_binding(root, data, profile, description, records)
+@@ -485,7 +538,8 @@ def build_index(
+         "atlas_snapshot_sha256": data.get("snapshot_sha256") or data.get("source_snapshot_sha256"),
+         "inventory_manifest_sha256": data.get("inventory", {}).get("file_manifest_sha256"),
+         "profile": description,
+-        "chunking": {"recipe": CHUNKING_RECIPE, "max_chars": CHUNK_CHARS, "overlap_chars": CHUNK_OVERLAP},
++        "embedding_space": embedding_space,
++        "chunking": _chunking_identity(),
+         "records": combined,
+     }
+     index = {**unsigned, "index_sha256": digest(canonical(unsigned))}
+@@ -544,10 +598,10 @@ def semantic_context_pack(
+     if index.get("atlas_snapshot_sha256") != (data.get("snapshot_sha256") or data.get("source_snapshot_sha256")):
+         raise RetrievalError("index_stale", "retrieval index does not match the current Atlas snapshot")
+     description = embedder.describe(requested_profile)
+-    for field in ("model", "model_digest", "dimensions", "prompt_revision", "pooling", "normalization"):
+-        if description.get(field) != index.get("profile", {}).get(field):
+-            raise RetrievalError("index_model_stale", f"retrieval index profile no longer matches the local model: {field}")
++    embedding_space = _validated_embedding_space_identity(requested_profile, description)
++    if embedding_space != _index_embedding_space_identity(index):
++        raise RetrievalError("index_model_stale", "retrieval index embedding-space identity no longer matches the local model")
+     query = embedder.query(requested_profile, intent)
+     dimensions = int(index["profile"]["dimensions"])
+     if len(query) != dimensions:
+diff --git a/packages/atlas-core/tests/test_atlas.py b/packages/atlas-core/tests/test_atlas.py
+--- a/packages/atlas-core/tests/test_atlas.py
++++ b/packages/atlas-core/tests/test_atlas.py
+@@ -9,6 +9,18 @@ from atlas_core.cli import main as cli_main
+ 
+ 
++def _context_claim(identifier: str, summary: str, **overrides: object) -> dict:
++    claim = {
++        "id": identifier, "title": "context", "summary": summary,
++        "kind": "repository-claim", "status": "observed", "tags": ["context"],
++        "sources": [f"docs/{identifier}.md"], "proof_limit": "Citation metadata must survive selection.",
++    }
++    claim.update(overrides)
++    return claim
++
++
+ def test_build_is_deterministic_rich_and_fixed(tmp_path:Path):
+     (tmp_path/"README.md").write_text("# Example\n")
+     exclusions=["atlas.html","atlas.json"]
+@@ -64,6 +76,67 @@ def test_context_is_deterministic_bounded_and_cited(tmp_path:Path):
+     assert first["selected"] and first["sources"]==["README.md"]
+ 
+ 
++def test_lexical_context_skips_an_oversized_first_claim_and_reserves_metadata():
++    data = {"content": {"system_layers": [
++        _context_claim("a-oversized", "x" * 4_000, score=-999, estimated_tokens=1),
++        _context_claim("b-cited", "A small, cited context claim."),
++    ]}}
++    pack = context_pack(data, "context", 128)
++    assert pack["estimated_tokens"] <= pack["budget_tokens"]
++    assert [item["id"] for item in pack["selected"]] == ["b-cited"]
++    assert pack["omitted_count"] == 1
++    selected = pack["selected"][0]
++    assert selected["score"] > 0 and selected["estimated_tokens"] > 1
++    assert selected["sources"] == ["docs/b-cited.md"]
++    assert selected["proof_limit"] == "Citation metadata must survive selection."
++
++
++def test_lexical_context_allows_an_item_exactly_at_its_estimated_budget():
++    data = {"content": {"system_layers": [_context_claim("exact", "x" * 700)]}}
++    probe = context_pack(data, "context", 10_000)
++    exact = context_pack(data, "context", probe["estimated_tokens"])
++    assert exact["estimated_tokens"] == exact["budget_tokens"]
++    assert [item["id"] for item in exact["selected"]] == ["exact"]
++
++
++def test_lexical_context_skips_later_oversized_claims_without_losing_fitting_claims():
++    data = {"content": {"system_layers": [
++        _context_claim("a-first", "First cited claim."),
++        _context_claim("b-oversized", "x" * 4_000),
++        _context_claim("c-later", "Later cited claim."),
++    ]}}
++    pack = context_pack(data, "context", 128)
++    assert [item["id"] for item in pack["selected"]] == ["a-first", "c-later"]
++    assert pack["estimated_tokens"] <= 128
++    assert pack["omitted_count"] == 1
++
++
++def test_lexical_context_handles_the_minimum_budget_no_fit_and_unicode_deterministically():
++    tiny = {"content": {"system_layers": [_context_claim("tiny", "Minimum allowed budget.")]}}
++    assert context_pack(tiny, "context", 128)["estimated_tokens"] <= 128
++    no_fit = {"content": {"system_layers": [
++        _context_claim("a", "漢字" * 1_000), _context_claim("b", "📚" * 4_000),
++    ]}}
++    omitted = context_pack(no_fit, "context", 128)
++    assert omitted["selected"] == [] and omitted["estimated_tokens"] == 0 and omitted["omitted_count"] == 2
++    unicode_data = {"content": {"system_layers": [
++        _context_claim("b-unicode", "🧭 repository context " * 20),
++        _context_claim("a-unicode", "漢字 repository context " * 20),
++    ]}}
++    first = context_pack(unicode_data, "context", 512)
++    second = context_pack(unicode_data, "context", 512)
++    assert first == second and first["estimated_tokens"] <= 512
++    assert [item["id"] for item in first["selected"]] == ["a-unicode", "b-unicode"]
++
++
+ def test_init_then_refresh_is_safe_for_a_fresh_repository(tmp_path:Path):
+     (tmp_path/"README.md").write_text("# Example\n")
+     html=tmp_path/"docs/atlas/project-atlas.html"
+diff --git a/packages/atlas-core/tests/test_retrieval.py b/packages/atlas-core/tests/test_retrieval.py
+--- a/packages/atlas-core/tests/test_retrieval.py
++++ b/packages/atlas-core/tests/test_retrieval.py
+@@ -3,11 +3,13 @@ import json
+ from pathlib import Path
+ 
+ import pytest
+ 
++import atlas_core.retrieval as retrieval
+ from atlas_core import build, build_index, extract, freshness, load_index
++from atlas_core.core import canonical, digest
+ from atlas_core.retrieval import (
+     PROFILES, LlamaCppEmbedder, LlamaCppReranker, OllamaEmbedder, RetrievalError,
+-    checkpoint_path, semantic_context_pack,
++    checkpoint_path, index_paths, semantic_context_pack,
+ )
+ 
+ 
+@@ -51,6 +53,42 @@ class InterruptingEmbedder(FakeEmbedder):
+         return super().documents(profile, records)
+ 
+ 
++class IdentityEmbedder:
++    def __init__(self, vector_dimensions: int | None = None, fail_on_call: int | None = None, **overrides: object):
++        self.vector_dimensions = vector_dimensions
++        self.fail_on_call = fail_on_call
++        self.overrides = overrides
++        self.document_calls = 0
++
++    def describe(self, profile: str) -> dict:
++        settings = PROFILES[profile]
++        description = {
++            "id": profile,
++            "model": settings["model"],
++            "model_digest": settings.get("model_digest", "test-model-digest"),
++            "dimensions": settings["dimensions"],
++            "prompt_revision": settings["prompt_revision"],
++            "pooling": settings["pooling"],
++            "normalization": settings["normalization"],
++            "runtime": "test",
++            "runtime_version": "1",
++        }
++        description.update(self.overrides)
++        return description
++
++    def documents(self, profile: str, records: list[dict]) -> list[list[float]]:
++        self.document_calls += 1
++        if self.fail_on_call == self.document_calls:
++            raise RetrievalError("test_interruption", "simulated embedding interruption")
++        dimensions = self.vector_dimensions or PROFILES[profile]["dimensions"]
++        return [[1.0, *([0.0] * (dimensions - 1))] for _ in records]
++
++    def query(self, profile: str, text: str) -> list[float]:
++        dimensions = self.vector_dimensions or PROFILES[profile]["dimensions"]
++        return [1.0, *([0.0] * (dimensions - 1))]
++
++
+ class FakeReranker:
+     def __init__(self, omit_last: bool = False, invalid_score: bool = False):
+         self.omit_last = omit_last
+@@ -119,6 +157,122 @@ def test_tampered_index_checkpoint_fails_closed(tmp_path: Path):
+     with pytest.raises(RetrievalError, match="checkpoint digest mismatch"):
+         build_index(project, data, "semantic", FakeEmbedder(), index_root, checkpoint_batch_size=1)
+ 
+ 
++def _identity_project(tmp_path: Path) -> tuple[Path, dict, Path]:
++    project = tmp_path / "identity-project"
++    project.mkdir()
++    (project / "README.md").write_text("embedding identity fixture\n")
++    return project, extract(build(project)), tmp_path / "indexes"
++
++
++def test_unchanged_embedding_space_reuses_vectors(tmp_path: Path):
++    project, data, index_root = _identity_project(tmp_path)
++    first = IdentityEmbedder()
++    initial = build_index(project, data, "semantic", first, index_root)
++    second = IdentityEmbedder()
++    receipt = build_index(project, data, "semantic", second, index_root)
++    assert receipt["reused_count"] == initial["record_count"]
++    assert receipt["embedded_count"] == 0 and second.document_calls == 0
++
++
++@pytest.mark.parametrize(("field", "value"), [
++    ("model", "alternate-embedding-model"),
++    ("model_digest", "alternate-embedding-digest"),
++    ("dimensions", 769),
++    ("prompt_revision", "alternate-prompt-revision"),
++    ("pooling", "alternate-pooling"),
++    ("normalization", "alternate-normalization"),
++    ("chunking_recipe", "alternate-chunking-recipe"),
++])
++def test_each_embedding_space_identity_change_reembeds(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, field: str, value: object):
++    project, data, index_root = _identity_project(tmp_path)
++    build_index(project, data, "semantic", IdentityEmbedder(), index_root)
++    if field == "chunking_recipe":
++        monkeypatch.setattr(retrieval, "CHUNKING_RECIPE", value)
++    else:
++        monkeypatch.setitem(PROFILES["semantic"], field, value)
++    changed = IdentityEmbedder()
++    receipt = build_index(project, data, "semantic", changed, index_root)
++    assert receipt["reused_count"] == 0
++    assert receipt["embedded_count"] == receipt["record_count"]
++    assert changed.document_calls == 1
++
++
++def test_embedding_preprocessing_identity_change_reembeds(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
++    project, data, index_root = _identity_project(tmp_path)
++    build_index(project, data, "semantic", IdentityEmbedder(), index_root)
++    monkeypatch.setitem(PROFILES["semantic"], "document_template", "alternate document: {text}")
++    changed = IdentityEmbedder()
++    receipt = build_index(project, data, "semantic", changed, index_root)
++    assert receipt["reused_count"] == 0 and receipt["embedded_count"] == receipt["record_count"]
++
++
++def test_missing_old_embedding_identity_fails_closed_and_rebuilds(tmp_path: Path):
++    project, data, index_root = _identity_project(tmp_path)
++    build_index(project, data, "semantic", IdentityEmbedder(), index_root)
++    index_path, _ = index_paths(project, "semantic", index_root)
++    old = json.loads(index_path.read_text())
++    old.pop("embedding_space")
++    unsigned = dict(old)
++    unsigned.pop("index_sha256")
++    old["index_sha256"] = digest(canonical(unsigned))
++    index_path.write_text(canonical(old))
++    with pytest.raises(RetrievalError, match="embedding-space identity"):
++        load_index(project, "semantic", index_root)
++    rebuilt = IdentityEmbedder()
++    receipt = build_index(project, data, "semantic", rebuilt, index_root)
++    assert receipt["reused_count"] == 0 and receipt["embedded_count"] == receipt["record_count"]
++
++
++def test_invalid_vector_length_cannot_publish_over_a_previous_index(tmp_path: Path):
++    project, data, index_root = _identity_project(tmp_path)
++    build_index(project, data, "semantic", IdentityEmbedder(), index_root)
++    index_path, _ = index_paths(project, "semantic", index_root)
++    before = index_path.read_bytes()
++    (project / "README.md").write_text("changed identity fixture\n")
++    changed_data = extract(build(project))
++    invalid = IdentityEmbedder(vector_dimensions=PROFILES["semantic"]["dimensions"] - 1)
++    with pytest.raises(RetrievalError, match="embedding vector is invalid"):
++        build_index(project, changed_data, "semantic", invalid, index_root)
++    assert index_path.read_bytes() == before
++
++
++def test_mismatched_checkpoint_embedding_space_never_resumes_vectors(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
++    project = tmp_path / "checkpoint-project"
++    project.mkdir()
++    (project / "first.md").write_text("first source\n")
++    (project / "second.md").write_text("second source\n")
++    data = extract(build(project))
++    index_root = tmp_path / "indexes"
++    with pytest.raises(RetrievalError, match="simulated embedding interruption"):
++        build_index(project, data, "semantic", IdentityEmbedder(fail_on_call=2), index_root, checkpoint_batch_size=1)
++    assert checkpoint_path(project, "semantic", index_root).exists()
++    monkeypatch.setitem(PROFILES["semantic"], "prompt_revision", "checkpoint-mismatch")
++    resumed = IdentityEmbedder()
++    receipt = build_index(project, data, "semantic", resumed, index_root, checkpoint_batch_size=1)
++    assert receipt["checkpoint_resumed_count"] == 0
++    assert receipt["embedded_count"] == receipt["record_count"] == 2
++    assert resumed.document_calls == 2
++
++
++def test_query_rejects_a_changed_embedding_space_even_when_vectors_are_valid(tmp_path: Path):
++    project, data, index_root = _identity_project(tmp_path)
++    build_index(project, data, "semantic", IdentityEmbedder(), index_root)
++    index = load_index(project, "semantic", index_root)
++    with pytest.raises(RetrievalError, match="embedding-space identity"):
++        semantic_context_pack(
++            data, "embedding identity", 128, index,
++            IdentityEmbedder(model_digest="changed-model-digest"), "semantic", freshness(data, project),
++        )
++
++
+ def test_bge_scoring_can_reorder_embedding_candidates_without_rewriting_sources(tmp_path: Path):
+     data, index, embedder = _indexed_project(tmp_path)
+     state = freshness(data, tmp_path)

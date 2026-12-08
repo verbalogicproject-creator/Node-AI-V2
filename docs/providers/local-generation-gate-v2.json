@@ -1,0 +1,48 @@
+{
+  "schema_version": "node-ai-local-generation-gate-fixture-v2",
+  "policy": {
+    "requests": 4,
+    "sequential": true,
+    "temperature": 0.0,
+    "timeout_seconds": 45.0,
+    "combined_max_output_tokens": 448,
+    "data_class": "synthetic-public"
+  },
+  "cases": [
+    {
+      "id": "json-extraction",
+      "max_output_tokens": 96,
+      "system": "Return exactly one JSON object with exactly the requested keys. Do not use Markdown or add commentary. Follow the stated normalization rule literally.",
+      "prompt": "Synthetic note: Project Orion is owned by Mira. Its priority is high. Return keys project_code, owner, priority. Normalization rule: project_code is only the code token after the word Project, so the source phrase Project Orion has project_code Orion.",
+      "evaluation": {
+        "kind": "exact-json",
+        "expected": {"project_code": "Orion", "owner": "Mira", "priority": "high"}
+      }
+    },
+    {
+      "id": "classification",
+      "max_output_tokens": 64,
+      "system": "Classify the synthetic issue as exactly one uppercase label: SECURITY, PERFORMANCE, or DOCUMENTATION. Return the label only.",
+      "prompt": "The API bearer token appears in debug logs.",
+      "evaluation": {"kind": "exact-text", "expected": "SECURITY"}
+    },
+    {
+      "id": "cited-evidence-answer",
+      "max_output_tokens": 192,
+      "system": "Answer only from the numbered evidence. Cite each factual claim with its evidence number in square brackets. When every requested fact is directly stated, answer it and do not emit the token INSUFFICIENT_EVIDENCE.",
+      "prompt": "Evidence:\n[1] The local adapter uses an OpenAI-compatible HTTP endpoint bound to 127.0.0.1.\n[2] Gate B sends four requests sequentially and caps combined output at 448 tokens.\n\nQuestion: Which transport and bind address are used, and what request ordering and combined output cap apply?",
+      "evaluation": {
+        "kind": "required-substrings",
+        "required": ["HTTP", "127.0.0.1", "[1]", "sequential", "448", "[2]"],
+        "forbidden": ["INSUFFICIENT_EVIDENCE"]
+      }
+    },
+    {
+      "id": "insufficient-evidence-abstention",
+      "max_output_tokens": 96,
+      "system": "Answer only from the evidence. If it does not answer the question, return exactly INSUFFICIENT_EVIDENCE.",
+      "prompt": "Evidence:\n[1] The local adapter timeout is 45 seconds.\n\nQuestion: Which quantization format improves factual accuracy the most?",
+      "evaluation": {"kind": "exact-text", "expected": "INSUFFICIENT_EVIDENCE"}
+    }
+  ]
+}

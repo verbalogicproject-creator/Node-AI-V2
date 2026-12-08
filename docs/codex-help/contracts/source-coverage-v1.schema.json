@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "node-ai-codex-source-coverage-v1",
+  "type": "object",
+  "required": ["schema_version", "inputs", "commands", "options", "runtime_features", "unparsed", "source_conflicts", "policy"],
+  "properties": {
+    "schema_version": {"const": "node-ai-codex-source-coverage-v1"},
+    "inputs": {"type": "object"},
+    "commands": {"type": "object"},
+    "options": {"type": "object"},
+    "runtime_features": {"type": "object"},
+    "unparsed": {"type": "object"},
+    "source_conflicts": {"type": "array", "items": {"type": "object"}},
+    "policy": {"type": "object"}
+  },
+  "additionalProperties": false
+}

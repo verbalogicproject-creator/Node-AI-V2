@@ -1,0 +1,569 @@
+{
+  "version": 1,
+  "scope": "Stage 1 REPL inventory plus modern read-only workspace and durable codex.db; working does not imply every backend or input is qualified",
+  "commands": [
+    {
+      "command": "workspace",
+      "summary": "Read-only shared CLI inside the legacy REPL.",
+      "line": 2554,
+      "status": "working",
+      "proof_limit": "Run-only subprocess rejects legacy execution flags; literal graph queries and offline status only. No Stage 2 training, agents or provider calls.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "query",
+      "summary": "Search the knowledge graph.",
+      "line": 2551,
+      "status": "working",
+      "proof_limit": "Keyword mode qualified across three schemas. TF-IDF requires a compatible stored index; it is lexical, not a learned semantic encoder.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "visualize",
+      "summary": "Visualize last query results in Textual TUI (Week 9 Evidence-Based Viz).",
+      "line": 2690,
+      "status": "conditional",
+      "proof_limit": "Optional terminal visualization dependencies; no visual qualification in this stage.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "visualize_3d",
+      "summary": "Launch three.js 3D graph visualization in browser.",
+      "line": 2748,
+      "status": "conditional",
+      "proof_limit": "Generated HTML/browser path conditional; no browser rendering qualification.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "traverse",
+      "summary": "Multi-hop graph traversal.",
+      "line": 2846,
+      "status": "working",
+      "proof_limit": "Baseline source/fixture coverage; scope depends on configured graph and state.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "compose",
+      "summary": "Agent composition from patterns (Week 5 tool integration).",
+      "line": 2988,
+      "status": "conditional",
+      "proof_limit": "Produces an agent configuration; does not execute agents.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "pattern",
+      "summary": "Pattern discovery and display.",
+      "line": 3083,
+      "status": "conditional",
+      "proof_limit": "Mines and reads patterns in separate interaction state.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "path",
+      "summary": "Find shortest path between two nodes.",
+      "line": 3332,
+      "status": "working",
+      "proof_limit": "Baseline source/fixture coverage; scope depends on configured graph and state.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "cluster",
+      "summary": "Display UMAP clusters (2D visualization).",
+      "line": 3456,
+      "status": "unimplemented",
+      "proof_limit": "Handler is unimplemented.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "generate",
+      "summary": "Prompt generation from goal description (Week 5 tool integration).",
+      "line": 3473,
+      "status": "conditional",
+      "proof_limit": "Produces a prompt from source patterns; does not train a model.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "learn",
+      "summary": "Toggle interaction learning.",
+      "line": 3568,
+      "status": "working",
+      "proof_limit": "Enables command-history tracking; does not train neural weights.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "code",
+      "summary": "Generate code using StarCoder2-3B with code_kg context (Day 2 feature).",
+      "line": 3601,
+      "status": "conditional",
+      "proof_limit": "Legacy StarCoder integration depends on external assets/runtime and has not been qualified.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "predict",
+      "summary": "Predict next likely nodes using hybrid multi-level fallback (Week 7 tool).",
+      "line": 3688,
+      "status": "conditional",
+      "proof_limit": "Graph fallback plus isolated interaction history; scores are rankings, not calibrated probabilities.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "focus",
+      "summary": "Move perception to a new node (like changing camera position).",
+      "line": 3807,
+      "status": "working",
+      "proof_limit": "Baseline source/fixture coverage; scope depends on configured graph and state.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "show",
+      "summary": "Show what's visible from current position (view neighbors).",
+      "line": 3892,
+      "status": "working",
+      "proof_limit": "Baseline source/fixture coverage; scope depends on configured graph and state.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "follow",
+      "summary": "Move perception along an edge type (navigate in a direction).",
+      "line": 3994,
+      "status": "working",
+      "proof_limit": "Baseline source/fixture coverage; scope depends on configured graph and state.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "back",
+      "summary": "Return to previous node (undo movement).",
+      "line": 4082,
+      "status": "working",
+      "proof_limit": "Baseline source/fixture coverage; scope depends on configured graph and state.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "errors",
+      "summary": "Error tracking and recovery system.",
+      "line": 4147,
+      "status": "conditional",
+      "proof_limit": "Retained implementation; broad output/error-history behavior has not been qualified. Source graph output collisions are rejected.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "replay",
+      "summary": "Replay session from interaction_log (Week 8 Advanced Features).",
+      "line": 4258,
+      "status": "working",
+      "proof_limit": "Baseline source/fixture coverage; scope depends on configured graph and state.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "export",
+      "summary": "Export session as reusable workflow (Week 8 Advanced Features).",
+      "line": 4425,
+      "status": "conditional",
+      "proof_limit": "Retained implementation; broad output/error-history behavior has not been qualified. Source graph output collisions are rejected.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "help",
+      "summary": "Show help for commands and features.",
+      "line": 4519,
+      "status": "working",
+      "proof_limit": "Baseline source/fixture coverage; scope depends on configured graph and state.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "capabilities",
+      "summary": "Dynamic capability discovery - find what you can do based on goals.",
+      "line": 4560,
+      "status": "conditional",
+      "proof_limit": "Implemented surface; optional dependencies, provider or interaction require separate qualification.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "cap",
+      "summary": "Alias for capabilities command. Type 'cap --help' for full docs.",
+      "line": 4642,
+      "status": "conditional",
+      "proof_limit": "Implemented surface; optional dependencies, provider or interaction require separate qualification.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "stats",
+      "summary": "Show database statistics.",
+      "line": 4646,
+      "status": "working",
+      "proof_limit": "Baseline source/fixture coverage; scope depends on configured graph and state.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "list_kgs",
+      "summary": "List all available Knowledge Graphs in /77/KGs/.",
+      "line": 4781,
+      "status": "working",
+      "proof_limit": "Baseline source/fixture coverage; scope depends on configured graph and state.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "use",
+      "summary": "Switch graphs atomically. Usage: use <name.db|path|default>.",
+      "line": 4874,
+      "status": "working",
+      "proof_limit": "Baseline source/fixture coverage; scope depends on configured graph and state.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "current_kg",
+      "summary": "Show the currently active Knowledge Graph and its capabilities.",
+      "line": 4925,
+      "status": "working",
+      "proof_limit": "Baseline source/fixture coverage; scope depends on configured graph and state.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "explore",
+      "summary": "Schema-aware search that works with ANY KG regardless of schema.",
+      "line": 4963,
+      "status": "working",
+      "proof_limit": "Baseline source/fixture coverage; scope depends on configured graph and state.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "chat",
+      "summary": "Enter interactive chat mode with Haiku 4.5.",
+      "line": 5146,
+      "status": "conditional",
+      "proof_limit": "Shares the tested Haiku client; interactive multi-turn behavior has offline-only coverage.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "ask",
+      "summary": "Ask Haiku a one-off question with KG context.",
+      "line": 5219,
+      "status": "conditional",
+      "proof_limit": "Direct Haiku and synthetic cited KG answer live-tested; private data excluded.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "codegen",
+      "summary": "Generate code using Haiku with KG patterns as context.",
+      "line": 5265,
+      "status": "conditional",
+      "proof_limit": "Shares the tested Haiku client; generated code is not automatically executed or verified.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "viz3d",
+      "summary": "Generate a Three.js 3D visualization of KG clusters.",
+      "line": 5310,
+      "status": "conditional",
+      "proof_limit": "Visualization generation with optional provider explanation; browser rendering not qualified.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "haiku_stats",
+      "summary": "Show Haiku usage statistics for this session.",
+      "line": 5643,
+      "status": "conditional",
+      "proof_limit": "Implemented surface; optional dependencies, provider or interaction require separate qualification.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "auth",
+      "summary": "API key authentication for standalone multi-AI operation.",
+      "line": 5696,
+      "status": "conditional",
+      "proof_limit": "Credential setup/status. Anthropic live-tested; Google/OAuth not qualified.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "model",
+      "summary": "Select AI model for multi-AI collaboration.",
+      "line": 5983,
+      "status": "conditional",
+      "proof_limit": "Implemented surface; optional dependencies, provider or interaction require separate qualification.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "run",
+      "summary": "Run a program or switch modes.",
+      "line": 6108,
+      "status": "conditional",
+      "proof_limit": "Explicit local shell execution/mode switch; not a sandboxed agent tool interface.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "start",
+      "summary": "Start a new project with guided interview.",
+      "line": 6165,
+      "status": "conditional",
+      "proof_limit": "Implemented surface; optional dependencies, provider or interaction require separate qualification.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "collab",
+      "summary": "Start multi-AI collaborative planning (Sprint 3.4).",
+      "line": 6429,
+      "status": "conditional",
+      "proof_limit": "Fixed Claude/Gemini planning rounds; no general tool delegation. Gemini not live-qualified.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "interviews",
+      "summary": "List and manage saved interviews (Sprint 6.6).",
+      "line": 6533,
+      "status": "conditional",
+      "proof_limit": "Implemented surface; optional dependencies, provider or interaction require separate qualification.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "plans",
+      "summary": "List and manage generated plans (Sprint 6.6).",
+      "line": 6654,
+      "status": "conditional",
+      "proof_limit": "Implemented surface; optional dependencies, provider or interaction require separate qualification.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "mcp",
+      "summary": "Interact with MCP (Model Context Protocol) servers (Sprint 6.7).",
+      "line": 6791,
+      "status": "unimplemented",
+      "proof_limit": "Transport calls explicitly report unimplemented and executed=false; configured tool lists are not runtime discovery.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "benchmark",
+      "summary": "Run performance benchmarks.",
+      "line": 6930,
+      "status": "conditional",
+      "proof_limit": "Performance values require a named runtime, graph and measured run; legacy benchmark harness remains conditional.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "clear",
+      "summary": "Clear the screen.",
+      "line": 6939,
+      "status": "conditional",
+      "proof_limit": "Retained implementation; broad output/error-history behavior has not been qualified. Source graph output collisions are rejected.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "exit",
+      "summary": "Exit current mode or the REPL.",
+      "line": 6943,
+      "status": "working",
+      "proof_limit": "Baseline source/fixture coverage; scope depends on configured graph and state.",
+      "source": "node_ai_repl.py"
+    },
+    {
+      "command": "EOF",
+      "summary": "Handle Ctrl+D (EOF) - always exits the program.",
+      "line": 6985,
+      "status": "working",
+      "proof_limit": "Baseline source/fixture coverage; scope depends on configured graph and state.",
+      "source": "node_ai_repl.py"
+    }
+  ],
+  "related": [
+    {
+      "source": "tools/agent_orchestrator.py",
+      "status": "simulated",
+      "proof_limit": "Iterations and cache-hit statistics are simulated. No real execution qualification."
+    },
+    {
+      "source": "node_ai/cli.py",
+      "surface": "codex",
+      "status": "published-default-frozen-quality-and-performance-qualified",
+      "actions": [
+        "status",
+        "query",
+        "show",
+        "ask",
+        "sources",
+        "conflicts",
+        "coverage",
+        "indexes",
+        "visualize",
+        "publish",
+        "rollback",
+        "update"
+      ],
+      "proof_limit": "Deterministic read-only retrieval, frozen v2 lexical quality, bounded interactive 2D, device-bounded 3D neighborhoods, and logical-plus-file-digest publication/rollback are qualified. The indexed performance database is durable at default resolution. Dense/reranked retrieval, generation, and automatic updates remain gated.",
+      "visualization": {
+        "schema_version": "node-ai-graph-view-v1",
+        "scopes": [
+          "overview",
+          "clusters",
+          "neighborhood"
+        ],
+        "layouts": [
+          "semantic",
+          "radial"
+        ],
+        "renderer": "local AntV G6 5.1.1 for 2D; local Three.js 0.170.0 for bounded 3D",
+        "features": [
+          "search",
+          "node-type filter",
+          "group filter",
+          "evidence inspector",
+          "2D pan and node drag",
+          "3D orbit and two-pointer pan",
+          "pinch/wheel/button zoom",
+          "fit/reset",
+          "responsive bottom sheet",
+          "complete bounded record fallback"
+        ],
+        "limits": {
+          "nodes": [
+            1,
+            5000
+          ],
+          "edges": [
+            1,
+            20000
+          ],
+          "neighborhood_depth": [
+            1,
+            3
+          ]
+        },
+        "gate": "2D native Android Chrome Gate V1 passed 2026-09-12; bounded 3D native Android Chrome gate passed 2026-09-13",
+        "limits_3d": {
+          "scope": "neighborhood",
+          "nodes": [
+            1,
+            160
+          ],
+          "edges": [
+            1,
+            320
+          ],
+          "neighborhood_depth": [
+            1,
+            2
+          ],
+          "html_bytes_max": 350000,
+          "package_bytes_max": 1100000
+        },
+        "node_color_transport_3d": "fixed type-material batches with fixed-color selection and neighbor overlays"
+      },
+      "retrieval_recipe": "exact+field-aware-fts5-bm25+bounded-graph-1hop/v2",
+      "quality_qualification": "ESTABLISHED_FOR_FROZEN_LEXICAL_BASELINE",
+      "quality_fixture": "docs/codex-db/blind-eval-v1.json",
+      "quality_population": {
+        "operator_intent_queries": 28,
+        "no_evidence_queries": 4
+      },
+      "latency_qualification": "published-default-qualified-for-frozen-device-baseline",
+      "performance_contract": {
+        "path": "docs/codex-db/performance-gate-v1.json",
+        "mean_ms_max": 300.0,
+        "p95_ms_max": 400.0,
+        "max_ms_max": 500.0,
+        "candidate_mean_ms": 35.981,
+        "candidate_p95_ms": 50.482,
+        "candidate_max_ms": 101.41,
+        "candidate_file_sha256": "122991cb4acdf90f2c1b805bb2ed3a717245364427921bd6de851c90e5daebbe",
+        "manual_publication_pending": false,
+        "published_default_mean_ms": 36.642,
+        "published_default_p95_ms": 54.277,
+        "published_default_max_ms": 96.598,
+        "publication_receipt": "docs/codex-db/evaluations/phase1b3b-publication-receipt.json"
+      },
+      "publication_lock": [
+        "logical_digest",
+        "candidate_file_sha256"
+      ]
+    },
+    {
+      "source": "node_ai/generation.py",
+      "surface": "providers",
+      "status": "local-transport-implemented-qwen-b1-partial-capability-evidence",
+      "actions": [
+        "status",
+        "generate"
+      ],
+      "proof_limit": "One explicit bounded non-streaming request path to authenticated loopback. Gate B1 automated 4/4; manual review accepted one extraction, classification, and abstention case but rejected cited RAG output for uncited duplicate claims. No routing/default promotion, broad quality, streaming, remote adapter, retry/fallback, sustained performance, or thermal claim.",
+      "contract": "node-ai-generation-result-v1",
+      "manual": "docs/providers/LOCAL-TEXT-GENERATION.md",
+      "fixture": "docs/providers/local-generation-gate-v2.json",
+      "gate_b1": {
+        "automated_passed": 4,
+        "automated_total": 4,
+        "manual_clean_capabilities": [
+          "json-extraction",
+          "classification",
+          "insufficient-evidence-abstention"
+        ],
+        "manual_rejected": [
+          "cited-evidence-answer"
+        ],
+        "routing_default_changed": false
+      },
+      "planned_providers": [
+        "openrouter",
+        "google",
+        "openai",
+        "nvidia",
+        "anthropic"
+      ]
+    },
+    {
+      "source": "node_ai/evidence_answers.py",
+      "surface": "structured-evidence-answers",
+      "status": "offline-structural-contract-implemented",
+      "actions": [
+        "parse",
+        "validate-citation-ids",
+        "render"
+      ],
+      "proof_limit": "Validates exact structure, bounds, abstention shape, and references to available numeric evidence IDs. It does not establish semantic entailment, source truth, retrieval quality, or live-model reliability.",
+      "contract": "node-ai-evidence-answer-v1",
+      "manual": "docs/providers/STRUCTURED-EVIDENCE-ANSWERS.md"
+    },
+    {
+      "source": "node_ai/command_router.py",
+      "surface": "natural-language-command-router",
+      "status": "offline-foundation-and-evaluator-implemented-not-live-integrated",
+      "actions": [
+        "build-registry",
+        "build-bounded-prompt-catalog",
+        "validate-proposal",
+        "deterministic-shortcut",
+        "execute-eligible-read-only-with-injected-executor",
+        "build-execution-free-model-prompt",
+        "score-frozen-response-set"
+      ],
+      "proof_limit": "All 25 argparse routes are exposed and drift-checked. A 12-case calibration plus locked 36-case holdout fixture, profile locks, and offline scoring are implemented. No live model collection, semantic intent qualification, real handler execution, REPL integration, history/navigation service, or routing default is implemented.",
+      "contract": "node-ai-command-registry-v1 + node-ai-route-decision-v1",
+      "manual": "docs/providers/NATURAL-LANGUAGE-COMMAND-ROUTER.md",
+      "generated_registry": "docs/providers/command-router-registry-v1.json",
+      "evaluation": "docs/providers/ROUTER-EVALUATION.md",
+      "fixture": "node_ai/assets/evaluations/router-evaluation-v1.json"
+    },
+    {
+      "source": "node_ai/inference_profiles.py",
+      "surface": "inference-profiles",
+      "status": "offline-policy-contract-implemented-not-live-routed",
+      "actions": [
+        "list",
+        "resolve",
+        "build-generation-request"
+      ],
+      "proof_limit": "Six capability-specific starting profiles bound temperature, output, timeout, output mode, and tool mode. Values are owner/policy selected and validated; no provider call, model-specific optimum, reasoning-mode integration, or routing promotion is established.",
+      "contract": "node-ai-inference-settings-v1",
+      "manual": "docs/providers/INFERENCE-PROFILES.md"
+    },
+    {
+      "source": "tools/router_evaluate.py",
+      "surface": "router-evaluation-cli",
+      "status": "offline-lock-and-score-implemented",
+      "actions": [
+        "lock",
+        "score"
+      ],
+      "proof_limit": "Creates hash-bound model/backend/launcher/profile locks and scores complete captured calibration or holdout response sets. It does not collect live outputs or execute commands.",
+      "contract": "node-ai-router-profile-lock-v1 + node-ai-router-evaluation-receipt-v1",
+      "manual": "docs/providers/ROUTER-EVALUATION.md"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "schema_version": "node-ai-codex-db-regression-queries-v1",
+  "judge": "builder-reviewed regression fixture; independent blind judge absent",
+  "queries": [
+    {"id":"command-exec","query":"codex exec","relevant_ids":["command:codex exec"],"critical":true,"independent":false},
+    {"id":"exec-output-schema","query":"--output-schema","relevant_ids":["option:codex exec:--output-schema"],"critical":true,"independent":false},
+    {"id":"mcp-server-conflict-subject","query":"mcp-server","relevant_ids":["command:codex mcp-server"],"critical":true,"independent":false},
+    {"id":"feature-multi-agent","query":"multi_agent","relevant_ids":["feature:multi_agent"],"critical":true,"independent":false},
+    {"id":"completion","query":"completion","relevant_ids":["command:codex completion"],"critical":true,"independent":false},
+    {"id":"feature-image-generation","query":"image_generation","relevant_ids":["feature:image_generation"],"critical":true,"independent":false},
+    {"id":"sandbox","query":"codex sandbox","relevant_ids":["command:codex sandbox"],"critical":true,"independent":false},
+    {"id":"dangerous-bypass","query":"option:codex exec:--dangerously-bypass-approvals-and-sandbox","relevant_ids":["option:codex exec:--dangerously-bypass-approvals-and-sandbox"],"critical":true,"independent":false},
+    {"id":"remote-control","query":"remote-control","relevant_ids":["command:codex remote-control"],"critical":true,"independent":false},
+    {"id":"feature-list","query":"codex features list","relevant_ids":["command:codex features list"],"critical":true,"independent":false}
+  ],
+  "no_evidence_queries": ["zzzxqvnonexistent"]
+}

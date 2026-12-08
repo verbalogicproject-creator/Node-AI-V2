@@ -1,0 +1,9 @@
+{
+  "cacheable_content": {
+    "tool_definitions": {"tokens": 1500, "update_frequency": "daily"}
+  },
+  "requests_per_day": 2000,
+  "non_cached_tokens": 500,
+  "cache_strategy": "static",
+  "time_horizon_days": 30
+}

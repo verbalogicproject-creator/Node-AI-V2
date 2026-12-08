@@ -1,0 +1,3074 @@
+{
+  "boundaries": [
+    {
+      "id": "git-ownership",
+      "proof_limit": "An outer Git snapshot does not establish nested repository cleanliness or release status.",
+      "relationships": [],
+      "sources": [
+        "docs/consolidation.md",
+        "docs/owner-manual.md"
+      ],
+      "status": "documented",
+      "summary": "The canonical app and donor are distinct consolidation targets; flags and eco-system retain independently versioned histories and existing edits.",
+      "tags": [
+        "nested",
+        "git",
+        "ownership",
+        "the",
+        "canonical",
+        "app",
+        "and",
+        "donor",
+        "are",
+        "distinct",
+        "consolidation",
+        "targets",
+        "flags",
+        "eco",
+        "system",
+        "retain",
+        "independently",
+        "versioned",
+        "histories",
+        "existing",
+        "edits"
+      ],
+      "title": "Nested Git ownership"
+    },
+    {
+      "id": "runtime-ownership",
+      "proof_limit": "Backend support and speed require workload-specific measurements.",
+      "relationships": [],
+      "sources": [
+        "docs/owner-manual.md",
+        "docs/research-catalog.json"
+      ],
+      "status": "documented",
+      "summary": "Ubuntu coordinates application and experiments; Termux remains the serving environment selected by the owner. No model-server lifecycle migration is inferred.",
+      "tags": [
+        "ubuntu",
+        "and",
+        "termux",
+        "responsibilities",
+        "coordinates",
+        "application",
+        "experiments",
+        "remains",
+        "the",
+        "serving",
+        "environment",
+        "selected",
+        "by",
+        "owner",
+        "no",
+        "model",
+        "server",
+        "lifecycle",
+        "migration",
+        "is",
+        "inferred"
+      ],
+      "title": "Ubuntu and Termux responsibilities"
+    },
+    {
+      "id": "unfinished-features",
+      "proof_limit": "Presence of a handler does not prove functional execution.",
+      "relationships": [],
+      "sources": [
+        "docs/capabilities.json",
+        "tools/agent_orchestrator.py"
+      ],
+      "status": "documented",
+      "summary": "The command ledger identifies unimplemented clustering, placeholder MCP execution, conditional visualization and simulated agent behavior.",
+      "tags": [
+        "unfinished",
+        "surfaces",
+        "stay",
+        "visible",
+        "the",
+        "command",
+        "ledger",
+        "identifies",
+        "unimplemented",
+        "clustering",
+        "placeholder",
+        "mcp",
+        "execution",
+        "conditional",
+        "visualization",
+        "and",
+        "simulated",
+        "agent",
+        "behavior"
+      ],
+      "title": "Unfinished surfaces stay visible"
+    },
+    {
+      "id": "privacy",
+      "proof_limit": "No private samples, keys or model tensors belong in this projection.",
+      "relationships": [],
+      "sources": [
+        "docs/research-catalog.json",
+        "tools/atlas_context.py"
+      ],
+      "status": "documented",
+      "summary": "Atlas excludes environment files, credentials, personal paths, runtime databases, dependencies and its own managed outputs. External research locations use logical aliases.",
+      "tags": [
+        "private",
+        "evidence",
+        "stays",
+        "local",
+        "atlas",
+        "excludes",
+        "environment",
+        "files",
+        "credentials",
+        "personal",
+        "paths",
+        "runtime",
+        "databases",
+        "dependencies",
+        "and",
+        "its",
+        "own",
+        "managed",
+        "outputs",
+        "external",
+        "research",
+        "locations",
+        "use",
+        "logical",
+        "aliases"
+      ],
+      "title": "Private evidence stays local"
+    },
+    {
+      "id": "closing-placeholder",
+      "proof_limit": "Do not infer authority to commit, push, deploy, remove recovery files, change servers, expand scope or begin Stage 2.",
+      "relationships": [],
+      "sources": [
+        "docs/stage1-receipt.md"
+      ],
+      "status": "documented",
+      "summary": "After all approved build tests and owner-context checks succeed, ask the user for closing instructions and wait. This placeholder contains no automatic implementation work.",
+      "tags": [
+        "final",
+        "placeholder",
+        "user",
+        "closing",
+        "instructions",
+        "after",
+        "all",
+        "approved",
+        "build",
+        "tests",
+        "and",
+        "owner",
+        "context",
+        "checks",
+        "succeed",
+        "ask",
+        "the",
+        "user",
+        "for",
+        "closing",
+        "instructions",
+        "and",
+        "wait",
+        "this",
+        "placeholder",
+        "contains",
+        "no",
+        "automatic",
+        "implementation",
+        "work"
+      ],
+      "title": "Final placeholder: user closing instructions"
+    }
+  ],
+  "commands": [
+    {
+      "category": "diagnose",
+      "command": "python3 node_ai_repl.py --doctor --json",
+      "id": "diagnose",
+      "safety": "No live requests; credentials redacted.",
+      "source": "node_ai_runtime.py",
+      "title": "Diagnose configuration",
+      "when": "Before provider or retrieval debugging; run from canonical application root."
+    },
+    {
+      "category": "orient",
+      "command": "python3 node_ai_repl.py --command current_kg",
+      "id": "orient",
+      "safety": "Starts local state; reads source graph.",
+      "source": "node_ai_repl.py",
+      "title": "Read current graph",
+      "when": "Confirm the selected source; run from canonical application root."
+    },
+    {
+      "category": "develop",
+      "command": "python3 node_ai_repl.py --command 'query caching --keyword'",
+      "id": "query",
+      "safety": "Source reads only; result quality depends on graph content.",
+      "source": "node_ai_repl.py",
+      "title": "Run keyword query",
+      "when": "Retrieve source evidence; run from canonical application root."
+    },
+    {
+      "category": "validate",
+      "command": ".venv/bin/python -m pytest -q -p no:cacheprovider",
+      "id": "verify",
+      "safety": "Live provider tests skip without explicit opt-in; fixture effects remain temporary.",
+      "source": "docs/stage1-receipt.md",
+      "title": "Run isolated baseline tests",
+      "when": "After implementation changes; run from canonical application root."
+    },
+    {
+      "category": "orient",
+      "command": "python3 tools/atlas_context.py --intent 'repair graph switching and state isolation' --budget-tokens 1800 --format json",
+      "id": "context",
+      "safety": "Fails closed on stale Atlas or unavailable skill; no provider calls.",
+      "source": "tools/atlas_context.py",
+      "title": "Retrieve bounded context",
+      "when": "Give an engineer source-cited context; run from canonical application root."
+    },
+    {
+      "category": "validate",
+      "command": "python3 tools/atlas_context.py --check",
+      "id": "freshness",
+      "safety": "Only reads source/Atlas evidence.",
+      "source": "tools/atlas_context.py",
+      "title": "Check owner manual freshness",
+      "when": "Before trusting the owner snapshot; run from canonical application root."
+    }
+  ],
+  "completion_items": [
+    {
+      "id": "config-baseline",
+      "proof_limit": "Source and fixture evidence only; current live deployments are not inferred.",
+      "relationships": [],
+      "sources": [
+        "tests_baseline/test_configuration.py",
+        "node_ai_runtime.py"
+      ],
+      "status": "observed",
+      "summary": "Unified KG defaults, dotenv precedence, redacted doctor and separate state have isolated regression coverage.",
+      "tags": [
+        "configuration",
+        "foundation",
+        "unified",
+        "kg",
+        "defaults",
+        "dotenv",
+        "precedence",
+        "redacted",
+        "doctor",
+        "and",
+        "separate",
+        "state",
+        "have",
+        "isolated",
+        "regression",
+        "coverage"
+      ],
+      "title": "Configuration foundation"
+    },
+    {
+      "id": "graph-baseline",
+      "proof_limit": "Source and fixture evidence only; current live deployments are not inferred.",
+      "relationships": [],
+      "sources": [
+        "tests_baseline/test_repl.py",
+        "tests_baseline/test_ml_state.py"
+      ],
+      "status": "observed",
+      "summary": "Repeated and failed graph switches, source hashes, normalized queries and independent prediction histories have synthetic regression coverage.",
+      "tags": [
+        "read",
+        "only",
+        "source",
+        "and",
+        "state",
+        "boundary",
+        "repeated",
+        "failed",
+        "graph",
+        "switches",
+        "hashes",
+        "normalized",
+        "queries",
+        "independent",
+        "prediction",
+        "histories",
+        "have",
+        "synthetic",
+        "regression",
+        "coverage"
+      ],
+      "title": "Read-only source and state boundary"
+    },
+    {
+      "id": "research-ledger",
+      "proof_limit": "Cataloging does not promote a model or reproduce historical retrieval quality.",
+      "relationships": [],
+      "sources": [
+        "docs/research-catalog.json"
+      ],
+      "status": "documented",
+      "summary": "Cataloged artifacts include distinct SpecialistKG epoch24 and validation-selected checkpoints, node2vec run identities, NLKE experiments and separately qualified Soup notes.",
+      "tags": [
+        "research",
+        "evidence",
+        "preserved",
+        "cataloged",
+        "artifacts",
+        "include",
+        "distinct",
+        "specialistkg",
+        "epoch24",
+        "and",
+        "validation",
+        "selected",
+        "checkpoints",
+        "node2vec",
+        "run",
+        "identities",
+        "nlke",
+        "experiments",
+        "separately",
+        "qualified",
+        "soup",
+        "notes"
+      ],
+      "title": "Research evidence preserved"
+    },
+    {
+      "id": "context-baseline",
+      "proof_limit": "No browser visual verification is implied; context is lexical and offline.",
+      "relationships": [],
+      "sources": [
+        "tests_baseline/test_atlas_context.py",
+        "tools/atlas_context.py"
+      ],
+      "status": "observed",
+      "summary": "Official Atlas integration tests verify fresh citations, budget accounting and refusal after source mutation.",
+      "tags": [
+        "standalone",
+        "bounded",
+        "context",
+        "official",
+        "atlas",
+        "integration",
+        "tests",
+        "verify",
+        "fresh",
+        "citations",
+        "budget",
+        "accounting",
+        "and",
+        "refusal",
+        "after",
+        "source",
+        "mutation"
+      ],
+      "title": "Standalone bounded context"
+    },
+    {
+      "id": "final-build-receipt",
+      "proof_limit": "Counts are receipt-backed observations. Synthetic provider success does not establish private-KG answer quality or all provider backends.",
+      "relationships": [],
+      "sources": [
+        "docs/stage1-receipt.md"
+      ],
+      "status": "documented",
+      "summary": "Recorded results: canonical offline baseline48 tests/52 subtests; flags69; Studio consumer3; enclosing reasoning graph92. Actual graph/index files remained unchanged in the bounded checks. Earlier live Haiku minimal and cited synthetic requests used7 and95 output tokens.",
+      "tags": [
+        "final",
+        "build",
+        "and",
+        "compatibility",
+        "receipt",
+        "recorded",
+        "results",
+        "canonical",
+        "offline",
+        "baseline48",
+        "tests",
+        "52",
+        "subtests",
+        "flags69",
+        "studio",
+        "consumer3",
+        "enclosing",
+        "reasoning",
+        "graph92",
+        "actual",
+        "graph",
+        "index",
+        "files",
+        "remained",
+        "unchanged",
+        "in",
+        "the",
+        "bounded",
+        "checks",
+        "earlier",
+        "live",
+        "haiku",
+        "minimal",
+        "and",
+        "cited"
+      ],
+      "title": "Final build and compatibility receipt"
+    },
+    {
+      "id": "canonical-consolidation",
+      "proof_limit": "No commit, push, flattening, model migration or donor deletion occurred; recovery archives are not complete filesystem backups.",
+      "relationships": [],
+      "sources": [
+        "docs/consolidation.md",
+        "docs/stage1-receipt.md"
+      ],
+      "status": "documented",
+      "summary": "Canonical console/Python and donor compatibility launcher work outside the source directory; legacy imports resolve canonical code. Donor source and credential-excluded recovery archives remain; nested repositories retain histories and pre-existing changes.",
+      "tags": [
+        "canonical",
+        "launch",
+        "and",
+        "recovery",
+        "preserved",
+        "canonical",
+        "console",
+        "python",
+        "and",
+        "donor",
+        "compatibility",
+        "launcher",
+        "work",
+        "outside",
+        "the",
+        "source",
+        "directory",
+        "legacy",
+        "imports",
+        "resolve",
+        "canonical",
+        "code",
+        "donor",
+        "source",
+        "and",
+        "credential",
+        "excluded",
+        "recovery",
+        "archives",
+        "remain",
+        "nested",
+        "repositories",
+        "retain",
+        "histories",
+        "and"
+      ],
+      "title": "Canonical launch and recovery preserved"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "tests-runtime",
+      "proof_limit": "Source and fixture evidence only; current live deployments are not inferred.",
+      "relationships": [],
+      "sources": [
+        "tests_baseline/test_configuration.py",
+        "tests_baseline/test_graph_access.py",
+        "tests_baseline/test_repl.py",
+        "tests_baseline/test_ml_state.py",
+        "tests_baseline/test_atlas_context.py"
+      ],
+      "status": "observed",
+      "summary": "Configuration, graph, REPL, ML-state and context tests use bounded synthetic fixtures; inspect exact assertions and the current test receipt.",
+      "tags": [
+        "runtime",
+        "evidence",
+        "sources",
+        "configuration",
+        "graph",
+        "repl",
+        "ml",
+        "state",
+        "and",
+        "context",
+        "tests",
+        "use",
+        "bounded",
+        "synthetic",
+        "fixtures",
+        "inspect",
+        "exact",
+        "assertions",
+        "the",
+        "current",
+        "test",
+        "receipt"
+      ],
+      "title": "Runtime evidence sources"
+    },
+    {
+      "id": "research-negative-results",
+      "proof_limit": "Reported metrics may be historical and are not automatically rerun.",
+      "relationships": [],
+      "sources": [
+        "docs/research-catalog.json"
+      ],
+      "status": "documented",
+      "summary": "The catalog preserves adverse evidence including SpecialistKG v1 zero validation accuracy and NLKE natural-language coverage failures rather than presenting synthetic metrics as deployment success.",
+      "tags": [
+        "research",
+        "qualification",
+        "limits",
+        "the",
+        "catalog",
+        "preserves",
+        "adverse",
+        "evidence",
+        "including",
+        "specialistkg",
+        "v1",
+        "zero",
+        "validation",
+        "accuracy",
+        "and",
+        "nlke",
+        "natural",
+        "language",
+        "coverage",
+        "failures",
+        "rather",
+        "than",
+        "presenting",
+        "synthetic",
+        "metrics",
+        "as",
+        "deployment",
+        "success"
+      ],
+      "title": "Research qualification limits"
+    },
+    {
+      "id": "studio-contract",
+      "proof_limit": "Source and fixture evidence only; current live deployments are not inferred.",
+      "relationships": [],
+      "sources": [
+        "tools/project_graph_query.py",
+        "PRODUCTION_STUDIO_BOUNDARY.md"
+      ],
+      "status": "observed",
+      "summary": "The integration endpoint preserves request/result version strings and graph/index digest checks. Consumer ownership remains outside the application.",
+      "tags": [
+        "versioned",
+        "external",
+        "integration",
+        "the",
+        "endpoint",
+        "preserves",
+        "request",
+        "result",
+        "version",
+        "strings",
+        "and",
+        "graph",
+        "index",
+        "digest",
+        "checks",
+        "consumer",
+        "ownership",
+        "remains",
+        "outside",
+        "application"
+      ],
+      "title": "Versioned external integration"
+    },
+    {
+      "id": "final-safety-evidence",
+      "proof_limit": "The cited receipt records bounded verification, not universal backend or deployment qualification.",
+      "relationships": [],
+      "sources": [
+        "repl/state_safety.py",
+        "tests_baseline/test_state_safety.py",
+        "docs/stage1-receipt.md"
+      ],
+      "status": "documented",
+      "summary": "Receipt-backed regressions cover direct/symlink/hardlink collisions, session overrides, failed-switch retention, provider logout and honest unknown-cost reporting.",
+      "tags": [
+        "reviewed",
+        "source",
+        "state",
+        "and",
+        "provider",
+        "edges",
+        "receipt",
+        "backed",
+        "regressions",
+        "cover",
+        "direct",
+        "symlink",
+        "hardlink",
+        "collisions",
+        "session",
+        "overrides",
+        "failed",
+        "switch",
+        "retention",
+        "provider",
+        "logout",
+        "and",
+        "honest",
+        "unknown",
+        "cost",
+        "reporting"
+      ],
+      "title": "Reviewed source/state and provider edges"
+    }
+  ],
+  "focus": {
+    "groups": [
+      {
+        "summary": "CLI/environment/dotenv selects source graph and independent operational state before application initialization.",
+        "title": "1. Resolve"
+      },
+      {
+        "summary": "A read-only adapter exposes stable nodes/edges. Lexical and optional derived retrieval report source identity and availability.",
+        "title": "2. Normalize and retrieve"
+      },
+      {
+        "summary": "Navigation and outputs retain graph context; provider prompts label untrusted data and bound cited excerpts.",
+        "title": "3. Present or ask"
+      },
+      {
+        "summary": "State logs capture interactions, tests constrain behavior, and the owner projection rebuilds from fresh evidence.",
+        "title": "4. Verify and retain"
+      }
+    ],
+    "intro": "Keep request flow, state effects and evidence quality visible at every boundary.",
+    "items": [
+      "Source graph ≠ operational history ≠ derived index.",
+      "Configured provider ≠ initialized client ≠ successful request.",
+      "Training pairs ≠ trainable parameters ≠ stored embedding scalars.",
+      "Termux inference acceleration ≠ gradient-training support.",
+      "Agent configuration or simulated MCP response ≠ executed tool workflow."
+    ],
+    "items_title": "Do not conflate",
+    "nav_label": "Data and proof",
+    "title": "How a question becomes evidence"
+  },
+  "glossary": [
+    {
+      "definition": "A source location plus content/provenance; a basename alone is insufficient.",
+      "term": "Graph identity"
+    },
+    {
+      "definition": "An embedding or retrieval structure whose compatibility is bound to its source.",
+      "term": "Derived index"
+    },
+    {
+      "definition": "Specific observed evidence that satisfies an explicit acceptance gate.",
+      "term": "Qualification"
+    },
+    {
+      "definition": "A deterministic source-grounded view that is weaker authority than the sources.",
+      "term": "Projection"
+    },
+    {
+      "definition": "Prediction with no usable history, falling back to supported graph evidence.",
+      "term": "Cold start"
+    }
+  ],
+  "inventory_groups": [
+    {
+      "id": "commands",
+      "items": [
+        {
+          "id": "command-workspace",
+          "kind": "command",
+          "proof_limit": "Read-only CLI adapter; no new training, memory or agent execution. Legacy REPL history behavior remains separate.",
+          "relationships": [],
+          "sources": [
+            "node_ai/cli.py",
+            "node_ai/workspace.py",
+            "tests_baseline/test_workspace.py"
+          ],
+          "status": "observed",
+          "summary": "Shared workspace command surface with active graph forwarding, literal search, offline status and run-only isolation.",
+          "tags": [
+            "workspace",
+            "cli",
+            "offline",
+            "phase1"
+          ],
+          "title": "workspace"
+        },
+        {
+          "id": "command-query",
+          "kind": "command",
+          "proof_limit": "Keyword mode qualified across three schemas. TF-IDF requires a compatible stored index; it is lexical, not a learned semantic encoder.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "Search the knowledge graph. Capability ledger status: working.",
+          "tags": [
+            "query",
+            "search",
+            "the",
+            "knowledge",
+            "graph",
+            "capability",
+            "ledger",
+            "status",
+            "working"
+          ],
+          "title": "query"
+        },
+        {
+          "id": "command-visualize",
+          "kind": "command",
+          "proof_limit": "Optional terminal visualization dependencies; no visual qualification in this stage.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "Visualize last query results in Textual TUI (Week 9 Evidence-Based Viz). Capability ledger status: conditional.",
+          "tags": [
+            "visualize",
+            "last",
+            "query",
+            "results",
+            "in",
+            "textual",
+            "tui",
+            "week",
+            "9",
+            "evidence",
+            "based",
+            "viz",
+            "capability",
+            "ledger",
+            "status",
+            "conditional"
+          ],
+          "title": "visualize"
+        },
+        {
+          "id": "command-visualize-3d",
+          "kind": "command",
+          "proof_limit": "Generated HTML/browser path conditional; no browser rendering qualification.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "Launch three.js 3D graph visualization in browser. Capability ledger status: conditional.",
+          "tags": [
+            "visualize",
+            "3d",
+            "launch",
+            "three",
+            "js",
+            "graph",
+            "visualization",
+            "in",
+            "browser",
+            "capability",
+            "ledger",
+            "status",
+            "conditional"
+          ],
+          "title": "visualize_3d"
+        },
+        {
+          "id": "command-traverse",
+          "kind": "command",
+          "proof_limit": "Baseline source/fixture coverage; scope depends on configured graph and state.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "Multi-hop graph traversal. Capability ledger status: working.",
+          "tags": [
+            "traverse",
+            "multi",
+            "hop",
+            "graph",
+            "traversal",
+            "capability",
+            "ledger",
+            "status",
+            "working"
+          ],
+          "title": "traverse"
+        },
+        {
+          "id": "command-compose",
+          "kind": "command",
+          "proof_limit": "Produces an agent configuration; does not execute agents.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "Agent composition from patterns (Week 5 tool integration). Capability ledger status: conditional.",
+          "tags": [
+            "compose",
+            "agent",
+            "composition",
+            "from",
+            "patterns",
+            "week",
+            "5",
+            "tool",
+            "integration",
+            "capability",
+            "ledger",
+            "status",
+            "conditional"
+          ],
+          "title": "compose"
+        },
+        {
+          "id": "command-pattern",
+          "kind": "command",
+          "proof_limit": "Mines and reads patterns in separate interaction state.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "Pattern discovery and display. Capability ledger status: conditional.",
+          "tags": [
+            "pattern",
+            "discovery",
+            "and",
+            "display",
+            "capability",
+            "ledger",
+            "status",
+            "conditional"
+          ],
+          "title": "pattern"
+        },
+        {
+          "id": "command-path",
+          "kind": "command",
+          "proof_limit": "Baseline source/fixture coverage; scope depends on configured graph and state.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "Find shortest path between two nodes. Capability ledger status: working.",
+          "tags": [
+            "path",
+            "find",
+            "shortest",
+            "between",
+            "two",
+            "nodes",
+            "capability",
+            "ledger",
+            "status",
+            "working"
+          ],
+          "title": "path"
+        },
+        {
+          "id": "command-cluster",
+          "kind": "command",
+          "proof_limit": "Handler is unimplemented.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "blocked",
+          "summary": "Display UMAP clusters (2D visualization). Capability ledger status: unimplemented.",
+          "tags": [
+            "cluster",
+            "display",
+            "umap",
+            "clusters",
+            "2d",
+            "visualization",
+            "capability",
+            "ledger",
+            "status",
+            "unimplemented"
+          ],
+          "title": "cluster"
+        },
+        {
+          "id": "command-generate",
+          "kind": "command",
+          "proof_limit": "Produces a prompt from source patterns; does not train a model.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "Prompt generation from goal description (Week 5 tool integration). Capability ledger status: conditional.",
+          "tags": [
+            "generate",
+            "prompt",
+            "generation",
+            "from",
+            "goal",
+            "description",
+            "week",
+            "5",
+            "tool",
+            "integration",
+            "capability",
+            "ledger",
+            "status",
+            "conditional"
+          ],
+          "title": "generate"
+        },
+        {
+          "id": "command-learn",
+          "kind": "command",
+          "proof_limit": "Enables command-history tracking; does not train neural weights.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "Toggle interaction learning. Capability ledger status: working.",
+          "tags": [
+            "learn",
+            "toggle",
+            "interaction",
+            "learning",
+            "capability",
+            "ledger",
+            "status",
+            "working"
+          ],
+          "title": "learn"
+        },
+        {
+          "id": "command-code",
+          "kind": "command",
+          "proof_limit": "Legacy StarCoder integration depends on external assets/runtime and has not been qualified.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "Generate code using StarCoder2-3B with code_kg context (Day 2 feature). Capability ledger status: conditional.",
+          "tags": [
+            "code",
+            "generate",
+            "using",
+            "starcoder2",
+            "3b",
+            "with",
+            "kg",
+            "context",
+            "day",
+            "2",
+            "feature",
+            "capability",
+            "ledger",
+            "status",
+            "conditional"
+          ],
+          "title": "code"
+        },
+        {
+          "id": "command-predict",
+          "kind": "command",
+          "proof_limit": "Graph fallback plus isolated interaction history; scores are rankings, not calibrated probabilities.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "Predict next likely nodes using hybrid multi-level fallback (Week 7 tool). Capability ledger status: conditional.",
+          "tags": [
+            "predict",
+            "next",
+            "likely",
+            "nodes",
+            "using",
+            "hybrid",
+            "multi",
+            "level",
+            "fallback",
+            "week",
+            "7",
+            "tool",
+            "capability",
+            "ledger",
+            "status",
+            "conditional"
+          ],
+          "title": "predict"
+        },
+        {
+          "id": "command-focus",
+          "kind": "command",
+          "proof_limit": "Baseline source/fixture coverage; scope depends on configured graph and state.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "Move perception to a new node (like changing camera position). Capability ledger status: working.",
+          "tags": [
+            "focus",
+            "move",
+            "perception",
+            "to",
+            "a",
+            "new",
+            "node",
+            "like",
+            "changing",
+            "camera",
+            "position",
+            "capability",
+            "ledger",
+            "status",
+            "working"
+          ],
+          "title": "focus"
+        },
+        {
+          "id": "command-show",
+          "kind": "command",
+          "proof_limit": "Baseline source/fixture coverage; scope depends on configured graph and state.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "Show what's visible from current position (view neighbors). Capability ledger status: working.",
+          "tags": [
+            "show",
+            "what",
+            "s",
+            "visible",
+            "from",
+            "current",
+            "position",
+            "view",
+            "neighbors",
+            "capability",
+            "ledger",
+            "status",
+            "working"
+          ],
+          "title": "show"
+        },
+        {
+          "id": "command-follow",
+          "kind": "command",
+          "proof_limit": "Baseline source/fixture coverage; scope depends on configured graph and state.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "Move perception along an edge type (navigate in a direction). Capability ledger status: working.",
+          "tags": [
+            "follow",
+            "move",
+            "perception",
+            "along",
+            "an",
+            "edge",
+            "type",
+            "navigate",
+            "in",
+            "a",
+            "direction",
+            "capability",
+            "ledger",
+            "status",
+            "working"
+          ],
+          "title": "follow"
+        },
+        {
+          "id": "command-back",
+          "kind": "command",
+          "proof_limit": "Baseline source/fixture coverage; scope depends on configured graph and state.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "Return to previous node (undo movement). Capability ledger status: working.",
+          "tags": [
+            "back",
+            "return",
+            "to",
+            "previous",
+            "node",
+            "undo",
+            "movement",
+            "capability",
+            "ledger",
+            "status",
+            "working"
+          ],
+          "title": "back"
+        },
+        {
+          "id": "command-errors",
+          "kind": "command",
+          "proof_limit": "Retained implementation; broad output/error-history behavior has not been qualified. Source graph output collisions are rejected.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "Error tracking and recovery system. Capability ledger status: conditional.",
+          "tags": [
+            "errors",
+            "error",
+            "tracking",
+            "and",
+            "recovery",
+            "system",
+            "capability",
+            "ledger",
+            "status",
+            "working"
+          ],
+          "title": "errors"
+        },
+        {
+          "id": "command-replay",
+          "kind": "command",
+          "proof_limit": "Baseline source/fixture coverage; scope depends on configured graph and state.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "Replay session from interaction_log (Week 8 Advanced Features). Capability ledger status: working.",
+          "tags": [
+            "replay",
+            "session",
+            "from",
+            "interaction",
+            "log",
+            "week",
+            "8",
+            "advanced",
+            "features",
+            "capability",
+            "ledger",
+            "status",
+            "working"
+          ],
+          "title": "replay"
+        },
+        {
+          "id": "command-export",
+          "kind": "command",
+          "proof_limit": "Retained implementation; broad output/error-history behavior has not been qualified. Source graph output collisions are rejected.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "Export session as reusable workflow (Week 8 Advanced Features). Capability ledger status: conditional.",
+          "tags": [
+            "export",
+            "session",
+            "as",
+            "reusable",
+            "workflow",
+            "week",
+            "8",
+            "advanced",
+            "features",
+            "capability",
+            "ledger",
+            "status",
+            "working"
+          ],
+          "title": "export"
+        },
+        {
+          "id": "command-help",
+          "kind": "command",
+          "proof_limit": "Baseline source/fixture coverage; scope depends on configured graph and state.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "Show help for commands and features. Capability ledger status: working.",
+          "tags": [
+            "help",
+            "show",
+            "for",
+            "commands",
+            "and",
+            "features",
+            "capability",
+            "ledger",
+            "status",
+            "working"
+          ],
+          "title": "help"
+        },
+        {
+          "id": "command-capabilities",
+          "kind": "command",
+          "proof_limit": "Implemented surface; optional dependencies, provider or interaction require separate qualification.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "Dynamic capability discovery - find what you can do based on goals. Capability ledger status: conditional.",
+          "tags": [
+            "capabilities",
+            "dynamic",
+            "capability",
+            "discovery",
+            "find",
+            "what",
+            "you",
+            "can",
+            "do",
+            "based",
+            "on",
+            "goals",
+            "ledger",
+            "status",
+            "conditional"
+          ],
+          "title": "capabilities"
+        },
+        {
+          "id": "command-cap",
+          "kind": "command",
+          "proof_limit": "Implemented surface; optional dependencies, provider or interaction require separate qualification.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "Alias for capabilities command. Type 'cap --help' for full docs. Capability ledger status: conditional.",
+          "tags": [
+            "cap",
+            "alias",
+            "for",
+            "capabilities",
+            "command",
+            "type",
+            "help",
+            "full",
+            "docs",
+            "capability",
+            "ledger",
+            "status",
+            "conditional"
+          ],
+          "title": "cap"
+        },
+        {
+          "id": "command-stats",
+          "kind": "command",
+          "proof_limit": "Baseline source/fixture coverage; scope depends on configured graph and state.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "Show database statistics. Capability ledger status: working.",
+          "tags": [
+            "stats",
+            "show",
+            "database",
+            "statistics",
+            "capability",
+            "ledger",
+            "status",
+            "working"
+          ],
+          "title": "stats"
+        },
+        {
+          "id": "command-list-kgs",
+          "kind": "command",
+          "proof_limit": "Baseline source/fixture coverage; scope depends on configured graph and state.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "List all available Knowledge Graphs in /77/KGs/. Capability ledger status: working.",
+          "tags": [
+            "list",
+            "kgs",
+            "all",
+            "available",
+            "knowledge",
+            "graphs",
+            "in",
+            "77",
+            "capability",
+            "ledger",
+            "status",
+            "working"
+          ],
+          "title": "list_kgs"
+        },
+        {
+          "id": "command-use",
+          "kind": "command",
+          "proof_limit": "Baseline source/fixture coverage; scope depends on configured graph and state.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "Switch graphs atomically. Usage: use <name.db|path|default>. Capability ledger status: working.",
+          "tags": [
+            "use",
+            "switch",
+            "graphs",
+            "atomically",
+            "usage",
+            "name",
+            "db",
+            "path",
+            "default",
+            "capability",
+            "ledger",
+            "status",
+            "working"
+          ],
+          "title": "use"
+        },
+        {
+          "id": "command-current-kg",
+          "kind": "command",
+          "proof_limit": "Baseline source/fixture coverage; scope depends on configured graph and state.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "Show the currently active Knowledge Graph and its capabilities. Capability ledger status: working.",
+          "tags": [
+            "current",
+            "kg",
+            "show",
+            "the",
+            "currently",
+            "active",
+            "knowledge",
+            "graph",
+            "and",
+            "its",
+            "capabilities",
+            "capability",
+            "ledger",
+            "status",
+            "working"
+          ],
+          "title": "current_kg"
+        },
+        {
+          "id": "command-explore",
+          "kind": "command",
+          "proof_limit": "Baseline source/fixture coverage; scope depends on configured graph and state.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "Schema-aware search that works with ANY KG regardless of schema. Capability ledger status: working.",
+          "tags": [
+            "explore",
+            "schema",
+            "aware",
+            "search",
+            "that",
+            "works",
+            "with",
+            "any",
+            "kg",
+            "regardless",
+            "of",
+            "capability",
+            "ledger",
+            "status",
+            "working"
+          ],
+          "title": "explore"
+        },
+        {
+          "id": "command-chat",
+          "kind": "command",
+          "proof_limit": "Shares the tested Haiku client; interactive multi-turn behavior has offline-only coverage.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "Enter interactive chat mode with Haiku 4.5. Capability ledger status: conditional.",
+          "tags": [
+            "chat",
+            "enter",
+            "interactive",
+            "mode",
+            "with",
+            "haiku",
+            "4",
+            "5",
+            "capability",
+            "ledger",
+            "status",
+            "conditional"
+          ],
+          "title": "chat"
+        },
+        {
+          "id": "command-ask",
+          "kind": "command",
+          "proof_limit": "Direct Haiku and synthetic cited KG answer live-tested; private data excluded.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "Ask Haiku a one-off question with KG context. Capability ledger status: conditional.",
+          "tags": [
+            "ask",
+            "haiku",
+            "a",
+            "one",
+            "off",
+            "question",
+            "with",
+            "kg",
+            "context",
+            "capability",
+            "ledger",
+            "status",
+            "conditional"
+          ],
+          "title": "ask"
+        },
+        {
+          "id": "command-codegen",
+          "kind": "command",
+          "proof_limit": "Shares the tested Haiku client; generated code is not automatically executed or verified.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "Generate code using Haiku with KG patterns as context. Capability ledger status: conditional.",
+          "tags": [
+            "codegen",
+            "generate",
+            "code",
+            "using",
+            "haiku",
+            "with",
+            "kg",
+            "patterns",
+            "as",
+            "context",
+            "capability",
+            "ledger",
+            "status",
+            "conditional"
+          ],
+          "title": "codegen"
+        },
+        {
+          "id": "command-viz3d",
+          "kind": "command",
+          "proof_limit": "Visualization generation with optional provider explanation; browser rendering not qualified.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "Generate a Three.js 3D visualization of KG clusters. Capability ledger status: conditional.",
+          "tags": [
+            "viz3d",
+            "generate",
+            "a",
+            "three",
+            "js",
+            "3d",
+            "visualization",
+            "of",
+            "kg",
+            "clusters",
+            "capability",
+            "ledger",
+            "status",
+            "conditional"
+          ],
+          "title": "viz3d"
+        },
+        {
+          "id": "command-haiku-stats",
+          "kind": "command",
+          "proof_limit": "Implemented surface; optional dependencies, provider or interaction require separate qualification.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "Show Haiku usage statistics for this session. Capability ledger status: conditional.",
+          "tags": [
+            "haiku",
+            "stats",
+            "show",
+            "usage",
+            "statistics",
+            "for",
+            "this",
+            "session",
+            "capability",
+            "ledger",
+            "status",
+            "conditional"
+          ],
+          "title": "haiku_stats"
+        },
+        {
+          "id": "command-auth",
+          "kind": "command",
+          "proof_limit": "Credential setup/status. Anthropic live-tested; Google/OAuth not qualified.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "API key authentication for standalone multi-AI operation. Capability ledger status: conditional.",
+          "tags": [
+            "auth",
+            "api",
+            "key",
+            "authentication",
+            "for",
+            "standalone",
+            "multi",
+            "ai",
+            "operation",
+            "capability",
+            "ledger",
+            "status",
+            "conditional"
+          ],
+          "title": "auth"
+        },
+        {
+          "id": "command-model",
+          "kind": "command",
+          "proof_limit": "Implemented surface; optional dependencies, provider or interaction require separate qualification.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "Select AI model for multi-AI collaboration. Capability ledger status: conditional.",
+          "tags": [
+            "model",
+            "select",
+            "ai",
+            "for",
+            "multi",
+            "collaboration",
+            "capability",
+            "ledger",
+            "status",
+            "conditional"
+          ],
+          "title": "model"
+        },
+        {
+          "id": "command-run",
+          "kind": "command",
+          "proof_limit": "Explicit local shell execution/mode switch; not a sandboxed agent tool interface.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "Run a program or switch modes. Capability ledger status: conditional.",
+          "tags": [
+            "run",
+            "a",
+            "program",
+            "or",
+            "switch",
+            "modes",
+            "capability",
+            "ledger",
+            "status",
+            "conditional"
+          ],
+          "title": "run"
+        },
+        {
+          "id": "command-start",
+          "kind": "command",
+          "proof_limit": "Implemented surface; optional dependencies, provider or interaction require separate qualification.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "Start a new project with guided interview. Capability ledger status: conditional.",
+          "tags": [
+            "start",
+            "a",
+            "new",
+            "project",
+            "with",
+            "guided",
+            "interview",
+            "capability",
+            "ledger",
+            "status",
+            "conditional"
+          ],
+          "title": "start"
+        },
+        {
+          "id": "command-collab",
+          "kind": "command",
+          "proof_limit": "Fixed Claude/Gemini planning rounds; no general tool delegation. Gemini not live-qualified.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "Start multi-AI collaborative planning (Sprint 3.4). Capability ledger status: conditional.",
+          "tags": [
+            "collab",
+            "start",
+            "multi",
+            "ai",
+            "collaborative",
+            "planning",
+            "sprint",
+            "3",
+            "4",
+            "capability",
+            "ledger",
+            "status",
+            "conditional"
+          ],
+          "title": "collab"
+        },
+        {
+          "id": "command-interviews",
+          "kind": "command",
+          "proof_limit": "Implemented surface; optional dependencies, provider or interaction require separate qualification.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "List and manage saved interviews (Sprint 6.6). Capability ledger status: conditional.",
+          "tags": [
+            "interviews",
+            "list",
+            "and",
+            "manage",
+            "saved",
+            "sprint",
+            "6",
+            "capability",
+            "ledger",
+            "status",
+            "conditional"
+          ],
+          "title": "interviews"
+        },
+        {
+          "id": "command-plans",
+          "kind": "command",
+          "proof_limit": "Implemented surface; optional dependencies, provider or interaction require separate qualification.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "List and manage generated plans (Sprint 6.6). Capability ledger status: conditional.",
+          "tags": [
+            "plans",
+            "list",
+            "and",
+            "manage",
+            "generated",
+            "sprint",
+            "6",
+            "capability",
+            "ledger",
+            "status",
+            "conditional"
+          ],
+          "title": "plans"
+        },
+        {
+          "id": "command-mcp",
+          "kind": "command",
+          "proof_limit": "Transport calls explicitly report unimplemented and executed=false; configured tool lists are not runtime discovery.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "blocked",
+          "summary": "Interact with MCP (Model Context Protocol) servers (Sprint 6.7). Capability ledger status: unimplemented.",
+          "tags": [
+            "mcp",
+            "interact",
+            "with",
+            "model",
+            "context",
+            "protocol",
+            "servers",
+            "sprint",
+            "6",
+            "7",
+            "capability",
+            "ledger",
+            "status",
+            "unimplemented"
+          ],
+          "title": "mcp"
+        },
+        {
+          "id": "command-benchmark",
+          "kind": "command",
+          "proof_limit": "Performance values require a named runtime, graph and measured run; legacy benchmark harness remains conditional.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "Run performance benchmarks. Capability ledger status: conditional.",
+          "tags": [
+            "benchmark",
+            "run",
+            "performance",
+            "benchmarks",
+            "capability",
+            "ledger",
+            "status",
+            "conditional"
+          ],
+          "title": "benchmark"
+        },
+        {
+          "id": "command-clear",
+          "kind": "command",
+          "proof_limit": "Retained implementation; broad output/error-history behavior has not been qualified. Source graph output collisions are rejected.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "Clear the screen. Capability ledger status: conditional.",
+          "tags": [
+            "clear",
+            "the",
+            "screen",
+            "capability",
+            "ledger",
+            "status",
+            "working"
+          ],
+          "title": "clear"
+        },
+        {
+          "id": "command-exit",
+          "kind": "command",
+          "proof_limit": "Baseline source/fixture coverage; scope depends on configured graph and state.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "Exit current mode or the REPL. Capability ledger status: working.",
+          "tags": [
+            "exit",
+            "current",
+            "mode",
+            "or",
+            "the",
+            "repl",
+            "capability",
+            "ledger",
+            "status",
+            "working"
+          ],
+          "title": "exit"
+        },
+        {
+          "id": "command-eof",
+          "kind": "command",
+          "proof_limit": "Baseline source/fixture coverage; scope depends on configured graph and state.",
+          "relationships": [],
+          "sources": [
+            "node_ai_repl.py",
+            "docs/capabilities.json"
+          ],
+          "status": "documented",
+          "summary": "Handle Ctrl+D (EOF) - always exits the program. Capability ledger status: working.",
+          "tags": [
+            "eof",
+            "handle",
+            "ctrl",
+            "d",
+            "always",
+            "exits",
+            "the",
+            "program",
+            "capability",
+            "ledger",
+            "status",
+            "working"
+          ],
+          "title": "EOF"
+        }
+      ],
+      "title": "Complete command-handler roster"
+    },
+    {
+      "id": "research",
+      "items": [
+        {
+          "id": "research-node-ai-graph-embeddings",
+          "kind": "research",
+          "proof_limit": "Training receipts observed; current moved-graph index compatibility requires independent digest validation. Stored scalars do not include possible separate training context weights. Same-named 2086-node graphs have different edge counts and locations; do not merge identities.",
+          "relationships": [],
+          "sources": [
+            "docs/research-catalog.json",
+            "docs/research-catalog.md"
+          ],
+          "status": "documented",
+          "summary": "learned graph embeddings and deterministic representations. Five node2vec run receipts specify 128 dimensions and 3 epochs. Structural miner implements deterministic 50-dimensional random projection; dimensions and training-pair counts are not neural parameter counts.",
+          "tags": [
+            "node",
+            "ai",
+            "graph",
+            "embeddings",
+            "learned",
+            "and",
+            "deterministic",
+            "representations",
+            "five",
+            "node2vec",
+            "run",
+            "receipts",
+            "specify",
+            "128",
+            "dimensions",
+            "3",
+            "epochs",
+            "structural",
+            "miner",
+            "implements",
+            "50",
+            "dimensional",
+            "random",
+            "projection",
+            "training",
+            "pair",
+            "counts",
+            "are",
+            "not",
+            "neural",
+            "parameter"
+          ],
+          "title": "node ai graph embeddings"
+        },
+        {
+          "id": "research-production-studio",
+          "kind": "research",
+          "proof_limit": "Not independently rerun by the research audit. Current endpoint and fixture acceptance are separate integration tests.",
+          "relationships": [],
+          "sources": [
+            "docs/research-catalog.json",
+            "docs/research-catalog.md"
+          ],
+          "status": "documented",
+          "summary": "integration consumer and evaluation fixtures. Consumer sends node-ai-project-graph-query-v1 and validates node-ai-project-graph-results-v1.",
+          "tags": [
+            "production",
+            "studio",
+            "integration",
+            "consumer",
+            "and",
+            "evaluation",
+            "fixtures",
+            "sends",
+            "node",
+            "ai",
+            "project",
+            "graph",
+            "query",
+            "v1",
+            "validates",
+            "results"
+          ],
+          "title": "production studio"
+        },
+        {
+          "id": "research-contextual-model",
+          "kind": "research",
+          "proof_limit": "Documented research evidence, not current benchmark qualification. Current model/runtime reproducibility not established.",
+          "relationships": [],
+          "sources": [
+            "docs/research-catalog.json",
+            "docs/research-catalog.md"
+          ],
+          "status": "documented",
+          "summary": "representation and retrieval research. Five retrieval modes, freshness, model/revision-bound neural indexing and qualification gates. Census correction records embeddings associated with the wrong graph/database identity.",
+          "tags": [
+            "contextual",
+            "model",
+            "representation",
+            "and",
+            "retrieval",
+            "research",
+            "five",
+            "modes",
+            "freshness",
+            "revision",
+            "bound",
+            "neural",
+            "indexing",
+            "qualification",
+            "gates",
+            "census",
+            "correction",
+            "records",
+            "embeddings",
+            "associated",
+            "with",
+            "the",
+            "wrong",
+            "graph",
+            "database",
+            "identity"
+          ],
+          "title": "contextual model"
+        },
+        {
+          "id": "research-nlke-research",
+          "kind": "research",
+          "proof_limit": "Research/negative-result evidence. No qualified final classifier or v2 deployment inferred. Do not infer 4.4M parameters from generic BERT-tiny naming with a different vocabulary. Postmortem capacity-floor claim is author interpretation. Owner-reported HTP speed is unqualified; inference support does not establish gradient-training support.",
+          "relationships": [],
+          "sources": [
+            "docs/research-catalog.json",
+            "docs/research-catalog.md"
+          ],
+          "status": "documented",
+          "summary": "classifier, GraphAgent and training-pipeline research. Artifact-manifest validator passed: classifier 9 artifacts, GraphAgent-v0 3; zero errors/warnings. Classifier contract: BertForSequenceClassification, hidden128, layers2, labels12, vocabulary876; 8100/900 synthetic train/eval rows and 14-row private stress set. Classifier manifest reports synthetic macro-F1 0.9911 at step2000; README calls the experiment a negative result for natural-language coverage. GraphAgent-v0 uses SmolLM2-135M-Instruct with unrecorded revision and 8694/966 synthetic train/eval rows. GraphAgent-v1/v1.1 use SmolLM2-360M-Instruct revision cbcad7f4d160a10174f725b968ab6faf2a76399e; experiments HELD. Postmortem reports action accuracy16.2%, unsafe-call rate0.10→0.20, gates3/8→4/8; not reproduced here. Newer v2 bundle materials exist; existence does not establish qualified training or deployment.",
+          "tags": [
+            "nlke",
+            "research",
+            "classifier",
+            "graphagent",
+            "and",
+            "training",
+            "pipeline",
+            "artifact",
+            "manifest",
+            "validator",
+            "passed",
+            "9",
+            "artifacts",
+            "v0",
+            "3",
+            "zero",
+            "errors",
+            "warnings",
+            "contract",
+            "bertforsequenceclassification",
+            "hidden128",
+            "layers2",
+            "labels12",
+            "vocabulary876",
+            "8100",
+            "900",
+            "synthetic",
+            "train",
+            "eval",
+            "rows",
+            "14",
+            "row",
+            "private",
+            "stress",
+            "set"
+          ],
+          "title": "nlke research"
+        },
+        {
+          "id": "research-specialist-kg",
+          "kind": "research",
+          "proof_limit": "Trained artifacts observed; retrieval quality unqualified. V1 val_acc0.0 is material adverse evidence. Cache epoch/loss matches old checkpoint, not v1; metadata agreement lacks hash binding to exact weights, token order and graph content. Grouped reverse-pair exclusion does not establish unseen-node/codebase or natural-language generalization. No retraining, inference benchmark, ONNX export or ULTRA activation performed.",
+          "relationships": [],
+          "sources": [
+            "docs/research-catalog.json",
+            "docs/research-catalog.md"
+          ],
+          "status": "documented",
+          "summary": "trained per-codebase contrastive text encoder. Checkpoint contract: actual vocabulary947, d_model256, nhead4, layers2, max_len128, FFN512. State dict1395200 scalars minus32768 positional-buffer scalars equals1362432 trainable parameters; 555×256 cache has142080 components. V1 split metadata:1739 unordered groups,2998 train pairs,530 validation pairs, validation fraction0.15022675736961452. Current train.py groups unordered pairs and selects checkpoint by validation loss; this does not establish historical epoch24 used current code. Graph fusion is stateless with fixed eta after encoder training.",
+          "tags": [
+            "specialist",
+            "kg",
+            "trained",
+            "per",
+            "codebase",
+            "contrastive",
+            "text",
+            "encoder",
+            "checkpoint",
+            "contract",
+            "actual",
+            "vocabulary947",
+            "d",
+            "model256",
+            "nhead4",
+            "layers2",
+            "max",
+            "len128",
+            "ffn512",
+            "state",
+            "dict1395200",
+            "scalars",
+            "minus32768",
+            "positional",
+            "buffer",
+            "equals1362432",
+            "trainable",
+            "parameters",
+            "555",
+            "256",
+            "cache",
+            "has142080",
+            "components",
+            "v1",
+            "split"
+          ],
+          "title": "specialist kg"
+        },
+        {
+          "id": "research-soup-research",
+          "kind": "research",
+          "proof_limit": "Research input, not verified hardware/backend support Actual support depends on runtime build and architecture mmap sizes alone cannot prove training tensor dtype Inference acceleration does not establish training/autograd capability",
+          "relationships": [],
+          "sources": [
+            "docs/research-catalog.json",
+            "docs/research-catalog.md"
+          ],
+          "status": "documented",
+          "summary": "documented training optimizations; backend qualification pending. Three local Soup research documents found and read. Loader implementation remains outside scope. Notes distinguish declarative manifests and dtype diagnostics from blocked sequence packing, gradient checkpointing and chunked-loss integration. Device memory/throughput projections are estimates, not reproduced device benchmarks; some numeric and vocabulary claims conflict between notes. Use capability-checked experiments with measured quality, throughput, peak memory, checkpoint correctness and thermal behavior before enabling optimizations.",
+          "tags": [
+            "soup",
+            "research",
+            "documented",
+            "training",
+            "optimizations",
+            "backend",
+            "qualification",
+            "pending",
+            "three",
+            "local",
+            "documents",
+            "found",
+            "and",
+            "read",
+            "loader",
+            "implementation",
+            "remains",
+            "outside",
+            "scope",
+            "notes",
+            "distinguish",
+            "declarative",
+            "manifests",
+            "dtype",
+            "diagnostics",
+            "from",
+            "blocked",
+            "sequence",
+            "packing",
+            "gradient",
+            "checkpointing",
+            "chunked",
+            "loss",
+            "integration",
+            "device"
+          ],
+          "title": "soup research"
+        }
+      ],
+      "title": "Micro-model and retrieval research families"
+    }
+  ],
+  "owner_note": "Start with Snapshot and System layers; use the command roster to distinguish working, conditional and blocked surfaces. Follow source citations before changing code. Refresh after any source, test, receipt or relevant Git-state change. This artifact grounds decisions and grants no additional authority. The closing placeholder is a wait for user instructions, not automatic follow-on implementation.",
+  "relationships": [],
+  "roadmap": [
+    {
+      "exit_evidence": "Fresh user closing instructions identify the next action.",
+      "id": "closing-instructions",
+      "prerequisites": "Successful phase/regression/context checks and disclosed limitations.",
+      "proof_limit": "This is an empty closing placeholder, not standing authority.",
+      "recommendation": "defer",
+      "relationships": [],
+      "risk": "Unrequested scope or irreversible effects if treated as automatic permission.",
+      "sources": [
+        "docs/stage1-receipt.md"
+      ],
+      "status": "deferred",
+      "summary": "The approved build ends with a deliberate handoff question after successful verification; no next implementation is implied.",
+      "tags": [
+        "wait",
+        "for",
+        "closing",
+        "instructions",
+        "the",
+        "approved",
+        "build",
+        "ends",
+        "with",
+        "a",
+        "deliberate",
+        "handoff",
+        "question",
+        "after",
+        "successful",
+        "verification",
+        "no",
+        "next",
+        "implementation",
+        "is",
+        "implied"
+      ],
+      "title": "Wait for closing instructions",
+      "value": "Preserve owner control over post-build actions."
+    },
+    {
+      "exit_evidence": "Held-out retrieval cases and CLI/task flows pass.",
+      "id": "retrieval-upgrade",
+      "prerequisites": "User closing instructions and separate Stage 2 approval; Qualified Stage 1 baseline and user-approved Stage 2 plan.",
+      "proof_limit": "Not a Stage 1 implementation claim.",
+      "recommendation": "investigate",
+      "relationships": [],
+      "risk": "Ranking behavior and compatibility must stay explicit.",
+      "sources": [
+        "docs/owner-manual.md"
+      ],
+      "status": "proposed",
+      "summary": "Unify guided/scriptable retrieval with explainable stages, citations and evaluation receipts.",
+      "tags": [
+        "query",
+        "and",
+        "retrieval",
+        "section",
+        "unify",
+        "guided",
+        "scriptable",
+        "with",
+        "explainable",
+        "stages",
+        "citations",
+        "evaluation",
+        "receipts"
+      ],
+      "title": "Query and retrieval section",
+      "value": "Make existing retrieval capabilities discoverable and evidence-led."
+    },
+    {
+      "exit_evidence": "Reproducible recipe run with source-preservation and evaluation receipt.",
+      "id": "kg-studio",
+      "prerequisites": "User closing instructions and separate Stage 2 approval; Versioned recipes and graph/index identity.",
+      "proof_limit": "Engineering writes require an explicit operation, not a retrieval request.",
+      "recommendation": "investigate",
+      "relationships": [],
+      "risk": "Graph/index migrations and source ownership.",
+      "sources": [
+        "docs/owner-manual.md"
+      ],
+      "status": "proposed",
+      "summary": "Expose source lifecycle, miners, custom retrieval recipes and independent evaluation.",
+      "tags": [
+        "kg",
+        "rag",
+        "engineering",
+        "studio",
+        "expose",
+        "source",
+        "lifecycle",
+        "miners",
+        "custom",
+        "retrieval",
+        "recipes",
+        "and",
+        "independent",
+        "evaluation"
+      ],
+      "title": "KG-RAG engineering studio",
+      "value": "Reusable graph/retrieval engineering."
+    },
+    {
+      "exit_evidence": "Held-out task quality, reproducible run and measured resource use.",
+      "id": "training-studio",
+      "prerequisites": "User closing instructions and separate Stage 2 approval; Dataset splits, checkpoint identity and execution backend evidence.",
+      "proof_limit": "Do not promote historical synthetic success into generalization claims.",
+      "recommendation": "investigate",
+      "relationships": [],
+      "risk": "Dataset leakage, unsupported acceleration and artifact mismatch.",
+      "sources": [
+        "docs/research-catalog.json"
+      ],
+      "status": "proposed",
+      "summary": "Start with graph embeddings and specialist encoders; integrate NLKE lessons and backend-checked Soup ideas.",
+      "tags": [
+        "training",
+        "and",
+        "fine",
+        "tuning",
+        "framework",
+        "start",
+        "with",
+        "graph",
+        "embeddings",
+        "specialist",
+        "encoders",
+        "integrate",
+        "nlke",
+        "lessons",
+        "backend",
+        "checked",
+        "soup",
+        "ideas"
+      ],
+      "title": "Training and fine-tuning framework",
+      "value": "Reproducible task-specific micro-model experiments."
+    },
+    {
+      "exit_evidence": "No-authority escalation tests, tool receipts and bounded failure recovery.",
+      "id": "agent-lab",
+      "prerequisites": "User closing instructions and separate Stage 2 approval; Stable retrieval/training contracts and explicit isolation policy.",
+      "proof_limit": "Current planner/MCP surfaces are not a qualified autonomous execution framework.",
+      "recommendation": "defer",
+      "relationships": [],
+      "risk": "Tool authority and cross-boundary effects.",
+      "sources": [
+        "docs/capabilities.json",
+        "docs/owner-manual.md"
+      ],
+      "status": "proposed",
+      "summary": "Replace simulation through explicit isolated tools, delegation budgets and review checkpoints.",
+      "tags": [
+        "multi",
+        "model",
+        "orchestration",
+        "lab",
+        "replace",
+        "simulation",
+        "through",
+        "explicit",
+        "isolated",
+        "tools",
+        "delegation",
+        "budgets",
+        "and",
+        "review",
+        "checkpoints"
+      ],
+      "title": "Multi-model orchestration lab",
+      "value": "Controlled specialist delegation."
+    }
+  ],
+  "schema": "project-atlas-knowledge/2.0",
+  "snapshot": {
+    "badges": [
+      {
+        "label": "Command handlers",
+        "value": "45"
+      },
+      {
+        "label": "Research families",
+        "value": "6"
+      },
+      {
+        "label": "Runtime",
+        "value": "Ubuntu coordination / Termux serving"
+      },
+      {
+        "label": "Projection",
+        "value": "Offline HTML + curated knowledge"
+      }
+    ],
+    "manual": [
+      {
+        "summary": "Read the source/state/provider ownership boundaries, then inspect doctor output and the exact active graph.",
+        "title": "Orient"
+      },
+      {
+        "summary": "Choose lexical query for source lookup or the versioned project graph endpoint for derived retrieval; check identity and stale-index diagnostics.",
+        "title": "Retrieve"
+      },
+      {
+        "summary": "Treat source graph editing and index/model training as explicit engineering work. Stage 1 does not activate the planned studios.",
+        "title": "Engineer"
+      },
+      {
+        "summary": "Run isolated tests, inspect the delivery receipt and refresh this Atlas. Use bounded lexical context only while its source fingerprint is fresh.",
+        "title": "Verify"
+      },
+      {
+        "summary": "After verified handoff, ask for the user's closing instructions and wait. The placeholder authorizes no automatic Stage 2, commit, push, deploy, recovery cleanup or server change.",
+        "title": "Close deliberately"
+      }
+    ],
+    "product": "Node AI",
+    "qualification": "The Stage 2 foundation offline suite passed 95 tests and 52 subtests, with two live tests skipped. Read-only CLI, source preservation and patcher regressions are covered. Manual gate A remains open; model quality, GPU training and the future framework phases are not qualified.",
+    "qualification_sources": [
+      "docs/owner-manual.md",
+      "docs/stage1-receipt.md",
+      "docs/capabilities.json",
+      "docs/research-catalog.json",
+      "docs/consolidation.md"
+    ],
+    "source_prefix": "../../",
+    "state": "Stage 2 read-only foundation awaiting manual gate A. Remaining frameworks and benchmark qualification are pending. No commit, push, release or deployment implied."
+  },
+  "sources": [
+    {
+      "path": "PRODUCTION_STUDIO_BOUNDARY.md",
+      "role": "Maintained owner/research or verification contract"
+    },
+    {
+      "path": "docs/capabilities.json",
+      "role": "Maintained owner/research or verification contract"
+    },
+    {
+      "path": "docs/consolidation.md",
+      "role": "Maintained owner/research or verification contract"
+    },
+    {
+      "path": "docs/owner-manual.md",
+      "role": "Maintained owner/research or verification contract"
+    },
+    {
+      "path": "docs/research-catalog.json",
+      "role": "Maintained owner/research or verification contract"
+    },
+    {
+      "path": "docs/research-catalog.md",
+      "role": "Maintained owner/research or verification contract"
+    },
+    {
+      "path": "docs/stage1-receipt.md",
+      "role": "Maintained owner/research or verification contract"
+    },
+    {
+      "path": "node_ai_repl.py",
+      "role": "Implementation or regression evidence"
+    },
+    {
+      "path": "node_ai_runtime.py",
+      "role": "Implementation or regression evidence"
+    },
+    {
+      "path": "repl/commands/query.py",
+      "role": "Implementation or regression evidence"
+    },
+    {
+      "path": "repl/graph_access.py",
+      "role": "Implementation or regression evidence"
+    },
+    {
+      "path": "repl/state_safety.py",
+      "role": "Implementation or regression evidence"
+    },
+    {
+      "path": "repl/utils/interaction_logger.py",
+      "role": "Implementation or regression evidence"
+    },
+    {
+      "path": "shared_config.py",
+      "role": "Implementation or regression evidence"
+    },
+    {
+      "path": "tests_baseline/test_atlas_context.py",
+      "role": "Implementation or regression evidence"
+    },
+    {
+      "path": "tests_baseline/test_configuration.py",
+      "role": "Implementation or regression evidence"
+    },
+    {
+      "path": "tests_baseline/test_graph_access.py",
+      "role": "Implementation or regression evidence"
+    },
+    {
+      "path": "tests_baseline/test_haiku_live.py",
+      "role": "Implementation or regression evidence"
+    },
+    {
+      "path": "tests_baseline/test_ml_state.py",
+      "role": "Implementation or regression evidence"
+    },
+    {
+      "path": "tests_baseline/test_repl.py",
+      "role": "Implementation or regression evidence"
+    },
+    {
+      "path": "tests_baseline/test_state_safety.py",
+      "role": "Implementation or regression evidence"
+    },
+    {
+      "path": "tools/agent_orchestrator.py",
+      "role": "Implementation or regression evidence"
+    },
+    {
+      "path": "tools/atlas_context.py",
+      "role": "Implementation or regression evidence"
+    },
+    {
+      "path": "tools/miner_retriever.py",
+      "role": "Implementation or regression evidence"
+    },
+    {
+      "path": "tools/project_graph_query.py",
+      "role": "Implementation or regression evidence"
+    },
+    {
+      "path": "tools/universal_graph_adapter.py",
+      "role": "Implementation or regression evidence"
+    }
+  ],
+  "stats": [
+    {
+      "label": "Command handlers",
+      "value": "45"
+    },
+    {
+      "label": "Research families",
+      "value": "6"
+    },
+    {
+      "label": "Main sections planned",
+      "value": "4"
+    }
+  ],
+  "subtitle": "A local knowledge workstation: retrieval, graph engineering, model research and bounded agent experiments.",
+  "system_layers": [
+    {
+      "current": true,
+      "id": "stage2-foundation",
+      "proof_limit": "First offline increment, not completion of Phase 0 benchmark qualification or the four frameworks. Manual acceptance remains required.",
+      "relationships": [],
+      "sources": [
+        "node_ai/cli.py",
+        "node_ai/contracts.py",
+        "node_ai/services.py",
+        "docs/owner-manual.md",
+        "tests_baseline/test_workspace.py",
+        "tests_baseline/test_workspace_hardening.py"
+      ],
+      "status": "observed",
+      "summary": "Versioned read-only CLI and shared services expose literal graph search, graph/research catalogs, provider presence and freshness-checking Atlas context. Planned execution actions remain explicitly unavailable.",
+      "tags": [
+        "cli",
+        "workspace",
+        "manual",
+        "gate",
+        "stage2"
+      ],
+      "title": "Stage 2 foundation and manual test gate"
+    },
+    {
+      "current": true,
+      "id": "runtime",
+      "proof_limit": "Source and fixture evidence only; current live deployments are not inferred.",
+      "relationships": [],
+      "sources": [
+        "node_ai_runtime.py",
+        "shared_config.py",
+        "tests_baseline/test_configuration.py"
+      ],
+      "status": "observed",
+      "summary": "Bootstrap resolves CLI, exported environment, project dotenv and defaults before runtime configuration. Doctor reports interpreter, graph candidates, optional indexes and configured providers without live requests.",
+      "tags": [
+        "configuration",
+        "and",
+        "diagnostics",
+        "bootstrap",
+        "resolves",
+        "cli",
+        "exported",
+        "environment",
+        "project",
+        "dotenv",
+        "defaults",
+        "before",
+        "runtime",
+        "doctor",
+        "reports",
+        "interpreter",
+        "graph",
+        "candidates",
+        "optional",
+        "indexes",
+        "configured",
+        "providers",
+        "without",
+        "live",
+        "requests"
+      ],
+      "title": "Configuration and diagnostics"
+    },
+    {
+      "current": true,
+      "id": "repl",
+      "proof_limit": "Source and fixture evidence only; current live deployments are not inferred.",
+      "relationships": [],
+      "sources": [
+        "node_ai_repl.py",
+        "repl/utils/interaction_logger.py",
+        "tests_baseline/test_repl.py"
+      ],
+      "status": "observed",
+      "summary": "The canonical NodeAIREPL dispatches guided or repeated --command operations; errors, histories, interviews and plans belong to separate application state. Source graph switching prepares graph-bound services before replacing the active session.",
+      "tags": [
+        "command",
+        "dispatch",
+        "and",
+        "state",
+        "the",
+        "canonical",
+        "nodeairepl",
+        "dispatches",
+        "guided",
+        "or",
+        "repeated",
+        "operations",
+        "errors",
+        "histories",
+        "interviews",
+        "plans",
+        "belong",
+        "to",
+        "separate",
+        "application",
+        "source",
+        "graph",
+        "switching",
+        "prepares",
+        "bound",
+        "services",
+        "before",
+        "replacing",
+        "active",
+        "session"
+      ],
+      "title": "Command dispatch and state"
+    },
+    {
+      "current": true,
+      "id": "graph",
+      "proof_limit": "Source and fixture evidence only; current live deployments are not inferred.",
+      "relationships": [],
+      "sources": [
+        "repl/graph_access.py",
+        "tools/universal_graph_adapter.py",
+        "tests_baseline/test_graph_access.py",
+        "tests_baseline/test_ml_state.py"
+      ],
+      "status": "observed",
+      "summary": "Source SQLite connections expose temporary nodes/edges aliases across supported schemas. Main sources remain URI read-only and query-only. Navigation, composition, prompt generation and cold-start prediction reuse that boundary.",
+      "tags": [
+        "normalized",
+        "read",
+        "only",
+        "graph",
+        "boundary",
+        "source",
+        "sqlite",
+        "connections",
+        "expose",
+        "temporary",
+        "nodes",
+        "edges",
+        "aliases",
+        "across",
+        "supported",
+        "schemas",
+        "main",
+        "sources",
+        "remain",
+        "uri",
+        "and",
+        "query",
+        "navigation",
+        "composition",
+        "prompt",
+        "generation",
+        "cold",
+        "start",
+        "prediction",
+        "reuse",
+        "that"
+      ],
+      "title": "Normalized read-only graph boundary"
+    },
+    {
+      "current": true,
+      "id": "retrieval",
+      "proof_limit": "Source and fixture evidence only; current live deployments are not inferred.",
+      "relationships": [],
+      "sources": [
+        "repl/commands/query.py",
+        "tools/miner_retriever.py",
+        "tools/project_graph_query.py"
+      ],
+      "status": "observed",
+      "summary": "Baseline query offers keyword and lexical TF-IDF/hybrid ranking. Miner retrieval adds independently optional derived legs; source graph digest and embedding snapshot compatibility gate derived-state reuse. Missing provenance means degradation, not a made-up compatible index.",
+      "tags": [
+        "retrieval",
+        "and",
+        "derived",
+        "index",
+        "evidence",
+        "baseline",
+        "query",
+        "offers",
+        "keyword",
+        "lexical",
+        "tf",
+        "idf",
+        "hybrid",
+        "ranking",
+        "miner",
+        "adds",
+        "independently",
+        "optional",
+        "legs",
+        "source",
+        "graph",
+        "digest",
+        "embedding",
+        "snapshot",
+        "compatibility",
+        "gate",
+        "state",
+        "reuse",
+        "missing",
+        "provenance",
+        "means",
+        "degradation",
+        "not",
+        "a",
+        "made"
+      ],
+      "title": "Retrieval and derived-index evidence"
+    },
+    {
+      "current": true,
+      "id": "provider",
+      "proof_limit": "Mocked regressions prove control flow; live-test execution requires its separate receipt and explicit opt-in.",
+      "relationships": [],
+      "sources": [
+        "node_ai_repl.py",
+        "tests_baseline/test_repl.py",
+        "tests_baseline/test_haiku_live.py"
+      ],
+      "status": "observed",
+      "summary": "Haiku setup is lazy and retryable. Exported credentials precede legacy files. Bounded graph context labels untrusted data and cites node identifiers; configured, initialized and successful live request are distinct facts.",
+      "tags": [
+        "provider",
+        "assisted",
+        "answers",
+        "haiku",
+        "setup",
+        "is",
+        "lazy",
+        "and",
+        "retryable",
+        "exported",
+        "credentials",
+        "precede",
+        "legacy",
+        "files",
+        "bounded",
+        "graph",
+        "context",
+        "labels",
+        "untrusted",
+        "data",
+        "cites",
+        "node",
+        "identifiers",
+        "configured",
+        "initialized",
+        "successful",
+        "live",
+        "request",
+        "are",
+        "distinct",
+        "facts"
+      ],
+      "title": "Provider-assisted answers"
+    },
+    {
+      "current": true,
+      "id": "studio",
+      "proof_limit": "Source and fixture evidence only; current live deployments are not inferred.",
+      "relationships": [],
+      "sources": [
+        "PRODUCTION_STUDIO_BOUNDARY.md",
+        "tools/project_graph_query.py"
+      ],
+      "status": "observed",
+      "summary": "Production Studio owns project extraction and repair decisions. Node AI owns reusable graph retrieval through versioned stdin/stdout JSON. Keep graph/result identity and downstream evidence limits visible.",
+      "tags": [
+        "external",
+        "studio",
+        "boundary",
+        "production",
+        "owns",
+        "project",
+        "extraction",
+        "and",
+        "repair",
+        "decisions",
+        "node",
+        "ai",
+        "reusable",
+        "graph",
+        "retrieval",
+        "through",
+        "versioned",
+        "stdin",
+        "stdout",
+        "json",
+        "keep",
+        "result",
+        "identity",
+        "downstream",
+        "evidence",
+        "limits",
+        "visible"
+      ],
+      "title": "External Studio boundary"
+    },
+    {
+      "current": true,
+      "id": "research",
+      "proof_limit": "Source and fixture evidence only; current live deployments are not inferred.",
+      "relationships": [],
+      "sources": [
+        "docs/research-catalog.json",
+        "docs/research-catalog.md"
+      ],
+      "status": "observed",
+      "summary": "Six research families separate learned graph embeddings, specialist encoders, deterministic representations, classifier/GraphAgent experiments, Studio evaluation and Soup-inspired optimization research. Artifacts remain in their owning environments.",
+      "tags": [
+        "research",
+        "catalog",
+        "and",
+        "future",
+        "training",
+        "six",
+        "families",
+        "separate",
+        "learned",
+        "graph",
+        "embeddings",
+        "specialist",
+        "encoders",
+        "deterministic",
+        "representations",
+        "classifier",
+        "graphagent",
+        "experiments",
+        "studio",
+        "evaluation",
+        "soup",
+        "inspired",
+        "optimization",
+        "artifacts",
+        "remain",
+        "in",
+        "their",
+        "owning",
+        "environments"
+      ],
+      "title": "Research catalog and future training"
+    },
+    {
+      "current": true,
+      "id": "atlas",
+      "proof_limit": "Source and fixture evidence only; current live deployments are not inferred.",
+      "relationships": [],
+      "sources": [
+        "tools/atlas_context.py",
+        "tests_baseline/test_atlas_context.py",
+        "docs/owner-manual.md"
+      ],
+      "status": "observed",
+      "summary": "This curated JSON and standalone HTML explain ownership, evidence and limits. The wrapper invokes the installed official Project Atlas lexical context engine, fails on stale sources or missing skill, and never starts a model server.",
+      "tags": [
+        "offline",
+        "owner",
+        "context",
+        "this",
+        "curated",
+        "json",
+        "and",
+        "standalone",
+        "html",
+        "explain",
+        "ownership",
+        "evidence",
+        "limits",
+        "the",
+        "wrapper",
+        "invokes",
+        "installed",
+        "official",
+        "project",
+        "atlas",
+        "lexical",
+        "engine",
+        "fails",
+        "on",
+        "stale",
+        "sources",
+        "or",
+        "missing",
+        "skill",
+        "never",
+        "starts",
+        "a",
+        "model",
+        "server"
+      ],
+      "title": "Offline owner context"
+    },
+    {
+      "current": true,
+      "id": "state-safety",
+      "proof_limit": "Collision guards cover tested aliases and configuration mistakes; they are not an OS sandbox against malicious concurrent replacement. Logout does not revoke provider credentials.",
+      "relationships": [],
+      "sources": [
+        "repl/state_safety.py",
+        "tests_baseline/test_state_safety.py",
+        "node_ai_repl.py",
+        "docs/stage1-receipt.md"
+      ],
+      "status": "observed",
+      "summary": "Startup, graph switching, history, session, export and visualization targets are guarded against direct source paths, existing symlinks/hardlinks and graph-bearing state databases. Logout discards initialized provider clients and conversation state; monetary estimates require explicit rates.",
+      "tags": [
+        "source",
+        "state",
+        "collision",
+        "protection",
+        "startup",
+        "graph",
+        "switching",
+        "history",
+        "session",
+        "export",
+        "and",
+        "visualization",
+        "targets",
+        "are",
+        "guarded",
+        "against",
+        "direct",
+        "source",
+        "paths",
+        "existing",
+        "symlinks",
+        "hardlinks",
+        "and",
+        "graph",
+        "bearing",
+        "state",
+        "databases",
+        "logout",
+        "discards",
+        "initialized",
+        "provider",
+        "clients",
+        "and",
+        "conversation",
+        "state"
+      ],
+      "title": "Source/state collision protection"
+    }
+  ],
+  "title": "Node AI — Owner Atlas",
+  "use_cases": [
+    {
+      "escalate": "Source identity is ambiguous or a migration changes ownership.",
+      "id": "repair-retrieval",
+      "input": "Graph schema and failing bounded command",
+      "output": "Reproduction, source-cited patch and regression result",
+      "proof_limit": "Do not infer adapter compatibility from a graph basename.",
+      "relationships": [],
+      "route": "Doctor → normalized schema inspection → fixture reproduction",
+      "sources": [
+        "repl/graph_access.py",
+        "tests_baseline/test_graph_access.py",
+        "tests_baseline/test_repl.py"
+      ],
+      "status": "documented",
+      "summary": "Use source adapters and fixture tests before changing ranking or migration behavior.",
+      "tags": [
+        "repair",
+        "retrieval",
+        "or",
+        "graph",
+        "switching",
+        "use",
+        "source",
+        "adapters",
+        "and",
+        "fixture",
+        "tests",
+        "before",
+        "changing",
+        "ranking",
+        "migration",
+        "behavior"
+      ],
+      "title": "Repair retrieval or graph switching"
+    },
+    {
+      "escalate": "Missing provenance, failed evaluation gate or unsupported backend.",
+      "id": "qualify-model",
+      "input": "Model/checkpoint/tokenizer and intended task",
+      "output": "Compatibility assessment with explicit unknowns",
+      "proof_limit": "No new training or server lifecycle is authorized by catalog context.",
+      "relationships": [],
+      "route": "Research catalog → artifact manifest → held-out evaluation plan",
+      "sources": [
+        "docs/research-catalog.json"
+      ],
+      "status": "documented",
+      "summary": "Resolve the catalog family and separate artifact existence from evaluation or deployment evidence.",
+      "tags": [
+        "qualify",
+        "a",
+        "research",
+        "artifact",
+        "resolve",
+        "the",
+        "catalog",
+        "family",
+        "and",
+        "separate",
+        "existence",
+        "from",
+        "evaluation",
+        "or",
+        "deployment",
+        "evidence"
+      ],
+      "title": "Qualify a research artifact"
+    },
+    {
+      "escalate": "Stale sources or missing installed Project Atlas skill.",
+      "id": "prepare-change",
+      "input": "Concrete change intent and token budget",
+      "output": "Cited claims, omissions and proof boundaries",
+      "proof_limit": "Context is not permission or execution proof.",
+      "relationships": [],
+      "route": "Atlas check → intent-scoped lexical context → source reads",
+      "sources": [
+        "tools/atlas_context.py"
+      ],
+      "status": "documented",
+      "summary": "Select bounded fresh context and verify each relevant source before editing.",
+      "tags": [
+        "prepare",
+        "an",
+        "implementation",
+        "handoff",
+        "select",
+        "bounded",
+        "fresh",
+        "context",
+        "and",
+        "verify",
+        "each",
+        "relevant",
+        "source",
+        "before",
+        "editing"
+      ],
+      "title": "Prepare an implementation handoff"
+    }
+  ]
+}

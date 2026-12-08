@@ -1,0 +1,337 @@
+{
+  "schema_version": "node-ai-implementation-obligations-v1",
+  "purpose": "One durable ledger for every approved Node AI implementation obligation. An item may be removed only after implementation evidence or an owner-approved disposition is recorded.",
+  "assembly_rule": "The referenced systems, frameworks, tools, models, playbooks, and experiments are distributed parts of the intended Node AI implementation. Each must become integrated, reimplemented behind a shared Node AI contract, retained as a named experimental track with a gate, or explicitly superseded with evidence. Inspection alone is not completion.",
+  "checkpoint_invariant": {
+    "id": "INV-STAGED-INDEX",
+    "requirement": "Before every checkpoint or commit, inspect the staged file list and run git diff --cached --check.",
+    "status": "implemented-process-gate",
+    "failure_consequence": "Do not create the checkpoint; repair or unstage the candidate first."
+  },
+  "items": [
+    {
+      "id": "P0-EVIDENCE",
+      "title": "Environment, model, graph, manual Gate A, and full test evidence",
+      "status": "complete",
+      "evidence": [
+        "docs/handoff/phase0-qualification-2026-09-12.md",
+        "docs/handoff/full-testing-report-2026-09-12.md"
+      ]
+    },
+    {
+      "id": "P1-FOUNDATION",
+      "title": "Read-only Node AI CLI/service foundation and graph normalization",
+      "status": "complete",
+      "evidence": [
+        "docs/stage1-receipt.md",
+        "docs/handoff/checkpoint-verification.md"
+      ]
+    },
+    {
+      "id": "P1A-LOSSLESS-HELP",
+      "title": "Lossless installed Codex help capture, CST, semantic projection, drift, and review queue",
+      "status": "complete",
+      "evidence": [
+        "docs/handoff/phase1a-codex-help-source-2026-09-12.md",
+        "docs/lossless-cli-help-parser.md"
+      ]
+    },
+    {
+      "id": "P1A1-OFFICIAL-SOURCES",
+      "title": "Official Codex documentation, runtime feature/completion evidence, coverage, and conflict ledger",
+      "status": "complete",
+      "evidence": [
+        "docs/handoff/phase1a1-official-codex-sources-2026-09-12.md"
+      ]
+    },
+    {
+      "id": "P1B-CODEX-DB",
+      "title": "Deterministic codex.db core, offline retrieval, CLI, provenance, and evaluation",
+      "status": "complete-published-default-frozen-quality-and-performance-passed",
+      "gate": "Default publication, frozen lexical quality, frozen device performance/equivalence, interactive 2D, and bounded 3D gates passed. Dense, generated-answer, and automatic-update changes require their own gates.",
+      "evidence": [
+        "docs/codex-db/USER-MANUAL.md",
+        "docs/codex-db/candidate-receipt.json",
+        "docs/codex-db/blind-eval-v1.json",
+        "docs/codex-db/evaluations/phase1b3a-first-run-failed.json",
+        "docs/codex-db/evaluations/phase1b3a-field-aware-pass.json",
+        "docs/handoff/phase1b-codex-db-candidate-2026-09-12.md",
+        "docs/handoff/phase1b3-publication-2026-09-12.md",
+        "docs/handoff/phase1b3a-retrieval-quality-2026-09-12.md",
+        "docs/handoff/phase1b2b-bounded-3d-2026-09-13.md"
+      ],
+      "manual_evidence": "Owner passed retrieval/CLI and native Android Chrome Gate V1, approved durable publication and field-aware retrieval, then approved the exact Phase 1B.3B candidate path, logical digest, file SHA-256, target replacement, and rollback preservation. Default quality and performance verification passed on 2026-09-12."
+    },
+    {
+      "id": "P1B2A-GRAPH-EXPLORER",
+      "title": "Renderer-neutral bounded graph view and offline interactive mobile-first 2D explorer",
+      "status": "complete-gate-v1-passed-checkpoint-67715e2",
+      "depends_on": [
+        "P1B-CODEX-DB"
+      ],
+      "gate": "Native Android Chrome Gate V1 and staged-index guard passed 2026-09-12. Bounded 3D needs fresh approval.",
+      "evidence": [
+        "design-plan/PLAN.md",
+        "design-plan/decisions.json",
+        "docs/codex-db/graph-explorer-gate-v1.md",
+        "docs/handoff/phase1b2a-graph-explorer-2026-09-12.md"
+      ]
+    },
+    {
+      "id": "P1B2B-BOUNDED-3D",
+      "title": "Offline mobile-first bounded 3D knowledge-graph neighborhoods",
+      "status": "complete-native-android-gate-passed",
+      "depends_on": [
+        "P1B2A-GRAPH-EXPLORER"
+      ],
+      "gate": "Owner accepted functional touch interaction and fixed-material semantic node colors in native Android Chrome on 2026-09-13; the exact 28-file staged-index guard passed with no unexpected paths.",
+      "evidence": [
+        "design/DESIGN.md",
+        "design/design.json",
+        "design-plan/PLAN.md",
+        "docs/codex-db/graph-3d-gate-v1.md",
+        "docs/codex-db/evaluations/phase1b2b-3d-browser-fallback-pass.json",
+        "docs/handoff/phase1b2b-bounded-3d-2026-09-13.md"
+      ],
+      "proof_limit": "Only exact neighborhoods up to 160 nodes, 320 edges, and depth two. Spatial distance is synthetic display structure. Headless ARM64 Chromium qualified fallback behavior; native Android Chrome supplied the WebGL acceptance gate."
+    },
+    {
+      "id": "P1B3B-RETRIEVAL-PERFORMANCE",
+      "title": "Bounded repeated-query performance profiling and reinforcement",
+      "status": "complete-published-default-qualified",
+      "depends_on": [
+        "P1B-CODEX-DB"
+      ],
+      "gate": "The frozen device ceilings, every quality/equivalence check, two-digest publication, rollback preservation, and post-publication default-resolution verification passed.",
+      "evidence": [
+        "docs/codex-db/performance-gate-v1.json",
+        "docs/codex-db/evaluations/phase1b3b-before.json",
+        "docs/codex-db/evaluations/phase1b3b-legacy-fallback-pass.json",
+        "docs/codex-db/evaluations/phase1b3b-indexed-pass.json",
+        "docs/codex-db/evaluations/phase1b3b-performance-pass.json",
+        "docs/codex-db/evaluations/phase1b3b-build-receipt.json",
+        "docs/handoff/phase1b3b-retrieval-performance-2026-09-12.md",
+        "docs/codex-db/evaluations/phase1b3b-publication-receipt.json",
+        "docs/codex-db/evaluations/phase1b3b-published-pass.json",
+        "docs/codex-db/evaluations/phase1b3b-published-performance-pass.json"
+      ],
+      "manual_evidence": "Owner approved the indexed/precomputed-term design, exact-file-SHA publication lock, and exact replacement of /root/reasoning-graph/kgs/codex.db. The old file is preserved as codex.db.rollback-1f14b6ca71d6bad5."
+    },
+    {
+      "id": "P1C-CODEX-DRIFT",
+      "title": "Automated Codex-version detection, candidate rebuild, semantic diff, evaluation, approval, publish, and rollback",
+      "status": "planned",
+      "depends_on": [
+        "P1B-CODEX-DB"
+      ],
+      "gate": "No automatic publication; AI may triage drift but owner accepts semantic changes."
+    },
+    {
+      "id": "P2-TEXT-GENERATION",
+      "title": "Provider-neutral text generation with local llama.cpp, Google, OpenAI, OpenRouter, optional Anthropic/Haiku, and NVIDIA NIM adapters",
+      "status": "in-progress-local-transport-implemented-qwen-b1-partial-capability-evidence",
+      "gate": "Gate B1 completed for Qwen3.5 2B with four bounded synthetic requests. A new gate is required before another live cohort or provider/model.",
+      "evidence": [
+        "docs/research/local-generation-cohort-2026-09-12.md",
+        "docs/providers/LOCAL-TEXT-GENERATION.md",
+        "docs/providers/local-generation-gate-v1.json",
+        "docs/handoff/phase2a-local-generation-2026-09-13.md",
+        "node_ai/generation.py",
+        "tests_baseline/test_generation.py",
+        "tests_baseline/test_local_generation_gate.py",
+        "docs/providers/local-generation-gate-v2.json",
+        "docs/handoff/phase2b1-qwen-gate-2026-09-13.md"
+      ],
+      "remaining": [
+        "structured evidence-claim contract implemented offline; semantic support evaluation and blind multi-case qualification remain",
+        "streaming and active cancellation",
+        "remote provider adapters and mocks",
+        "structured output and tool capability negotiation",
+        "fallback/routing policy",
+        "per-capability comparative qualification"
+      ],
+      "qualification": {
+        "model": "Qwen3.5 2B UD Q4_K_XL",
+        "fixture": "Gate B1 v2",
+        "automated": "4/4",
+        "manual": "exact extraction, classification, and abstention accepted for one synthetic case each; cited RAG answer rejected for uncited duplicate claims",
+        "routing_default_changed": false,
+        "general_quality_established": false
+      }
+    },
+    {
+      "id": "P2A-EVIDENCE-ANSWERS",
+      "title": "Structured evidence claims, citation validation, deterministic rendering, and semantic-support qualification",
+      "status": "in-progress-structural-contract-implemented-offline",
+      "gate": "A new Gate B fixture and budget are required before live model evaluation; valid citation IDs do not establish semantic entailment.",
+      "evidence": [
+        "node_ai/evidence_answers.py",
+        "tests_baseline/test_evidence_answers.py",
+        "docs/providers/STRUCTURED-EVIDENCE-ANSWERS.md",
+        "docs/handoff/phase2a2-structured-evidence-2026-09-13.md"
+      ],
+      "remaining": [
+        "prompt/context-packing integration",
+        "claim-to-evidence semantic evaluation",
+        "blind multi-case provider comparison"
+      ]
+    },
+    {
+      "id": "P2B-NL-COMMAND-ROUTER",
+      "title": "Natural-language Node AI command routing through validated typed proposals and deterministic tools",
+      "status": "in-progress-offline-foundation-and-frozen-evaluator-implemented",
+      "gate": "Approve the exact model, model/backend/launcher hashes, calibration profile candidates, request/token/timeout budget, endpoint, and fixture hash before live calibration. Stop when calibration fails. Opening the locked holdout and enabling real execution remain separate gates.",
+      "evidence": [
+        "node_ai/command_router.py",
+        "node_ai/inference_profiles.py",
+        "node_ai/router_evaluation.py",
+        "tools/router_evaluate.py",
+        "tests_baseline/test_command_router.py",
+        "tests_baseline/test_inference_profiles.py",
+        "tests_baseline/test_router_evaluation.py",
+        "docs/providers/NATURAL-LANGUAGE-COMMAND-ROUTER.md",
+        "docs/providers/INFERENCE-PROFILES.md",
+        "docs/providers/ROUTER-EVALUATION.md",
+        "docs/providers/command-router-registry-v1.json",
+        "node_ai/assets/evaluations/router-evaluation-v1.json",
+        "docs/research/local-model-command-routing-2026-09-13.md",
+        "docs/handoff/phase2b-natural-language-router-foundation-2026-09-13.md"
+      ],
+      "remaining": [
+        "approve and run 12-case Qwen3.5 2B calibration without execution",
+        "freeze one accepted profile and bind its calibration receipt",
+        "approve and run the locked 36-case holdout without execution",
+        "connect qualified read-only proposals to existing handlers behind preview/receipt policy",
+        "integrate with nai> only after read-only execution qualification",
+        "implement typed history-read and documentation/navigation services before routing those intents",
+        "evaluate constrained decoding and additional local/remote providers separately",
+        "design separately gated registered Python/TypeScript tool wrappers"
+      ],
+      "implemented": [
+        "argparse-derived 30-route registry with exact policy drift failure",
+        "bounded enabled-only prompt catalogs",
+        "strict invoke/clarify/refuse JSON validation",
+        "typed argument and mobile-safe visualization validation",
+        "read-only/local-write/provider/database/update effect classification",
+        "disabled protected routes and excluded config/path/secret controls",
+        "case-preserving deterministic shortcuts",
+        "read-only-only injected executor seam tested with mocks",
+        "generated full-exposure registry locked to runtime by regression test",
+        "six owner/policy-selected capability-specific inference profiles",
+        "12-case calibration and locked 36-case synthetic holdout fixture",
+        "prompt construction excluding expected outcomes",
+        "semantic argument normalization with unrequested-argument detection",
+        "hash-bound model/backend/launcher/settings/prompt/registry/fixture profile locks",
+        "early-stop calibration and stricter holdout thresholds",
+        "execution-free raw-response scoring with latency/token metrics"
+      ]
+    },
+    {
+      "id": "P3-RETRIEVAL",
+      "title": "Shared lexical, graph, dense, reranking, bounded-context, and evaluation services",
+      "status": "planned",
+      "gate": "Blind retrieval set and per-corpus comparison before changing defaults."
+    },
+    {
+      "id": "P4-MEMORY",
+      "title": "Governed project/session/context memory with typed hypotheses, facts, provenance, deletion, and promotion",
+      "status": "planned",
+      "gate": "Gate C before importing real memory or promoting inferred facts."
+    },
+    {
+      "id": "P5-KG-STUDIO",
+      "title": "KG-RAG recipe, build, inspect, evaluate, candidate publish, activation, and rollback studio",
+      "status": "planned",
+      "gate": "Gate D on candidate graph/index diff before publication or activation."
+    },
+    {
+      "id": "P6-TRAINING",
+      "title": "Reproducible dataset, tokenizer, training, evaluation, checkpoint, and fine-tuning pipeline",
+      "status": "planned",
+      "gate": "Gate E approves exact model, data, backend, storage, thermal, and resource bounds."
+    },
+    {
+      "id": "P7-MOBILE",
+      "title": "Termux-native model execution and measured mobile optimization experiments",
+      "status": "planned",
+      "gate": "Owner starts all hardware-facing native services; Ubuntu PRoot only coordinates."
+    },
+    {
+      "id": "P8-ORCHESTRATION",
+      "title": "Bounded multi-model agent workflows with permissions, cancellation, receipts, and real tools",
+      "status": "planned",
+      "gate": "Gate F qualifies fixtures before external effects."
+    },
+    {
+      "id": "P9-INTEGRATION",
+      "title": "Unified Node AI qualification, owner documentation, large-graph 2D visualization, and node-ai.db architectural awareness",
+      "status": "planned",
+      "gate": "Gate G owner acceptance after automated, manual, visual, and retrieval evidence."
+    },
+    {
+      "id": "P10-CLOSURE",
+      "title": "Final closing-instructions placeholder",
+      "status": "planned",
+      "gate": "Ask owner; no automatic cleanup, push, release, deployment, or service replacement."
+    },
+    {
+      "id": "CROSS-UNIVERSAL-PARSER",
+      "title": "Reusable evidence-preserving parser substrate with source-specific CLI/Markdown adapters",
+      "status": "codex-adapters-complete-generalization-planned",
+      "evidence": [
+        "docs/lossless-cli-help-parser.md",
+        "docs/donor-integration-ledger.md"
+      ]
+    },
+    {
+      "id": "CROSS-VISUAL-SCALE",
+      "title": "Bounded 3D neighborhoods and 2D aggregate/collapsed views for large graphs",
+      "status": "codex-2d-and-bounded-3d-native-gates-passed-general-adapters-planned",
+      "evidence": [
+        "design-plan/PLAN.md",
+        "docs/codex-db/USER-MANUAL.md",
+        "docs/codex-db/graph-explorer-gate-v1.md",
+        "docs/codex-db/graph-3d-gate-v1.md",
+        "docs/handoff/phase1b2b-bounded-3d-2026-09-13.md"
+      ]
+    },
+    {
+      "id": "CROSS-RETAINED-DONOR-DELTAS",
+      "title": "Hash-bound node-ai-unified recovery donor and deferred capability deltas",
+      "status": "resolved-by-integration-supersession-or-named-phase-gate",
+      "evidence": [
+        "docs/handoff/repository-consolidation-2026-09-12.md",
+        "docs/handoff/repository-consolidation-manifest-2026-09-12.json",
+        "docs/donor-integration-ledger.md"
+      ],
+      "gate": "Schema-agnostic graph embedding remains P3/P6 work because the current graph_embedder is an unqualified writer. Diamonds ideas require independent baselines before default adoption."
+    },
+    {
+      "id": "CROSS-DIRTY-CONSOLIDATION",
+      "title": "Classify and consolidate canonical, outer-repository, sibling-donor, runtime, and separate-product changes",
+      "status": "complete-node-ai-and-outer-repository-clean-boundary",
+      "evidence": [
+        "docs/dirty-repository-ledger.md",
+        "docs/handoff/repository-consolidation-2026-09-12.md",
+        "docs/handoff/repository-consolidation-manifest-2026-09-12.json"
+      ]
+    },
+    {
+      "id": "CROSS-COOKBOOK-GROUNDING",
+      "title": "Cookbook fallback for architecture questions missed by the legacy custom tooling",
+      "status": "complete-in-separate-repository",
+      "evidence": [
+        "kg-rag-cookbook commit 2709cca"
+      ]
+    },
+    {
+      "id": "CROSS-TEST-STRATEGY",
+      "title": "Risk-based verification, adaptive model evaluation, and checkpoint test selection",
+      "status": "implemented-process-policy",
+      "evidence": [
+        "docs/testing-strategy.md"
+      ],
+      "gate": "Focused tests during implementation; affected integration tests at phase closure; complete offline suite once after the last executable change before a source checkpoint; staged-index guard after every staged modification."
+    }
+  ]
+}

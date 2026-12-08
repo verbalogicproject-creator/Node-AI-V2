@@ -1,0 +1,36 @@
+{
+  "after_latency_ms": {
+    "max": 96.598,
+    "mean": 36.642,
+    "p95": 54.277
+  },
+  "before_latency_ms": {
+    "max": 457.709,
+    "mean": 372.4,
+    "p95": 448.165
+  },
+  "candidate_file_sha256": "122991cb4acdf90f2c1b805bb2ed3a717245364427921bd6de851c90e5daebbe",
+  "checks": {
+    "candidate_file_sha256_matches": true,
+    "database_digest_preserved": true,
+    "fixture_sha256_matches": true,
+    "max_latency_pass": true,
+    "mean_latency_improved": true,
+    "mean_latency_pass": true,
+    "p95_latency_pass": true,
+    "quality_metrics_identical": true,
+    "quality_thresholds_pass": true,
+    "results_identical": true,
+    "retrieval_recipe_preserved": true
+  },
+  "database_logical_digest": "b2df2c7ab2937f1e23618136e978edc9f1cc3cec0d5a66028c5e05ae952393e8",
+  "fixture_sha256": "d3666f66fc568e31a10d94ebcea2a9587ce2a731274aa8d5929fa190b781debf",
+  "latency_ms": {
+    "max_max": 500.0,
+    "mean_max": 300.0,
+    "p95_max": 400.0
+  },
+  "passed": true,
+  "proof_limit": "Device-local frozen-cohort comparison; it does not establish performance on other hardware, corpora, or retrieval profiles.",
+  "schema_version": "node-ai-codex-performance-result-v1"
+}

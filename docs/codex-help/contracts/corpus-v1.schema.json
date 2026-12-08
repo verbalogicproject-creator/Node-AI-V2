@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "node-ai-codex-help-corpus-v1",
+  "title": "Node AI lossless Codex help corpus v1",
+  "type": "object",
+  "required": ["schema_version", "capture", "documents", "relationships", "capture_failures", "completeness", "summary"],
+  "properties": {
+    "schema_version": {"const": "node-ai-codex-help-corpus-v1"},
+    "capture": {"type": "object", "required": ["manifest", "manifest_sha256", "capture_schema_version", "captured_at", "codex_version", "discovery_truncated"]},
+    "documents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["schema_version", "command_path", "source", "preamble", "usage", "examples", "commands", "arguments", "options", "unparsed", "line_accounting", "integrity"],
+        "properties": {
+          "schema_version": {"const": "node-ai-codex-help-document-v1"},
+          "command_path": {"type": "array", "items": {"type": "string"}},
+          "line_accounting": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["line_number", "byte_start", "byte_end", "raw", "content", "newline", "classification", "section", "entity_id"]
+            }
+          }
+        }
+      }
+    },
+    "relationships": {"type": "array"},
+    "capture_failures": {"type": "array"},
+    "completeness": {"type": "object", "required": ["root_help_present", "captured_help_pages", "advertised_subcommands", "omitted_help_pseudo_commands", "missing_help_pages"]},
+    "summary": {"type": "object", "required": ["document_count", "relationship_count", "source_line_count", "accounted_line_count", "unparsed_line_count", "line_coverage", "utf8_round_trip_documents"]}
+  }
+}

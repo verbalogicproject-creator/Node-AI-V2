@@ -1,0 +1,605 @@
+{
+  "commands": [
+    {
+      "arguments": [
+        {
+          "choices": [],
+          "kind": "text",
+          "max_length": 512,
+          "maximum": null,
+          "minimum": null,
+          "name": "text",
+          "option": null,
+          "positional": true,
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "integer",
+          "max_length": null,
+          "maximum": 100,
+          "minimum": 1,
+          "name": "limit",
+          "option": "--limit",
+          "positional": false,
+          "required": false
+        }
+      ],
+      "cli_prefix": [
+        "query"
+      ],
+      "description": "Search the active graph.",
+      "effect": "read-only",
+      "enabled": true,
+      "id": "query"
+    },
+    {
+      "arguments": [],
+      "cli_prefix": [
+        "studio",
+        "status"
+      ],
+      "description": "Inspect Studio capability status.",
+      "effect": "read-only",
+      "enabled": true,
+      "id": "studio.status"
+    },
+    {
+      "arguments": [],
+      "cli_prefix": [
+        "studio",
+        "graphs"
+      ],
+      "description": "List graph sources and compatibility.",
+      "effect": "read-only",
+      "enabled": true,
+      "id": "studio.graphs"
+    },
+    {
+      "arguments": [],
+      "cli_prefix": [
+        "train",
+        "status"
+      ],
+      "description": "Inspect training capability status.",
+      "effect": "read-only",
+      "enabled": true,
+      "id": "train.status"
+    },
+    {
+      "arguments": [],
+      "cli_prefix": [
+        "train",
+        "catalog"
+      ],
+      "description": "Inspect the research catalog.",
+      "effect": "read-only",
+      "enabled": true,
+      "id": "train.catalog"
+    },
+    {
+      "arguments": [],
+      "cli_prefix": [
+        "lab",
+        "status"
+      ],
+      "description": "Inspect agent-lab capability status.",
+      "effect": "read-only",
+      "enabled": true,
+      "id": "lab.status"
+    },
+    {
+      "arguments": [],
+      "cli_prefix": [
+        "memory",
+        "status"
+      ],
+      "description": "Inspect memory capability status.",
+      "effect": "read-only",
+      "enabled": true,
+      "id": "memory.status"
+    },
+    {
+      "arguments": [],
+      "cli_prefix": [
+        "providers",
+        "status"
+      ],
+      "description": "Inspect provider configuration without a request.",
+      "effect": "read-only",
+      "enabled": true,
+      "id": "providers.status"
+    },
+    {
+      "arguments": [],
+      "cli_prefix": [
+        "providers",
+        "generate"
+      ],
+      "description": "Live provider generation is not enabled for natural-language routing.",
+      "effect": "provider-request",
+      "enabled": false,
+      "id": "providers.generate"
+    },
+    {
+      "arguments": [],
+      "cli_prefix": [
+        "playground",
+        "runtime"
+      ],
+      "description": "Inspect declared local model-serving lanes.",
+      "effect": "read-only",
+      "enabled": true,
+      "id": "playground.runtime"
+    },
+    {
+      "arguments": [],
+      "cli_prefix": [
+        "playground",
+        "experts"
+      ],
+      "description": "List registered expert cards.",
+      "effect": "read-only",
+      "enabled": true,
+      "id": "playground.experts"
+    },
+    {
+      "arguments": [
+        {
+          "choices": [],
+          "kind": "text",
+          "max_length": 512,
+          "maximum": null,
+          "minimum": null,
+          "name": "cascade",
+          "option": "--cascade",
+          "positional": false,
+          "required": false
+        }
+      ],
+      "cli_prefix": [
+        "playground",
+        "explain"
+      ],
+      "description": "Show a cascade's stages and predicted cost without running it.",
+      "effect": "read-only",
+      "enabled": true,
+      "id": "playground.explain"
+    },
+    {
+      "arguments": [
+        {
+          "choices": [],
+          "kind": "text",
+          "max_length": 512,
+          "maximum": null,
+          "minimum": null,
+          "name": "cascade",
+          "option": "--cascade",
+          "positional": false,
+          "required": false
+        },
+        {
+          "choices": [],
+          "kind": "text",
+          "max_length": 512,
+          "maximum": null,
+          "minimum": null,
+          "name": "query",
+          "option": "--query",
+          "positional": false,
+          "required": true
+        }
+      ],
+      "cli_prefix": [
+        "playground",
+        "run"
+      ],
+      "description": "Run a deterministic expert cascade and return its receipt.",
+      "effect": "read-only",
+      "enabled": true,
+      "id": "playground.run"
+    },
+    {
+      "arguments": [
+        {
+          "choices": [],
+          "kind": "text",
+          "max_length": 512,
+          "maximum": null,
+          "minimum": null,
+          "name": "cascade",
+          "option": "--cascade",
+          "positional": false,
+          "required": false
+        },
+        {
+          "choices": [],
+          "kind": "text",
+          "max_length": 512,
+          "maximum": null,
+          "minimum": null,
+          "name": "query",
+          "option": "--query",
+          "positional": false,
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "text",
+          "max_length": 512,
+          "maximum": null,
+          "minimum": null,
+          "name": "drop",
+          "option": "--drop",
+          "positional": false,
+          "required": true
+        }
+      ],
+      "cli_prefix": [
+        "playground",
+        "ablate"
+      ],
+      "description": "Run a cascade with one non-terminal stage's contribution removed.",
+      "effect": "read-only",
+      "enabled": true,
+      "id": "playground.ablate"
+    },
+    {
+      "arguments": [],
+      "cli_prefix": [
+        "doctor"
+      ],
+      "description": "Inspect local configuration and resources.",
+      "effect": "read-only",
+      "enabled": true,
+      "id": "doctor"
+    },
+    {
+      "arguments": [],
+      "cli_prefix": [
+        "atlas",
+        "status"
+      ],
+      "description": "Inspect Atlas availability.",
+      "effect": "read-only",
+      "enabled": true,
+      "id": "atlas.status"
+    },
+    {
+      "arguments": [],
+      "cli_prefix": [
+        "atlas",
+        "check"
+      ],
+      "description": "Check Atlas freshness.",
+      "effect": "read-only",
+      "enabled": true,
+      "id": "atlas.check"
+    },
+    {
+      "arguments": [
+        {
+          "choices": [],
+          "kind": "text",
+          "max_length": 512,
+          "maximum": null,
+          "minimum": null,
+          "name": "intent",
+          "option": "--intent",
+          "positional": false,
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "integer",
+          "max_length": null,
+          "maximum": 8000,
+          "minimum": 256,
+          "name": "budget_tokens",
+          "option": "--budget-tokens",
+          "positional": false,
+          "required": false
+        }
+      ],
+      "cli_prefix": [
+        "atlas",
+        "context"
+      ],
+      "description": "Retrieve bounded Atlas context.",
+      "effect": "read-only",
+      "enabled": true,
+      "id": "atlas.context"
+    },
+    {
+      "arguments": [],
+      "cli_prefix": [
+        "codex",
+        "status"
+      ],
+      "description": "Inspect codex.db identity and integrity.",
+      "effect": "read-only",
+      "enabled": true,
+      "id": "codex.status"
+    },
+    {
+      "arguments": [
+        {
+          "choices": [],
+          "kind": "text",
+          "max_length": 512,
+          "maximum": null,
+          "minimum": null,
+          "name": "text",
+          "option": null,
+          "positional": true,
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "integer",
+          "max_length": null,
+          "maximum": 100,
+          "minimum": 1,
+          "name": "limit",
+          "option": "--limit",
+          "positional": false,
+          "required": false
+        }
+      ],
+      "cli_prefix": [
+        "codex",
+        "query"
+      ],
+      "description": "Search Codex knowledge.",
+      "effect": "read-only",
+      "enabled": true,
+      "id": "codex.query"
+    },
+    {
+      "arguments": [
+        {
+          "choices": [],
+          "kind": "text",
+          "max_length": 512,
+          "maximum": null,
+          "minimum": null,
+          "name": "text",
+          "option": null,
+          "positional": true,
+          "required": true
+        }
+      ],
+      "cli_prefix": [
+        "codex",
+        "show"
+      ],
+      "description": "Show one Codex knowledge record.",
+      "effect": "read-only",
+      "enabled": true,
+      "id": "codex.show"
+    },
+    {
+      "arguments": [
+        {
+          "choices": [],
+          "kind": "text",
+          "max_length": 512,
+          "maximum": null,
+          "minimum": null,
+          "name": "text",
+          "option": null,
+          "positional": true,
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "integer",
+          "max_length": null,
+          "maximum": 100,
+          "minimum": 1,
+          "name": "limit",
+          "option": "--limit",
+          "positional": false,
+          "required": false
+        }
+      ],
+      "cli_prefix": [
+        "codex",
+        "ask"
+      ],
+      "description": "Retrieve deterministic Codex evidence.",
+      "effect": "read-only",
+      "enabled": true,
+      "id": "codex.ask"
+    },
+    {
+      "arguments": [],
+      "cli_prefix": [
+        "codex",
+        "sources"
+      ],
+      "description": "List codex.db sources.",
+      "effect": "read-only",
+      "enabled": true,
+      "id": "codex.sources"
+    },
+    {
+      "arguments": [],
+      "cli_prefix": [
+        "codex",
+        "conflicts"
+      ],
+      "description": "List retained Codex source conflicts.",
+      "effect": "read-only",
+      "enabled": true,
+      "id": "codex.conflicts"
+    },
+    {
+      "arguments": [],
+      "cli_prefix": [
+        "codex",
+        "coverage"
+      ],
+      "description": "Inspect Codex source coverage.",
+      "effect": "read-only",
+      "enabled": true,
+      "id": "codex.coverage"
+    },
+    {
+      "arguments": [],
+      "cli_prefix": [
+        "codex",
+        "indexes"
+      ],
+      "description": "Inspect Codex database indexes.",
+      "effect": "read-only",
+      "enabled": true,
+      "id": "codex.indexes"
+    },
+    {
+      "arguments": [
+        {
+          "choices": [],
+          "kind": "text",
+          "max_length": 512,
+          "maximum": null,
+          "minimum": null,
+          "name": "text",
+          "option": null,
+          "positional": true,
+          "required": false
+        },
+        {
+          "choices": [],
+          "kind": "integer",
+          "max_length": null,
+          "maximum": 5000,
+          "minimum": 1,
+          "name": "visual_limit",
+          "option": "--visual-limit",
+          "positional": false,
+          "required": false
+        },
+        {
+          "choices": [],
+          "kind": "integer",
+          "max_length": null,
+          "maximum": 20000,
+          "minimum": 1,
+          "name": "edge_limit",
+          "option": "--edge-limit",
+          "positional": false,
+          "required": false
+        },
+        {
+          "choices": [
+            "2d",
+            "3d"
+          ],
+          "kind": "choice",
+          "max_length": null,
+          "maximum": null,
+          "minimum": null,
+          "name": "mode",
+          "option": "--mode",
+          "positional": false,
+          "required": false
+        },
+        {
+          "choices": [
+            "overview",
+            "clusters",
+            "neighborhood"
+          ],
+          "kind": "choice",
+          "max_length": null,
+          "maximum": null,
+          "minimum": null,
+          "name": "scope",
+          "option": "--scope",
+          "positional": false,
+          "required": false
+        },
+        {
+          "choices": [],
+          "kind": "text",
+          "max_length": 512,
+          "maximum": null,
+          "minimum": null,
+          "name": "center",
+          "option": "--center",
+          "positional": false,
+          "required": false
+        },
+        {
+          "choices": [],
+          "kind": "integer",
+          "max_length": null,
+          "maximum": 3,
+          "minimum": 1,
+          "name": "depth",
+          "option": "--depth",
+          "positional": false,
+          "required": false
+        },
+        {
+          "choices": [
+            "semantic",
+            "radial"
+          ],
+          "kind": "choice",
+          "max_length": null,
+          "maximum": null,
+          "minimum": null,
+          "name": "layout",
+          "option": "--layout",
+          "positional": false,
+          "required": false
+        }
+      ],
+      "cli_prefix": [
+        "codex",
+        "visualize"
+      ],
+      "description": "Create a bounded local graph visualization.",
+      "effect": "local-file-write",
+      "enabled": true,
+      "id": "codex.visualize"
+    },
+    {
+      "arguments": [],
+      "cli_prefix": [
+        "codex",
+        "publish"
+      ],
+      "description": "Database publication is never model-routable.",
+      "effect": "database-change",
+      "enabled": false,
+      "id": "codex.publish"
+    },
+    {
+      "arguments": [],
+      "cli_prefix": [
+        "codex",
+        "rollback"
+      ],
+      "description": "Database rollback is never model-routable.",
+      "effect": "database-change",
+      "enabled": false,
+      "id": "codex.rollback"
+    },
+    {
+      "arguments": [],
+      "cli_prefix": [
+        "codex",
+        "update"
+      ],
+      "description": "Source update is never model-routable.",
+      "effect": "source-update",
+      "enabled": false,
+      "id": "codex.update"
+    }
+  ],
+  "schema_version": "node-ai-command-registry-v1"
+}

@@ -1,0 +1,331 @@
+{
+  "version": 1,
+  "observed_date": "2026-09-12",
+  "logical_roots": {
+    "node_ai": {
+      "role": "Canonical application and miners"
+    },
+    "miner_state": {
+      "role": "Shared and Studio-specific derived-index receipts"
+    },
+    "production_studio": {
+      "role": "Project graph consumer"
+    },
+    "contextual_model": {
+      "role": "Representation research and retrieval harness"
+    },
+    "nlke_research": {
+      "role": "Classifier and GraphAgent research"
+    },
+    "specialist_kg": {
+      "role": "Per-codebase contrastive encoder"
+    },
+    "soup_research": {
+      "role": "Soup optimization research notes (documentation only; loader excluded)",
+      "availability": "Three local documentation sources inspected by parent"
+    }
+  },
+  "evidence_policy": "observed=inspected artifact/source or executed validation; documented=read report not independently reproduced; proposed=future work. Logical aliases require local untracked path mapping.",
+  "families": [
+    {
+      "id": "node_ai_graph_embeddings",
+      "classification": "learned graph embeddings and deterministic representations",
+      "sources": [
+        "node_ai/tools/node2vec_embedding_miner.py",
+        "node_ai/tools/structural_embedding_miner.py",
+        "miner_state/miner_results.db",
+        "miner_state/projects/production-studio/miner_results.db"
+      ],
+      "observations": [
+        {
+          "status": "observed",
+          "text": "Five node2vec run receipts specify 128 dimensions and 3 epochs."
+        },
+        {
+          "status": "observed",
+          "text": "Structural miner implements deterministic 50-dimensional random projection; dimensions and training-pair counts are not neural parameter counts."
+        }
+      ],
+      "artifacts": [
+        {
+          "run_id": "node2vec_embed_20260910_235550_unified-kg",
+          "nodes": 2086,
+          "edges": 6917,
+          "training_pairs": 6641500,
+          "stored_embedding_scalars": 267008
+        },
+        {
+          "run_id": "node2vec_embed_20260911_060239_unified-kg",
+          "nodes": 2086,
+          "edges": 233531,
+          "training_pairs": 7666400,
+          "stored_embedding_scalars": 267008
+        },
+        {
+          "run_id": "node2vec_embed_20260911_053806_code-and-schema",
+          "nodes": 288,
+          "edges": 536,
+          "training_pairs": 1065600,
+          "stored_embedding_scalars": 36864
+        },
+        {
+          "run_id": "node2vec_embed_20260911_053849_design-and-verification",
+          "nodes": 96,
+          "edges": 101,
+          "training_pairs": 340400,
+          "stored_embedding_scalars": 12288
+        },
+        {
+          "run_id": "node2vec_embed_20260911_053859_docs-and-bench",
+          "nodes": 150,
+          "edges": 262,
+          "training_pairs": 555000,
+          "stored_embedding_scalars": 19200
+        }
+      ],
+      "verification": "Read-only SQLite receipt inspection; source inspection.",
+      "qualification": "Training receipts observed; current moved-graph index compatibility requires independent digest validation.",
+      "unknowns": [
+        "Stored scalars do not include possible separate training context weights.",
+        "Same-named 2086-node graphs have different edge counts and locations; do not merge identities."
+      ],
+      "future_use": {
+        "status": "proposed",
+        "text": "Reproducible graph-embedding training and retrieval evaluation."
+      }
+    },
+    {
+      "id": "production_studio",
+      "classification": "integration consumer and evaluation fixtures",
+      "sources": [
+        "production_studio/kg-tools/query_repair_context.py",
+        "production_studio/benchmarks/kg-retrieval.v1.json",
+        "node_ai/PRODUCTION_STUDIO_BOUNDARY.md"
+      ],
+      "observations": [
+        {
+          "status": "observed",
+          "text": "Consumer sends node-ai-project-graph-query-v1 and validates node-ai-project-graph-results-v1."
+        }
+      ],
+      "artifacts": [],
+      "verification": "Source/fixture inspection only.",
+      "qualification": "Not independently rerun by the research audit.",
+      "unknowns": [
+        "Current endpoint and fixture acceptance are separate integration tests."
+      ],
+      "future_use": {
+        "status": "proposed",
+        "text": "Stable project-owned graph integration and bounded repair context."
+      }
+    },
+    {
+      "id": "contextual_model",
+      "classification": "representation and retrieval research",
+      "sources": [
+        "contextual_model/design/IMPLEMENTATION-EVIDENCE.md",
+        "contextual_model/notes/census-correction-embeddings-2026-08-04.ngf.md"
+      ],
+      "observations": [
+        {
+          "status": "documented",
+          "text": "Five retrieval modes, freshness, model/revision-bound neural indexing and qualification gates."
+        },
+        {
+          "status": "documented",
+          "text": "Census correction records embeddings associated with the wrong graph/database identity."
+        }
+      ],
+      "artifacts": [],
+      "verification": "Documentation read; historical tests and pilot numbers not rerun.",
+      "qualification": "Documented research evidence, not current benchmark qualification.",
+      "unknowns": [
+        "Current model/runtime reproducibility not established."
+      ],
+      "future_use": {
+        "status": "proposed",
+        "text": "Representation comparison and index identity gates."
+      }
+    },
+    {
+      "id": "nlke_research",
+      "classification": "classifier, GraphAgent and training-pipeline research",
+      "sources": [
+        "nlke_research/experiments/validate_artifact_manifests.py",
+        "nlke_research/experiments/phone-intent-classifier/artifact-manifest.json",
+        "nlke_research/experiments/phone-intent-classifier/README.md",
+        "nlke_research/experiments/graphagent-v0/artifact-manifest.json",
+        "nlke_research/pipeline/README.md",
+        "nlke_research/pipeline/artifacts/graphagent-v1.1/POSTMORTEM.md",
+        "nlke_research/pipeline/artifacts/graphagent-v2/bundle/"
+      ],
+      "observations": [
+        {
+          "status": "observed",
+          "text": "Artifact-manifest validator passed: classifier 9 artifacts, GraphAgent-v0 3; zero errors/warnings."
+        },
+        {
+          "status": "documented",
+          "text": "Classifier contract: BertForSequenceClassification, hidden128, layers2, labels12, vocabulary876; 8100/900 synthetic train/eval rows and 14-row private stress set."
+        },
+        {
+          "status": "documented",
+          "text": "Classifier manifest reports synthetic macro-F1 0.9911 at step2000; README calls the experiment a negative result for natural-language coverage."
+        },
+        {
+          "status": "documented",
+          "text": "GraphAgent-v0 uses SmolLM2-135M-Instruct with unrecorded revision and 8694/966 synthetic train/eval rows."
+        },
+        {
+          "status": "documented",
+          "text": "GraphAgent-v1/v1.1 use SmolLM2-360M-Instruct revision cbcad7f4d160a10174f725b968ab6faf2a76399e; experiments HELD. Postmortem reports action accuracy16.2%, unsafe-call rate0.10→0.20, gates3/8→4/8; not reproduced here."
+        },
+        {
+          "status": "observed",
+          "text": "Newer v2 bundle materials exist; existence does not establish qualified training or deployment."
+        }
+      ],
+      "artifacts": [],
+      "verification": "Existing manifest validator checked 12 artifacts; other evaluations read from source documentation.",
+      "qualification": "Research/negative-result evidence. No qualified final classifier or v2 deployment inferred.",
+      "unknowns": [
+        "Do not infer 4.4M parameters from generic BERT-tiny naming with a different vocabulary.",
+        "Postmortem capacity-floor claim is author interpretation.",
+        "Owner-reported HTP speed is unqualified; inference support does not establish gradient-training support."
+      ],
+      "future_use": {
+        "status": "proposed",
+        "text": "Reuse dataset review, grouped splits, artifact promotion and evaluation lessons; separately assess newer GraphAgent bundles."
+      }
+    },
+    {
+      "id": "specialist_kg",
+      "classification": "trained per-codebase contrastive text encoder",
+      "sources": [
+        "specialist_kg/SpecialistKG-v0_2026-05-15.html",
+        "specialist_kg/code_kg_rag/model/architecture.py",
+        "specialist_kg/code_kg_rag/model/train.py",
+        "specialist_kg/train.log"
+      ],
+      "observations": [
+        {
+          "status": "observed",
+          "text": "Checkpoint contract: actual vocabulary947, d_model256, nhead4, layers2, max_len128, FFN512."
+        },
+        {
+          "status": "observed",
+          "text": "State dict1395200 scalars minus32768 positional-buffer scalars equals1362432 trainable parameters; 555×256 cache has142080 components."
+        },
+        {
+          "status": "observed",
+          "text": "V1 split metadata:1739 unordered groups,2998 train pairs,530 validation pairs, validation fraction0.15022675736961452."
+        },
+        {
+          "status": "observed",
+          "text": "Current train.py groups unordered pairs and selects checkpoint by validation loss; this does not establish historical epoch24 used current code."
+        },
+        {
+          "status": "observed",
+          "text": "Graph fusion is stateless with fixed eta after encoder training."
+        }
+      ],
+      "artifacts": [
+        {
+          "path": "specialist_kg/data/typer.model.pt",
+          "sha256": "4baf874375c17629823382e7cbeff5c80191b11e01b4f23c983e7fdc6d947f4a",
+          "bytes": 5591447,
+          "epoch": 24,
+          "loss": 1.8461499127474699,
+          "split_metadata": false
+        },
+        {
+          "path": "specialist_kg/data/typer.v1.model.pt",
+          "sha256": "134351edd6c2fb4f2f01234804ae7f88379dcab548db0821135f5872340488c1",
+          "bytes": 5591741,
+          "epoch": 3,
+          "selected_on": "val_loss",
+          "loss": 3.21120862806997,
+          "val_loss": 3.162591725587845,
+          "val_acc": 0,
+          "seed": 42
+        },
+        {
+          "path": "specialist_kg/data/typer.tokenizer.json",
+          "sha256": "44dd4dd2b71f9afcc60b431b2900b16e7cbc48bd861669b130350672fedfeeb8",
+          "configured_vocab": 8000,
+          "actual_vocab": 947,
+          "min_freq": 1
+        },
+        {
+          "path": "specialist_kg/data/typer.embeddings.npz",
+          "sha256": "fa3d0c3b4a40cc50636cb1b2fb8065c7186be2757ee7c4490aee60e9897b4067",
+          "shape": [
+            555,
+            256
+          ],
+          "dtype": "float32",
+          "all_finite": true
+        },
+        {
+          "path": "specialist_kg/data/typer.embeddings.json",
+          "sha256": "ebf4af05fcadc0d91bbc8374a78dbeffdc468efd10dfc4430ce788a4984cf40f",
+          "ids": 555,
+          "dimension": 256,
+          "eta": 0.5,
+          "model_epoch": 24,
+          "model_loss": 1.8461499127474699
+        }
+      ],
+      "verification": "Both checkpoints safely loaded CPU weights_only=True; array allow_pickle=False; hashes and finite values checked.",
+      "qualification": "Trained artifacts observed; retrieval quality unqualified. V1 val_acc0.0 is material adverse evidence.",
+      "unknowns": [
+        "Cache epoch/loss matches old checkpoint, not v1; metadata agreement lacks hash binding to exact weights, token order and graph content.",
+        "Grouped reverse-pair exclusion does not establish unseen-node/codebase or natural-language generalization.",
+        "No retraining, inference benchmark, ONNX export or ULTRA activation performed."
+      ],
+      "future_use": {
+        "status": "proposed",
+        "text": "Specialist encoder adapter with graph/tokenizer/checkpoint/cache identity and held-out retrieval evaluation."
+      }
+    },
+    {
+      "id": "soup_research",
+      "classification": "documented training optimizations; backend qualification pending",
+      "sources": [
+        "soup_research/docs/soup-adapter-research.md",
+        "soup_research/docs/soup-impact-on-custom-models.md",
+        "soup_research/docs/soup-5-easy-fine-tuning-wins.md"
+      ],
+      "observations": [
+        {
+          "status": "observed",
+          "text": "Three local Soup research documents found and read. Loader implementation remains outside scope."
+        },
+        {
+          "status": "documented",
+          "text": "Notes distinguish declarative manifests and dtype diagnostics from blocked sequence packing, gradient checkpointing and chunked-loss integration."
+        },
+        {
+          "status": "documented",
+          "text": "Device memory/throughput projections are estimates, not reproduced device benchmarks; some numeric and vocabulary claims conflict between notes."
+        },
+        {
+          "status": "proposed",
+          "text": "Use capability-checked experiments with measured quality, throughput, peak memory, checkpoint correctness and thermal behavior before enabling optimizations."
+        }
+      ],
+      "artifacts": [],
+      "verification": "Source-note inspection only; no training, loader changes, GPU/NPU probing or optimization benchmarks performed.",
+      "qualification": "Research input, not verified hardware/backend support",
+      "unknowns": [
+        "Actual support depends on runtime build and architecture",
+        "mmap sizes alone cannot prove training tensor dtype",
+        "Inference acceleration does not establish training/autograd capability"
+      ],
+      "future_use": {
+        "status": "proposed",
+        "text": "Evaluate suitable training workflow/optimization ideas after baseline qualification; exclude Opus loader."
+      }
+    }
+  ]
+}

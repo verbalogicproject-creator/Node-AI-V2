@@ -1,0 +1,11 @@
+{
+  "cacheable_content": {
+    "system_prompt": {"tokens": 2000, "update_frequency": "weekly"},
+    "framework": {"tokens": 10000, "update_frequency": "monthly"},
+    "large_document": {"tokens": 50000, "update_frequency": "never"}
+  },
+  "requests_per_day": 1000,
+  "non_cached_tokens": 500,
+  "cache_strategy": "multipart",
+  "time_horizon_days": 30
+}

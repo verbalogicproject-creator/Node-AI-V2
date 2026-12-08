@@ -1,0 +1,468 @@
+"""Stdlib command interface; legacy UI and providers are never eager imports."""
+import argparse
+from contextlib import redirect_stderr, redirect_stdout
+import io
+import json
+import os
+import sys
+
+from .contracts import GenerationMessage, GenerationRequest, QueryRequest, Response, ServiceError, StructuredOutputSpec
+from . import services
+
+NAMES = tuple(item.name for item in services.CAPABILITIES)
+PATH_FLAGS = ("--kg-root", "--db", "--env-file", "--state-dir")
+
+
+def option_positions(argv):
+    """Option tokens before --, excluding values consumed by known options."""
+    index = 0
+    values = (*PATH_FLAGS, "--limit", "--intent", "--budget-tokens", "--expected-digest", "--receipt", "--backup", "--expected-sha256", "--input", "--system-input", "--model", "--provider", "--response-schema", "--endpoint", "--api-key-file", "--max-output-tokens", "--temperature", "--timeout-seconds", "--cascade", "--query", "--drop")
+    while index < len(argv):
+        arg = argv[index]
+        if arg == "--":
+            return
+        if arg in values:
+            index += 2
+            continue
+        if arg.startswith("--"):
+            yield index, arg
+        index += 1
+
+
+def wants_workspace(argv):
+    """Recognize new syntax without interpreting legacy option values."""
+    index = 0
+    while index < len(argv):
+        arg = argv[index]
+        if arg in PATH_FLAGS:
+            index += 2
+            continue
+        if any(arg.startswith(flag + "=") for flag in PATH_FLAGS):
+            index += 1
+            continue
+        if arg in ("--command", "--interactive", "--session-file") or arg.startswith(("--command=", "--session-file=")):
+            return False
+        if arg == "--json":
+            index += 1
+            continue
+        return arg in NAMES or arg in ("-h", "--help", "--doctor") or not arg.startswith("-")
+    return False
+
+
+class Parser(argparse.ArgumentParser):
+    def __init__(self, *args, **kwargs):
+        kwargs["allow_abbrev"] = False
+        super().__init__(*args, **kwargs)
+
+    def error(self, message):
+        # Do not echo arbitrary argv, which may include an accidentally pasted key.
+        raise ServiceError("INVALID_ARGUMENT", "Invalid arguments; use --help for accepted commands and options.", 2)
+
+
+def _common(parser):
+    for flag in PATH_FLAGS:
+        parser.add_argument(flag, default=argparse.SUPPRESS)
+    parser.add_argument("--json", action="store_true", default=argparse.SUPPRESS,
+                        help="Versioned JSON output, including structured errors")
+
+
+def build_parser():
+    parser = Parser(prog="node-ai", description="Local-first graph research workspace. This phase is read-only and offline.",
+                    epilog="No arguments: legacy REPL. Legacy automation: --command 'query words --keyword'. REPL: workspace <command>.")
+    _common(parser)
+    commands = parser.add_subparsers(dest="command", required=True, parser_class=Parser)
+    query = commands.add_parser("query", help="Literal graph search with node citations")
+    _common(query)
+    query.add_argument("text", help="Literal text; quote multi-word queries")
+    query.add_argument("--limit", type=int, default=10, help="1–100 results; default 10")
+    for name, choices, help_text in (
+        ("studio", ("status", "graphs"), "Inspect graph engineering and source catalog"),
+        ("train", ("status", "catalog"), "Inspect research; training is not yet enabled"),
+        ("lab", ("status",), "Inspect boundary; no agent execution"),
+        ("memory", ("status",), "Inspect boundary; no memory writes"),
+    ):
+        sub = commands.add_parser(name, help=help_text)
+        _common(sub)
+        sub.add_argument("action", nargs="?", choices=choices, default="status")
+    providers = commands.add_parser("providers", help="Inspect providers or run bounded local/remote generation")
+    _common(providers)
+    providers.add_argument("action", nargs="?", choices=("status", "generate"), default="status")
+    providers.add_argument("--provider", choices=("local", "nvidia", "gemini", "anthropic", "openai", "openrouter"),
+                           default=argparse.SUPPRESS, help="Adapter to run generate against; default local")
+    providers.add_argument("--input", default=argparse.SUPPRESS,
+                           help="UTF-8 prompt file, or - for stdin; default stdin")
+    providers.add_argument("--system-input", default=argparse.SUPPRESS,
+                           help="Optional UTF-8 system-message file")
+    providers.add_argument("--model", default=argparse.SUPPRESS,
+                           help="Model alias; local defaults to NODE_AI_LOCAL_MODEL, required for a remote --provider")
+    providers.add_argument("--response-schema", default=argparse.SUPPRESS,
+                           help="JSON Schema file constraining the response; --provider local only")
+    providers.add_argument("--endpoint", default=argparse.SUPPRESS,
+                           help="Loopback HTTP base URL; defaults to NODE_AI_LOCAL_URL")
+    providers.add_argument("--api-key-file", default=argparse.SUPPRESS,
+                           help="Private bearer-token file; defaults to NODE_AI_LOCAL_API_KEY_FILE")
+    providers.add_argument("--max-output-tokens", type=int, default=argparse.SUPPRESS,
+                           help="1–2048; default 256")
+    providers.add_argument("--temperature", type=float, default=argparse.SUPPRESS,
+                           help="0–2; default 0")
+    providers.add_argument("--timeout-seconds", type=float, default=argparse.SUPPRESS,
+                           help="1–120; default 45")
+    playground = commands.add_parser("playground", help="Inspect declared local model-serving lanes and run the deterministic expert cascade")
+    _common(playground)
+    playground.add_argument("action", nargs="?", choices=("runtime", "experts", "explain", "run", "ablate"), default="runtime")
+    playground.add_argument("--cascade", default="research-ledger",
+                            help="Registered cascade id; explain/run/ablate only. Default: research-ledger")
+    playground.add_argument("--query", default=argparse.SUPPRESS,
+                            help="Query text for run/ablate; required by both, unused elsewhere")
+    playground.add_argument("--drop", default=argparse.SUPPRESS,
+                            help="Expert id to remove for ablate; required by ablate, unused elsewhere")
+    _common(commands.add_parser("doctor", help="Configuration and resource diagnostics"))
+    atlas = commands.add_parser("atlas", help="Inspect or query the official freshness-checking Atlas")
+    _common(atlas)
+    atlas.add_argument("action", nargs="?", choices=("status", "check", "context"), default="status")
+    atlas.add_argument("--intent")
+    atlas.add_argument("--budget-tokens", type=int, default=1800)
+    codex = commands.add_parser("codex", help="Query the local Codex knowledge database")
+    _common(codex)
+    codex.add_argument("action", nargs="?", choices=("status", "query", "show", "ask", "sources", "conflicts", "coverage", "indexes", "visualize", "publish", "rollback", "update"), default="status")
+    codex.add_argument("text", nargs="?", help="Query text or record identifier")
+    codex.add_argument("--limit", type=int, default=10, help="1–100 retrieval results; default 10")
+    codex.add_argument("--visual-limit", type=int, help="2D: 1–5000 nodes, default 1500; 3D: 1–160 nodes, default and hard maximum 160")
+    codex.add_argument("--edge-limit", type=int, help="2D: 1–20000 edges, default 5000; 3D: 1–320 edges, default and hard maximum 320")
+    codex.add_argument("--output", help="Visualization HTML path; defaults under the Node AI state directory")
+    codex.add_argument("--mode", choices=("2d", "3d"), default="2d",
+                       help="2D overview/cluster/neighborhood or bounded 3D neighborhood; default 2d")
+    codex.add_argument("--scope", choices=("overview", "clusters", "neighborhood"), default="overview",
+                       help="Projection scope; positional text or --center selects a neighborhood")
+    codex.add_argument("--center", help="Exact node ID, name, or alias for a bounded neighborhood")
+    codex.add_argument("--depth", type=int, default=1, help="Neighborhood depth: 1–3 in 2D, 1–2 in 3D; default 1")
+    codex.add_argument("--layout", choices=("semantic", "radial"), default="semantic",
+                       help="Deterministic 2D layout; 3D uses its fixed spatial-neighborhood layout")
+    codex.add_argument("--check", action="store_true", help="Check update state without changing sources")
+    codex.add_argument("--expected-digest", help="Approved 64-character logical digest required for publication")
+    codex.add_argument("--replace-existing", action="store_true", help="Preserve a digest-named backup before replacing a different codex.db")
+    codex.add_argument("--backup", help="Digest-named codex.db rollback source inside the configured KG root")
+    codex.add_argument("--expected-sha256", help="Approved 64-character candidate file digest for publish or backup file digest for rollback")
+    codex.add_argument("--receipt", help="Optional atomic JSON publication or rollback receipt path")
+    return parser
+
+
+def _atlas(opts):
+    from tools import atlas_context
+    if opts.action != "context" and opts.intent is not None:
+        raise ServiceError("INVALID_ARGUMENT", "--intent is only supported by atlas context.", 2)
+    if not 256 <= opts.budget_tokens <= 8000:
+        raise ServiceError("INVALID_ARGUMENT", "Atlas token budget must be between 256 and 8000.", 2)
+    if opts.action == "status":
+        result = services.capability("atlas")
+        try:
+            atlas_context.locate_skill()
+            available = True
+        except FileNotFoundError:
+            available = False
+        result.update(engine_present=available,
+                      artifact_present=(atlas_context.PROJECT_ROOT / "docs/atlas/project-atlas.html").is_file(),
+                      freshness="not-checked")
+        return result
+    if opts.action == "context" and not (opts.intent and opts.intent.strip()):
+        raise ServiceError("INVALID_ARGUMENT", "atlas context requires a non-empty --intent.", 2)
+    args = ["--check"] if opts.action == "check" else ["--intent", opts.intent, "--format", "json",
+                                                      "--budget-tokens", str(opts.budget_tokens)]
+    out, err = io.StringIO(), io.StringIO()
+    with redirect_stdout(out), redirect_stderr(err):
+        code = atlas_context.main(args)
+    if code:
+        raise ServiceError("ATLAS_UNAVAILABLE", "Atlas missing, stale or invalid. Run tools/atlas_context.py --check for local diagnostics.", 2)
+    try:
+        packet = json.loads(out.getvalue())
+    except ValueError:
+        if opts.action == "context":
+            raise ServiceError("ATLAS_INVALID_PACKET", "Atlas did not return structured context.", 2) from None
+        return {"validated": True, "report": out.getvalue().strip()}
+    if opts.action == "context":
+        used = packet.get("estimated_tokens") if isinstance(packet, dict) else None
+        if type(used) is not int or not 0 <= used <= opts.budget_tokens:
+            raise ServiceError("ATLAS_BUDGET_EXCEEDED", "Atlas returned an invalid or oversized selected-context estimate.", 2)
+    return packet
+
+
+def _read_generation_input(source, label):
+    """Read bounded UTF-8 input without placing prompt content in argv."""
+    if source == "-":
+        try:
+            text = sys.stdin.read(32769)
+        except OSError:
+            raise ServiceError("GENERATION_INPUT_UNAVAILABLE", f"Cannot read generation {label} from stdin.", 2) from None
+    else:
+        from pathlib import Path
+        path = Path(source).expanduser()
+        try:
+            if not path.is_file():
+                raise OSError
+            with path.open("r", encoding="utf-8") as handle:
+                text = handle.read(32769)
+        except (OSError, UnicodeError):
+            raise ServiceError("GENERATION_INPUT_UNAVAILABLE", f"Cannot read generation {label} as a UTF-8 file.", 2) from None
+    if len(text) > 32768:
+        raise ServiceError("INVALID_GENERATION_REQUEST", f"Generation {label} exceeds 32768 characters.", 2)
+    return text
+
+
+def _unique_schema_keys(pairs):
+    value = {}
+    for key, item in pairs:
+        if key in value:
+            raise ValueError("duplicate JSON object key")
+        value[key] = item
+    return value
+
+
+def _reject_schema_constant(_value):
+    raise ValueError("non-standard JSON constant")
+
+
+def _read_response_schema(source):
+    """Load one bounded JSON Schema file into the versioned structured-output contract."""
+    if source == "-":
+        raise ServiceError("INVALID_STRUCTURED_OUTPUT", "--response-schema requires a file path; stdin carries the prompt.", 2)
+    raw = _read_generation_input(source, "response schema")
+    if "\x00" in raw:
+        raise ServiceError("INVALID_STRUCTURED_OUTPUT", "Response schema must not contain NUL.", 2)
+    try:
+        value = json.loads(raw, object_pairs_hook=_unique_schema_keys, parse_constant=_reject_schema_constant)
+    except ValueError:
+        raise ServiceError("INVALID_STRUCTURED_OUTPUT", "Response schema must be exactly one JSON object without duplicate keys.", 2) from None
+    if not isinstance(value, dict):
+        raise ServiceError("INVALID_STRUCTURED_OUTPUT", "Response schema must be a JSON object.", 2)
+    return StructuredOutputSpec.from_json_schema(value)
+
+
+def dispatch(opts):
+    if opts.command == "query":
+        return services.query_graph(services.configured_paths().node_ai, QueryRequest(opts.text, opts.limit))
+    if opts.command == "doctor":
+        from node_ai_runtime import doctor_report
+        return doctor_report()
+    if opts.command == "playground":
+        if opts.action == "runtime":
+            return services.playground_runtime()
+        if opts.action == "experts":
+            return services.playground_experts()
+        if opts.action == "explain":
+            return services.playground_explain(opts.cascade)
+        if opts.action == "run":
+            if not hasattr(opts, "query") or not opts.query.strip():
+                raise ServiceError("INVALID_ARGUMENT", "playground run requires --query TEXT.", 2)
+            return services.playground_run(opts.cascade, opts.query)
+        if opts.action == "ablate":
+            if not hasattr(opts, "query") or not opts.query.strip():
+                raise ServiceError("INVALID_ARGUMENT", "playground ablate requires --query TEXT.", 2)
+            if not hasattr(opts, "drop") or not opts.drop.strip():
+                raise ServiceError("INVALID_ARGUMENT", "playground ablate requires --drop EXPERT_ID.", 2)
+            return services.playground_ablate(opts.cascade, opts.query, opts.drop)
+    if opts.command == "providers":
+        generation_options = ("input", "system_input", "model", "provider", "response_schema", "endpoint",
+                              "api_key_file", "max_output_tokens", "temperature", "timeout_seconds")
+        if opts.action == "status":
+            if any(hasattr(opts, name) for name in generation_options):
+                raise ServiceError("INVALID_ARGUMENT", "Generation options require providers generate.", 2)
+            return services.provider_status()
+        provider = getattr(opts, "provider", "local")
+        if provider != "local" and (hasattr(opts, "endpoint") or hasattr(opts, "api_key_file")):
+            raise ServiceError("INVALID_ARGUMENT", "--endpoint and --api-key-file apply only to --provider local.", 2)
+        if provider != "local" and hasattr(opts, "response_schema"):
+            raise ServiceError("INVALID_ARGUMENT", f"--response-schema applies only to --provider local; '{provider}' has no schema support.", 2)
+        # Resolved before any input is read so a bad schema never consumes the prompt on stdin.
+        structured_output = None
+        if hasattr(opts, "response_schema"):
+            structured_output = _read_response_schema(opts.response_schema)
+        messages = []
+        if hasattr(opts, "system_input"):
+            messages.append(GenerationMessage("system", _read_generation_input(opts.system_input, "system input")))
+        messages.append(GenerationMessage("user", _read_generation_input(getattr(opts, "input", "-"), "prompt")))
+        if provider == "local":
+            model = getattr(opts, "model", None) or os.environ.get("NODE_AI_LOCAL_MODEL")
+            if not model:
+                raise ServiceError("PROVIDER_NOT_CONFIGURED", "Set NODE_AI_LOCAL_MODEL or pass --model.", 2)
+        else:
+            model = getattr(opts, "model", None)
+            if not model:
+                raise ServiceError("PROVIDER_NOT_CONFIGURED", f"--model is required for --provider {provider}.", 2)
+        request = GenerationRequest(
+            tuple(messages), model,
+            getattr(opts, "max_output_tokens", 256),
+            getattr(opts, "temperature", 0.0),
+            getattr(opts, "timeout_seconds", 45.0),
+            structured_output=structured_output,
+        )
+        if provider == "local":
+            return services.generate_text(
+                request,
+                endpoint=getattr(opts, "endpoint", None),
+                api_key_file=getattr(opts, "api_key_file", None),
+            )
+        return services.generate_remote(provider, request)
+    if opts.command == "studio" and opts.action == "graphs":
+        return services.graph_catalog(services.configured_paths().kg_root)
+    if opts.command == "train" and opts.action == "catalog":
+        return services.research_catalog()
+    if opts.command == "atlas":
+        return _atlas(opts)
+    if opts.command == "codex":
+        from pathlib import Path
+        from . import codex_knowledge, codex_publication
+        if opts.action == "publish":
+            candidate = getattr(opts, "db", None)
+            if not candidate or not opts.expected_digest or not opts.expected_sha256:
+                raise ServiceError(
+                    "INVALID_ARGUMENT",
+                    "codex publish requires --db CANDIDATE, --expected-digest LOGICAL_SHA256, and --expected-sha256 FILE_SHA256.",
+                    2,
+                )
+            return codex_publication.publish(
+                Path(candidate), services.configured_paths().kg_root, opts.expected_digest, opts.expected_sha256,
+                replace=opts.replace_existing,
+                receipt_path=Path(opts.receipt) if opts.receipt else None,
+            )
+        if opts.action == "rollback":
+            if not opts.backup or not opts.expected_sha256:
+                raise ServiceError("INVALID_ARGUMENT", "codex rollback requires --backup FILE and --expected-sha256 SHA256.", 2)
+            return codex_publication.rollback(
+                services.configured_paths().kg_root, Path(opts.backup), opts.expected_sha256,
+                receipt_path=Path(opts.receipt) if opts.receipt else None,
+            )
+        path = codex_knowledge.resolve_db(getattr(opts, "db", None))
+        if opts.action in ("query", "ask", "show") and not (opts.text and opts.text.strip()):
+            raise ServiceError("INVALID_ARGUMENT", f"codex {opts.action} requires text or an identifier.", 2)
+        if opts.action == "status":
+            return codex_knowledge.status(path)
+        if opts.action == "query":
+            return codex_knowledge.query(path, opts.text, opts.limit)
+        if opts.action == "show":
+            return codex_knowledge.show(path, opts.text)
+        if opts.action == "ask":
+            return codex_knowledge.ask(path, opts.text, min(opts.limit, 20))
+        if opts.action == "sources":
+            return codex_knowledge.list_sources(path)
+        if opts.action == "conflicts":
+            return codex_knowledge.conflicts(path)
+        if opts.action == "coverage":
+            return codex_knowledge.coverage(path)
+        if opts.action == "indexes":
+            return codex_knowledge.indexes(path)
+        if opts.action == "visualize":
+            center = opts.center or opts.text
+            scope = "neighborhood" if center and opts.scope == "overview" else opts.scope
+            visual_limit = opts.visual_limit if opts.visual_limit is not None else (160 if opts.mode == "3d" else 1500)
+            edge_limit = opts.edge_limit if opts.edge_limit is not None else (320 if opts.mode == "3d" else 5000)
+            return codex_knowledge.visualize(
+                path,
+                Path(opts.output) if opts.output else None,
+                visual_limit,
+                edge_limit=edge_limit,
+                scope=scope,
+                center=center,
+                depth=opts.depth,
+                layout=opts.layout,
+                mode=opts.mode,
+            )
+        if opts.action == "update":
+            data = codex_knowledge.status(path)
+            data.update(update_checked=bool(opts.check), update_performed=False,
+                        update_policy="Capture, candidate rebuild, evaluation, diff, and publication are separate gated operations.")
+            return data
+    return services.capability(opts.command)
+
+
+def _terminal(text):
+    return "".join(c if c.isprintable() or c == "\n" else f"\\u{ord(c):04x}" for c in str(text))
+
+
+def render(response, json_output=False):
+    if json_output:
+        print(json.dumps(response.to_dict(), ensure_ascii=True, sort_keys=True))
+    elif response.error:
+        print(f"{response.error['code']}: {_terminal(response.error['message'])}", file=sys.stderr)
+    elif response.command == "query":
+        data = response.data
+        print(f"Literal graph search · {len(data['matches'])} result(s) · limit {data['limit']}")
+        for item in data["matches"]:
+            print(f"  [{_terminal(item['id'])}] {_terminal(item['name'])} ({_terminal(item['type'])})")
+            if item["excerpt"]:
+                print("    " + _terminal(item["excerpt"]).replace("\n", "\n    "))
+        print("Source: " + _terminal(data["source_uri"]))
+        print("Live source view; not a digest-bound snapshot or semantic ranking.")
+    elif response.command == "codex" and isinstance(response.data, dict) and "matches" in response.data:
+        data = response.data
+        print(f"Codex knowledge · {len(data['matches'])} result(s) · {data['recipe']}")
+        for item in data["matches"]:
+            print(f"  [{_terminal(item['id'])}] {_terminal(item['name'])} ({_terminal(item['type'])})")
+            if item.get("excerpt"):
+                print("    " + _terminal(item["excerpt"][:300]).replace("\n", "\n    "))
+            citation = item.get("citation", {})
+            print(f"    source={_terminal(citation.get('source_id'))} lines={citation.get('line_start')}-{citation.get('line_end')} legs={','.join(item.get('legs', []))}")
+        if data.get("no_evidence"):
+            print("No supporting evidence found.")
+    elif isinstance(response.data, dict) and "available_actions" in response.data:
+        data = response.data
+        print(f"{data['name']} · available: {', '.join(data['available_actions'])}")
+        if data["planned_actions"]:
+            print("Not built yet: " + ", ".join(data["planned_actions"]))
+        print(data["proof_limit"])
+        for key in ("engine_present", "artifact_present", "freshness"):
+            if key in data:
+                print(f"{key}: {data[key]}")
+    else:
+        print(json.dumps(response.data, indent=2, ensure_ascii=True, sort_keys=True))
+
+
+def run(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    options = list(option_positions(argv))
+    # Only an option, never a positional value following --, is an alias.
+    legacy_doctor = any(arg == "--doctor" for _, arg in options)
+    if legacy_doctor:
+        argv[next(index for index, arg in options if arg == "--doctor")] = "doctor"
+    json_output = any(arg == "--json" for _, arg in options)
+    command = "unknown"
+    try:
+        opts = build_parser().parse_args(argv)
+        json_output = getattr(opts, "json", False)
+        command = opts.command
+        from node_ai_runtime import bootstrap
+        config_args = [value for flag in PATH_FLAGS for value in
+                       ([flag, getattr(opts, flag[2:].replace("-", "_"))]
+                        if hasattr(opts, flag[2:].replace("-", "_")) else [])]
+        with redirect_stderr(io.StringIO()):
+            try:
+                bootstrap(config_args)
+            except SystemExit:
+                raise ServiceError("CONFIG_INVALID", "Cannot load configuration; check the env file and path options.", 2) from None
+        data = dispatch(opts)
+        if legacy_doctor and json_output:
+            print(json.dumps(data, sort_keys=True))
+        else:
+            render(Response(command, data), json_output)
+        return 0
+    except ServiceError as exc:
+        render(Response(command, error={"code": exc.code, "message": str(exc)}), json_output)
+        return exc.exit_code
+    except (OSError, ValueError):
+        render(Response(command, error={"code": "RESOURCE_UNAVAILABLE", "message": "A local resource could not be inspected."}), json_output)
+        return 1
+    except KeyboardInterrupt:
+        render(Response(command, error={"code": "CANCELLED", "message": "Command cancelled."}), json_output)
+        return 130
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if wants_workspace(argv):
+        return run(argv)
+    from node_ai_repl import main as legacy_main
+    original = sys.argv
+    try:
+        sys.argv = [original[0], *argv]
+        return legacy_main(legacy_only=True)
+    finally:
+        sys.argv = original

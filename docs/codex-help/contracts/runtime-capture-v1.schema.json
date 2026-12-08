@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "node-ai-codex-runtime-capture-v1",
+  "type": "object",
+  "required": ["schema_version", "captured_at", "codex_binary", "policy", "records", "features", "unparsed_feature_lines", "summary"],
+  "properties": {
+    "schema_version": {"const": "node-ai-codex-runtime-capture-v1"},
+    "captured_at": {"type": "string"},
+    "codex_binary": {"type": "object"},
+    "policy": {"type": "object"},
+    "records": {"type": "array", "minItems": 7, "maxItems": 7, "items": {"type": "object"}},
+    "features": {"type": "array", "items": {"type": "object"}},
+    "unparsed_feature_lines": {"type": "array", "items": {"type": "object"}},
+    "summary": {"type": "object"}
+  },
+  "additionalProperties": false
+}

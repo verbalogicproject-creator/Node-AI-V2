@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "node-ai-codex-help-drift-v1",
+  "title": "Node AI Codex help drift report v1",
+  "type": "object",
+  "required": ["schema_version", "before", "after", "added_commands", "removed_commands", "changed_commands", "summary"],
+  "properties": {
+    "schema_version": {"const": "node-ai-codex-help-drift-v1"},
+    "before": {"type": "object", "required": ["codex_version", "corpus_sha256"]},
+    "after": {"type": "object", "required": ["codex_version", "corpus_sha256"]},
+    "added_commands": {"type": "array"},
+    "removed_commands": {"type": "array"},
+    "changed_commands": {"type": "array"},
+    "summary": {"type": "object", "required": ["added", "removed", "changed"]}
+  }
+}

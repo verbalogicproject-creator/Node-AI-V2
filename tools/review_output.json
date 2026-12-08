@@ -1,0 +1,191 @@
+{
+  "file_path": "test_sample.py",
+  "language": "python",
+  "overall_rating": "reject",
+  "total_issues": 5,
+  "sections": [
+    {
+      "name": "Standards Compliance",
+      "status": "failed",
+      "issues": [
+        {
+          "issue_type": "IssueType.STYLE",
+          "location": "test_sample.py:3",
+          "severity": "IssueSeverity.MINOR",
+          "message": "Line too long (136 > 88 characters)",
+          "recommendation": "Break into multiple lines or reduce complexity",
+          "auto_fixable": false,
+          "example_fix": null,
+          "cwe_id": null
+        },
+        {
+          "issue_type": "IssueType.STYLE",
+          "location": "test_sample.py:38",
+          "severity": "IssueSeverity.MINOR",
+          "message": "Blank line at end of file",
+          "recommendation": "Remove trailing blank lines",
+          "auto_fixable": true,
+          "example_fix": null,
+          "cwe_id": null
+        }
+      ],
+      "metrics": {
+        "style_guide": "PEP8",
+        "violations": 2
+      },
+      "checklist": []
+    },
+    {
+      "name": "Security Review",
+      "status": "failed",
+      "issues": [
+        {
+          "issue_type": "IssueType.SECURITY",
+          "location": "test_sample.py:5",
+          "severity": "IssueSeverity.CRITICAL",
+          "message": "Potential hardcoded secret detected",
+          "recommendation": "Use environment variables or secure vaults for secrets",
+          "auto_fixable": false,
+          "example_fix": null,
+          "cwe_id": "CWE-798"
+        }
+      ],
+      "metrics": {},
+      "checklist": [
+        {
+          "item": "Input validation",
+          "status": "passed",
+          "message": null,
+          "confidence": 1.0
+        },
+        {
+          "item": "SQL injection prevention",
+          "status": "passed",
+          "message": null,
+          "confidence": 1.0
+        },
+        {
+          "item": "XSS prevention",
+          "status": "passed",
+          "message": null,
+          "confidence": 1.0
+        },
+        {
+          "item": "Authentication checks",
+          "status": "passed",
+          "message": null,
+          "confidence": 1.0
+        },
+        {
+          "item": "Authorization checks",
+          "status": "passed",
+          "message": null,
+          "confidence": 1.0
+        },
+        {
+          "item": "Secure error handling",
+          "status": "passed",
+          "message": null,
+          "confidence": 1.0
+        },
+        {
+          "item": "Secrets management",
+          "status": "failed",
+          "message": null,
+          "confidence": 1.0
+        }
+      ]
+    },
+    {
+      "name": "Performance Review",
+      "status": "warning",
+      "issues": [
+        {
+          "issue_type": "IssueType.PERFORMANCE",
+          "location": "test_sample.py:26",
+          "severity": "IssueSeverity.MAJOR",
+          "message": "Performance: global state mutation detected (Side effects, cache invalidation issues)",
+          "recommendation": "Use immutable data or local variables",
+          "auto_fixable": false,
+          "example_fix": null,
+          "cwe_id": null
+        }
+      ],
+      "metrics": {},
+      "checklist": [
+        {
+          "item": "No N+1 queries",
+          "status": "passed",
+          "message": null,
+          "confidence": 1.0
+        },
+        {
+          "item": "Efficient loop patterns",
+          "status": "passed",
+          "message": null,
+          "confidence": 1.0
+        },
+        {
+          "item": "No problematic global state",
+          "status": "failed",
+          "message": null,
+          "confidence": 1.0
+        },
+        {
+          "item": "Efficient string operations",
+          "status": "passed",
+          "message": null,
+          "confidence": 1.0
+        }
+      ]
+    },
+    {
+      "name": "Maintainability Review",
+      "status": "warning",
+      "issues": [
+        {
+          "issue_type": "IssueType.DOCUMENTATION",
+          "location": "test_sample.py:module",
+          "severity": "IssueSeverity.MINOR",
+          "message": "Low documentation coverage (0%)",
+          "recommendation": "Add docstrings to all public functions",
+          "auto_fixable": false,
+          "example_fix": null,
+          "cwe_id": null
+        }
+      ],
+      "metrics": {
+        "line_count": 38,
+        "function_count": 5,
+        "average_cyclomatic_complexity": 1.6,
+        "max_cyclomatic_complexity": 2,
+        "functions_above_threshold": 0,
+        "function_complexities": {
+          "validate_user": 1,
+          "fetch_user_data": 2,
+          "__init__": 1,
+          "process_string": 2,
+          "authenticate": 2
+        },
+        "module_documented": true,
+        "total_functions": 5,
+        "documented_functions": 0,
+        "documentation_coverage": 0.0,
+        "class_count": 1,
+        "documented_classes": 0,
+        "functions_with_type_hints": 0,
+        "type_hint_coverage": 0.0
+      },
+      "checklist": []
+    }
+  ],
+  "recommendations": {
+    "must_fix": [
+      "Potential hardcoded secret detected"
+    ],
+    "should_fix": [
+      "Performance: global state mutation detected (Side effects, cache invalidation issues)"
+    ],
+    "nice_to_have": []
+  }
+}

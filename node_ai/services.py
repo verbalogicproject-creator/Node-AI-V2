@@ -1,0 +1,268 @@
+"""Read-only Phase 1 services; no provider calls, state creation or UI imports.
+
+The literal graph search is deliberately not an embedding/FTS retrieval claim.
+Later retrievers can implement the same boundary without changing consumers.
+"""
+from contextlib import closing
+import json
+import os
+from pathlib import Path
+import shutil
+import sqlite3
+import time
+
+from .contracts import Capability, QueryRequest, ServiceError
+
+
+CAPABILITIES = (
+    Capability("query", ("literal-graph-search",), ("hybrid-retrieval", "context-packets"),
+               "Literal substring search over normalized nodes; no semantic score or generated answer."),
+    Capability("studio", ("status", "graphs"), ("recipes", "build", "evaluate", "publish", "rollback"),
+               "Graph inspection only. Existing Production Studio contracts are unchanged."),
+    Capability("train", ("status", "catalog"), ("recipes", "run", "compare", "qualify"),
+               "Historical research catalog, not newly reproduced model quality or device training."),
+    Capability("lab", ("status",), ("workflows", "run", "cancel", "verify"),
+               "No Stage 2 agent or tool executor is implemented; legacy simulations are not execution."),
+    Capability("memory", ("status",), ("inspect", "record", "recall", "propose", "forget"),
+               "No Stage 2 memory store is created or read. Legacy session state is not migrated."),
+    Capability("providers", ("status", "generate"), ("probe", "stream"),
+               "Bounded non-streaming generation is available for the local loopback endpoint (default) or, via "
+               "--provider, one of nvidia/gemini/anthropic/openai/openrouter; status makes no live/authentication claim."),
+    Capability("playground", ("runtime", "experts", "explain", "run", "ablate"), (),
+               "Declared local serving lanes and their conflicts (runtime); a deterministic "
+               "expert-cascade registry, planner, and runner (experts/explain/run/ablate) over "
+               "an external research-evidence ledger and two external graph domain packs. No "
+               "endpoint is contacted for runtime, and run/ablate call only local subprocesses "
+               "or read local files -- no model is loaded or qualified anywhere in this surface."),
+    Capability("doctor", ("inspect",), (), "Offline resource inspection, not live provider qualification."),
+    Capability("atlas", ("status", "check", "context"), (),
+               "Official Atlas engine; stale context is refused, never silently refreshed."),
+    Capability("codex", ("status", "query", "show", "ask", "sources", "conflicts", "coverage", "indexes", "visualize", "publish", "rollback", "update"),
+               ("dense-index", "rerank", "generated-answer"),
+               "Deterministic local Codex retrieval plus digest-locked publication/rollback; model-backed stages remain gated."),
+)
+
+
+def capability(name):
+    return next(item.to_dict() for item in CAPABILITIES if item.name == name)
+
+
+def configured_paths():
+    # Existing shared_config warns about missing optional graphs on import.
+    # Such diagnostics must not contaminate machine-readable stdout.
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        from shared_config import get_kg_paths
+        return get_kg_paths()
+
+
+def query_graph(path, request: QueryRequest):
+    """Bounded literal search, preserving graph adapter schema and read-only rules."""
+    request.validate()
+    source = Path(path).expanduser().resolve()
+    if not source.is_file():
+        raise ServiceError("SOURCE_MISSING", "Configured source graph is missing; run doctor.")
+    from repl.graph_access import GraphSchemaError, open_graph_connection
+    deadline = time.monotonic() + 5.0
+    try:
+        with closing(open_graph_connection(source)) as conn:
+            conn.set_progress_handler(lambda: int(time.monotonic() > deadline), 1000)
+            rows = conn.execute(
+                "SELECT CAST(id AS TEXT) AS id, CAST(name AS TEXT) AS name, "
+                "CAST(type AS TEXT) AS type, substr(CAST(description AS TEXT),1,1200) AS excerpt "
+                "FROM nodes WHERE instr(lower(CAST(name AS TEXT)), lower(?)) > 0 "
+                "OR instr(lower(CAST(description AS TEXT)), lower(?)) > 0 "
+                "ORDER BY CASE WHEN lower(CAST(name AS TEXT)) = lower(?) THEN 0 ELSE 1 END, "
+                "CAST(name AS TEXT), CAST(id AS TEXT) LIMIT ?",
+                (request.text.strip(), request.text.strip(), request.text.strip(), request.limit),
+            ).fetchall()
+    except GraphSchemaError:
+        raise ServiceError("UNSUPPORTED_GRAPH", "Source does not implement a supported graph schema.") from None
+    except sqlite3.OperationalError as exc:
+        code = "QUERY_TIMEOUT" if "interrupted" in str(exc).lower() else "SOURCE_UNREADABLE"
+        raise ServiceError(code, "Graph query could not complete; inspect the source with doctor.") from None
+    except (sqlite3.Error, OSError):
+        raise ServiceError("SOURCE_UNREADABLE", "Cannot read the configured graph.") from None
+    return {
+        "schema_version": "node-ai-graph-query-v1",
+        "profile": "literal-v1", "query": request.text.strip(), "limit": request.limit,
+        "source_uri": source.as_uri(), "snapshot_bound": False,
+        "case_folding": "sqlite-ascii", "ranking": "exact-name-first-then-name-and-id",
+        "matches": [{**dict(row), "citation": {"source_uri": source.as_uri(), "node_id": row["id"]}}
+                    for row in rows],
+    }
+
+
+def graph_catalog(root):
+    from repl.graph_access import inspect_graph
+    root = Path(root).expanduser().resolve()
+    if not root.is_dir():
+        raise ServiceError("KG_ROOT_MISSING", "Configured KG root is missing; run doctor.")
+    graphs = []
+    for path in sorted(root.glob("*.db")):
+        try:
+            schema = inspect_graph(path)
+            graphs.append({"name": path.name, "supported": schema["supported"],
+                           "reason": schema["reason"], "node_table": schema.get("node_table")})
+        except (ValueError, OSError, sqlite3.Error):
+            graphs.append({"name": path.name, "supported": False, "reason": "Unreadable source"})
+    return {"root": str(root), "graphs": graphs, "read_only": True}
+
+
+# Status-row id -> adapter module. Note "google" (this pre-existing status label,
+# unchanged here) vs. the adapter's own provider_id "gemini" (module name, and what
+# `generate_remote` and `--provider` expect) are deliberately different identifiers;
+# see docs/providers/REMOTE-PROVIDER-ADAPTERS.md's "Configure" section.
+_REMOTE_ADAPTER_MODULES = {
+    "anthropic": "node_ai.providers.anthropic",
+    "openai": "node_ai.providers.openai",
+    "openrouter": "node_ai.providers.openrouter",
+    "google": "node_ai.providers.gemini",
+    "nvidia": "node_ai.providers.nvidia",
+}
+
+
+def _adapter_importable(module_name):
+    import importlib
+    try:
+        importlib.import_module(module_name)
+    except ImportError:
+        return False
+    return True
+
+
+def provider_status():
+    def executable(name):
+        found = shutil.which(name)
+        if found:
+            return found
+        try:
+            candidate = Path.home() / ".local" / "bin" / name
+        except RuntimeError:
+            return None
+        return str(candidate) if candidate.is_file() and os.access(candidate, os.X_OK) else None
+
+    providers = []
+    for name, keys in (
+        ("anthropic", ("ANTHROPIC_API_KEY",)),
+        ("openai", ("OPENAI_API_KEY",)),
+        ("openrouter", ("OPENROUTER_API_KEY",)),
+        ("google", ("GEMINI_AI_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY")),
+        ("nvidia", ("NVIDIA_API_KEY",)),
+    ):
+        providers.append({"id": name, "transport": "api", "configured": any(bool(os.environ.get(k)) for k in keys),
+                          "remote_adapter_available": _adapter_importable(_REMOTE_ADAPTER_MODULES[name]),
+                          "authentication_verified": False, "live_request_succeeded": None,
+                          "stage2_execution_available": False})
+    for name in ("codex", "claude"):
+        binary = executable(name)
+        providers.append({"id": name, "transport": "cli", "executable_present": binary is not None,
+                          "executable": binary, "authentication_verified": False,
+                          "live_request_succeeded": None, "stage2_execution_available": False})
+    from .generation import inspect_local_configuration
+    local = inspect_local_configuration(
+        os.environ.get("NODE_AI_LOCAL_URL"),
+        os.environ.get("NODE_AI_LOCAL_API_KEY_FILE"),
+        os.environ.get("NODE_AI_LOCAL_MODEL"),
+    )
+    providers.append({"id": "local-openai", "transport": "loopback-http", **local,
+                      "authentication_verified": False, "live_request_succeeded": None,
+                      "stage2_execution_available": local["valid"]})
+    return {"providers": providers, "network_requests": 0,
+            "policy": "No automatic remote, subscription or paid fallback.",
+            "legacy_anthropic": "Existing Stage 1 Haiku commands remain separate; not probed here."}
+
+
+def playground_runtime():
+    """Declared local serving lanes and the conflicts between them.
+
+    Imported lazily so the registry's filesystem probes never run for an unrelated command.
+    """
+    from .runtime_registry import runtime_status
+    return runtime_status()
+
+
+def playground_experts():
+    """Every registered expert card. Pure metadata; no ledger is loaded, no process runs."""
+    from .experts import expert_cards
+    return {"schema_version": "node-ai-expert-registry-v1", "experts": [item.to_dict() for item in expert_cards()]}
+
+
+def playground_explain(cascade_id):
+    """What a cascade would run and its predicted resource cost, without running it."""
+    from .cascade import plan
+    return plan(cascade_id).to_dict()
+
+
+def playground_run(cascade_id, query):
+    """Execute a cascade against its declared corpus and emit a receipt."""
+    from .cascade import run
+    return run(cascade_id, query).to_dict()
+
+
+def playground_ablate(cascade_id, query, drop):
+    """Execute a cascade with one stage's contribution removed, for marginal-gain inspection."""
+    from .cascade import ablate
+    return ablate(cascade_id, query, drop=drop).to_dict()
+
+
+def generate_text(request, *, endpoint=None, api_key_file=None):
+    """Execute one explicitly requested local generation through the shared contract.
+
+    The API key file is optional (see generation.generate_local's docstring): llama-swap and
+    the RAG stack require no authentication, and the endpoint validation, not the key, is what
+    keeps this from ever reaching a remote provider.
+    """
+    from .generation import generate_local
+    endpoint = endpoint or os.environ.get("NODE_AI_LOCAL_URL")
+    api_key_file = api_key_file or os.environ.get("NODE_AI_LOCAL_API_KEY_FILE")
+    if not endpoint:
+        raise ServiceError(
+            "PROVIDER_NOT_CONFIGURED",
+            "Set the local endpoint (NODE_AI_LOCAL_URL or --endpoint).",
+            2,
+        )
+    return generate_local(request, endpoint=endpoint, api_key_file=api_key_file).to_dict()
+
+
+# Keyed by each adapter's own provider_id (matching its module name), not the
+# "google" label provider_status() uses for the same underlying Gemini adapter.
+_REMOTE_GENERATE_MODULES = {
+    "nvidia": "node_ai.providers.nvidia",
+    "gemini": "node_ai.providers.gemini",
+    "anthropic": "node_ai.providers.anthropic",
+    "openai": "node_ai.providers.openai",
+    "openrouter": "node_ai.providers.openrouter",
+}
+
+
+def generate_remote(provider_id, request):
+    """Execute one explicitly requested remote generation through the shared contract."""
+    import importlib
+    module_name = _REMOTE_GENERATE_MODULES.get(provider_id)
+    if module_name is None:
+        raise ServiceError("PROVIDER_NOT_CONFIGURED", f"Unknown remote provider '{provider_id}'.", 2)
+    # No remote adapter maps structured_output onto its provider's native schema format, so a
+    # spec would be silently dropped and the caller would believe a schema was enforced. Refuse
+    # here rather than in cli.py so direct Python callers are covered by the same boundary.
+    if request.structured_output is not None:
+        raise ServiceError(
+            "INVALID_ARGUMENT",
+            f"Structured output applies only to --provider local; '{provider_id}' has no schema support.",
+            2,
+        )
+    module = importlib.import_module(module_name)
+    return module.generate(request).to_dict()
+
+
+def research_catalog():
+    from node_ai_runtime import PROJECT_ROOT
+    try:
+        data = json.loads((PROJECT_ROOT / "docs" / "research-catalog.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        raise ServiceError("CATALOG_UNAVAILABLE", "Research catalog is missing or invalid.") from None
+    return {"catalog": data, "qualification": "Historical evidence; no training or model evaluation performed.",
+            "objective": {"current_parameters": "0.1M–4M", "target": "Approximately 100M-class defined-task capabilities",
+                          "evaluation_tracks": ["model-only", "retrieval-and-tool-assisted-system"],
+                          "equivalence_established": False}}

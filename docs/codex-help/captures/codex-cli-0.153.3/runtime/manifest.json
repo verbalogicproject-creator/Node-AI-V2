@@ -1,0 +1,978 @@
+{
+  "captured_at": "2026-09-12T17:28:30.540747Z",
+  "codex_binary": {
+    "requested": "codex",
+    "resolved": "/root/.local/bin/codex"
+  },
+  "features": [
+    {
+      "effective": false,
+      "line": 1,
+      "name": "apply_patch_freeform",
+      "stage": "removed"
+    },
+    {
+      "effective": false,
+      "line": 2,
+      "name": "apply_patch_preserve_line_endings",
+      "stage": "under development"
+    },
+    {
+      "effective": false,
+      "line": 3,
+      "name": "apply_patch_streaming_events",
+      "stage": "under development"
+    },
+    {
+      "effective": true,
+      "line": 4,
+      "name": "apps",
+      "stage": "stable"
+    },
+    {
+      "effective": false,
+      "line": 5,
+      "name": "apps_mcp_path_override",
+      "stage": "removed"
+    },
+    {
+      "effective": false,
+      "line": 6,
+      "name": "artifact",
+      "stage": "under development"
+    },
+    {
+      "effective": true,
+      "line": 7,
+      "name": "auth_elicitation",
+      "stage": "stable"
+    },
+    {
+      "effective": false,
+      "line": 8,
+      "name": "background_paginated_rollout_migration",
+      "stage": "under development"
+    },
+    {
+      "effective": false,
+      "line": 9,
+      "name": "bedrock_setup_wizard",
+      "stage": "under development"
+    },
+    {
+      "effective": true,
+      "line": 10,
+      "name": "browser_use",
+      "stage": "stable"
+    },
+    {
+      "effective": true,
+      "line": 11,
+      "name": "browser_use_external",
+      "stage": "stable"
+    },
+    {
+      "effective": true,
+      "line": 12,
+      "name": "browser_use_full_cdp_access",
+      "stage": "stable"
+    },
+    {
+      "effective": false,
+      "line": 13,
+      "name": "chronicle",
+      "stage": "under development"
+    },
+    {
+      "effective": false,
+      "line": 14,
+      "name": "code_mode",
+      "stage": "under development"
+    },
+    {
+      "effective": false,
+      "line": 15,
+      "name": "code_mode_buffered_exec",
+      "stage": "removed"
+    },
+    {
+      "effective": true,
+      "line": 16,
+      "name": "code_mode_host",
+      "stage": "stable"
+    },
+    {
+      "effective": false,
+      "line": 17,
+      "name": "code_mode_interrupt",
+      "stage": "under development"
+    },
+    {
+      "effective": false,
+      "line": 18,
+      "name": "code_mode_only",
+      "stage": "under development"
+    },
+    {
+      "effective": false,
+      "line": 19,
+      "name": "code_mode_prewarm",
+      "stage": "under development"
+    },
+    {
+      "effective": false,
+      "line": 20,
+      "name": "codex_git_commit",
+      "stage": "removed"
+    },
+    {
+      "effective": true,
+      "line": 21,
+      "name": "collaboration_modes",
+      "stage": "removed"
+    },
+    {
+      "effective": true,
+      "line": 22,
+      "name": "compaction_image_budget",
+      "stage": "stable"
+    },
+    {
+      "effective": true,
+      "line": 23,
+      "name": "computer_use",
+      "stage": "stable"
+    },
+    {
+      "effective": false,
+      "line": 24,
+      "name": "concurrent_reasoning_summaries",
+      "stage": "under development"
+    },
+    {
+      "effective": true,
+      "line": 25,
+      "name": "content_item_kinds",
+      "stage": "stable"
+    },
+    {
+      "effective": false,
+      "line": 26,
+      "name": "context_management",
+      "stage": "under development"
+    },
+    {
+      "effective": false,
+      "line": 27,
+      "name": "current_time_reminder",
+      "stage": "under development"
+    },
+    {
+      "effective": false,
+      "line": 28,
+      "name": "cwd_relative_turn_diffs",
+      "stage": "under development"
+    },
+    {
+      "effective": false,
+      "line": 29,
+      "name": "default_mode_request_user_input",
+      "stage": "under development"
+    },
+    {
+      "effective": false,
+      "line": 30,
+      "name": "deferred_executor",
+      "stage": "under development"
+    },
+    {
+      "effective": false,
+      "line": 31,
+      "name": "deferred_tool_world_state",
+      "stage": "under development"
+    },
+    {
+      "effective": false,
+      "line": 32,
+      "name": "elevated_windows_sandbox",
+      "stage": "removed"
+    },
+    {
+      "effective": false,
+      "line": 33,
+      "name": "enable_fanout",
+      "stage": "removed"
+    },
+    {
+      "effective": false,
+      "line": 34,
+      "name": "enable_mcp_apps",
+      "stage": "under development"
+    },
+    {
+      "effective": true,
+      "line": 35,
+      "name": "enable_request_compression",
+      "stage": "stable"
+    },
+    {
+      "effective": false,
+      "line": 36,
+      "name": "exec_permission_approvals",
+      "stage": "under development"
+    },
+    {
+      "effective": false,
+      "line": 37,
+      "name": "executed_tool_call_metadata",
+      "stage": "under development"
+    },
+    {
+      "effective": false,
+      "line": 38,
+      "name": "executor_capability_discovery",
+      "stage": "under development"
+    },
+    {
+      "effective": false,
+      "line": 39,
+      "name": "experimental_windows_sandbox",
+      "stage": "removed"
+    },
+    {
+      "effective": false,
+      "line": 40,
+      "name": "external_agent_memory_import",
+      "stage": "under development"
+    },
+    {
+      "effective": false,
+      "line": 41,
+      "name": "external_migration",
+      "stage": "removed"
+    },
+    {
+      "effective": true,
+      "line": 42,
+      "name": "fast_mode",
+      "stage": "stable"
+    },
+    {
+      "effective": true,
+      "line": 43,
+      "name": "goals",
+      "stage": "stable"
+    },
+    {
+      "effective": true,
+      "line": 44,
+      "name": "guardian_approval",
+      "stage": "stable"
+    },
+    {
+      "effective": false,
+      "line": 45,
+      "name": "guardian_enhanced_node_repl_transcripts",
+      "stage": "under development"
+    },
+    {
+      "effective": false,
+      "line": 46,
+      "name": "guardian_ext",
+      "stage": "under development"
+    },
+    {
+      "effective": false,
+      "line": 47,
+      "name": "guardian_node_repl_transcript_images",
+      "stage": "under development"
+    },
+    {
+      "effective": false,
+      "line": 48,
+      "name": "guardian_reuse_parent_compaction",
+      "stage": "under development"
+    },
+    {
+      "effective": false,
+      "line": 49,
+      "name": "guardianv2",
+      "stage": "under development"
+    },
+    {
+      "effective": true,
+      "line": 50,
+      "name": "hooks",
+      "stage": "stable"
+    },
+    {
+      "effective": false,
+      "line": 51,
+      "name": "image_detail_original",
+      "stage": "removed"
+    },
+    {
+      "effective": true,
+      "line": 52,
+      "name": "image_generation",
+      "stage": "stable"
+    },
+    {
+      "effective": false,
+      "line": 53,
+      "name": "image_resize_notice",
+      "stage": "under development"
+    },
+    {
+      "effective": true,
+      "line": 54,
+      "name": "in_app_browser",
+      "stage": "stable"
+    },
+    {
+      "effective": true,
+      "line": 55,
+      "name": "in_app_chat",
+      "stage": "stable"
+    },
+    {
+      "effective": true,
+      "line": 56,
+      "name": "in_app_dictation",
+      "stage": "stable"
+    },
+    {
+      "effective": true,
+      "line": 57,
+      "name": "in_app_local_automation",
+      "stage": "stable"
+    },
+    {
+      "effective": true,
+      "line": 58,
+      "name": "in_app_updates",
+      "stage": "stable"
+    },
+    {
+      "effective": true,
+      "line": 59,
+      "name": "item_ids",
+      "stage": "removed"
+    },
+    {
+      "effective": false,
+      "line": 60,
+      "name": "js_repl",
+      "stage": "removed"
+    },
+    {
+      "effective": false,
+      "line": 61,
+      "name": "js_repl_tools_only",
+      "stage": "removed"
+    },
+    {
+      "effective": false,
+      "line": 62,
+      "name": "local_thread_store_compression",
+      "stage": "under development"
+    },
+    {
+      "effective": false,
+      "line": 63,
+      "name": "local_thread_store_shared_compression",
+      "stage": "removed"
+    },
+    {
+      "effective": false,
+      "line": 64,
+      "name": "mcp_2026_07_28",
+      "stage": "under development"
+    },
+    {
+      "effective": false,
+      "line": 65,
+      "name": "mcp_oauth_refresh_coordination",
+      "stage": "under development"
+    },
+    {
+      "effective": false,
+      "line": 66,
+      "name": "memories",
+      "stage": "stable"
+    },
+    {
+      "effective": true,
+      "line": 67,
+      "name": "mentions_v2",
+      "stage": "stable"
+    },
+    {
+      "effective": true,
+      "line": 68,
+      "name": "multi_agent",
+      "stage": "stable"
+    },
+    {
+      "effective": false,
+      "line": 69,
+      "name": "multi_agent_mode",
+      "stage": "removed"
+    },
+    {
+      "effective": false,
+      "line": 70,
+      "name": "multi_agent_v2",
+      "stage": "stable"
+    },
+    {
+      "effective": false,
+      "line": 71,
+      "name": "network_proxy",
+      "stage": "experimental"
+    },
+    {
+      "effective": false,
+      "line": 72,
+      "name": "non_prefixed_mcp_tool_names",
+      "stage": "under development"
+    },
+    {
+      "effective": false,
+      "line": 73,
+      "name": "omit_app_server_notification_media",
+      "stage": "under development"
+    },
+    {
+      "effective": true,
+      "line": 74,
+      "name": "personality",
+      "stage": "stable"
+    },
+    {
+      "effective": false,
+      "line": 75,
+      "name": "plugin_hooks",
+      "stage": "removed"
+    },
+    {
+      "effective": true,
+      "line": 76,
+      "name": "plugin_sharing",
+      "stage": "stable"
+    },
+    {
+      "effective": true,
+      "line": 77,
+      "name": "plugins",
+      "stage": "stable"
+    },
+    {
+      "effective": false,
+      "line": 78,
+      "name": "powershell_shell_version",
+      "stage": "under development"
+    },
+    {
+      "effective": false,
+      "line": 79,
+      "name": "prevent_idle_sleep",
+      "stage": "under development"
+    },
+    {
+      "effective": false,
+      "line": 80,
+      "name": "psp",
+      "stage": "under development"
+    },
+    {
+      "effective": false,
+      "line": 81,
+      "name": "realtime_conversation",
+      "stage": "under development"
+    },
+    {
+      "effective": false,
+      "line": 82,
+      "name": "recommended_plugins",
+      "stage": "stable"
+    },
+    {
+      "effective": true,
+      "line": 83,
+      "name": "remote_compaction_v2",
+      "stage": "stable"
+    },
+    {
+      "effective": false,
+      "line": 84,
+      "name": "remote_control",
+      "stage": "removed"
+    },
+    {
+      "effective": false,
+      "line": 85,
+      "name": "remote_models",
+      "stage": "removed"
+    },
+    {
+      "effective": true,
+      "line": 86,
+      "name": "remote_plugin",
+      "stage": "stable"
+    },
+    {
+      "effective": false,
+      "line": 87,
+      "name": "request_permissions_tool",
+      "stage": "under development"
+    },
+    {
+      "effective": false,
+      "line": 88,
+      "name": "request_rule",
+      "stage": "removed"
+    },
+    {
+      "effective": true,
+      "line": 89,
+      "name": "resize_all_images",
+      "stage": "removed"
+    },
+    {
+      "effective": false,
+      "line": 90,
+      "name": "respect_system_proxy",
+      "stage": "under development"
+    },
+    {
+      "effective": false,
+      "line": 91,
+      "name": "responses_websockets",
+      "stage": "removed"
+    },
+    {
+      "effective": false,
+      "line": 92,
+      "name": "responses_websockets_v2",
+      "stage": "removed"
+    },
+    {
+      "effective": false,
+      "line": 93,
+      "name": "retain_client_developer_messages",
+      "stage": "under development"
+    },
+    {
+      "effective": false,
+      "line": 94,
+      "name": "rollout_budget",
+      "stage": "under development"
+    },
+    {
+      "effective": false,
+      "line": 95,
+      "name": "runtime_metrics",
+      "stage": "under development"
+    },
+    {
+      "effective": false,
+      "line": 96,
+      "name": "search_tool",
+      "stage": "removed"
+    },
+    {
+      "effective": false,
+      "line": 97,
+      "name": "secret_auth_storage",
+      "stage": "stable"
+    },
+    {
+      "effective": false,
+      "line": 98,
+      "name": "send_async_message",
+      "stage": "removed"
+    },
+    {
+      "effective": true,
+      "line": 99,
+      "name": "shell_snapshot",
+      "stage": "stable"
+    },
+    {
+      "effective": false,
+      "line": 100,
+      "name": "shell_snapshot_v2",
+      "stage": "under development"
+    },
+    {
+      "effective": true,
+      "line": 101,
+      "name": "shell_tool",
+      "stage": "stable"
+    },
+    {
+      "effective": false,
+      "line": 102,
+      "name": "shell_zsh_fork",
+      "stage": "under development"
+    },
+    {
+      "effective": false,
+      "line": 103,
+      "name": "skill_env_var_dependency_prompt",
+      "stage": "removed"
+    },
+    {
+      "effective": true,
+      "line": 104,
+      "name": "skill_mcp_dependency_install",
+      "stage": "stable"
+    },
+    {
+      "effective": true,
+      "line": 105,
+      "name": "skill_search",
+      "stage": "stable"
+    },
+    {
+      "effective": false,
+      "line": 106,
+      "name": "skip_host_skill_discovery",
+      "stage": "under development"
+    },
+    {
+      "effective": true,
+      "line": 107,
+      "name": "sleep_tool",
+      "stage": "stable"
+    },
+    {
+      "effective": true,
+      "line": 108,
+      "name": "sqlite",
+      "stage": "removed"
+    },
+    {
+      "effective": false,
+      "line": 109,
+      "name": "standalone_web_search",
+      "stage": "under development"
+    },
+    {
+      "effective": true,
+      "line": 110,
+      "name": "steer",
+      "stage": "removed"
+    },
+    {
+      "effective": false,
+      "line": 111,
+      "name": "step_model_switching",
+      "stage": "under development"
+    },
+    {
+      "effective": true,
+      "line": 112,
+      "name": "terminal_resize_reflow",
+      "stage": "removed"
+    },
+    {
+      "effective": false,
+      "line": 113,
+      "name": "terminal_visualization_instructions",
+      "stage": "under development"
+    },
+    {
+      "effective": false,
+      "line": 114,
+      "name": "token_budget",
+      "stage": "under development"
+    },
+    {
+      "effective": true,
+      "line": 115,
+      "name": "tool_call_mcp_elicitation",
+      "stage": "stable"
+    },
+    {
+      "effective": false,
+      "line": 116,
+      "name": "tool_search",
+      "stage": "removed"
+    },
+    {
+      "effective": true,
+      "line": 117,
+      "name": "tool_search_always_defer_mcp_tools",
+      "stage": "removed"
+    },
+    {
+      "effective": true,
+      "line": 118,
+      "name": "tool_suggest",
+      "stage": "stable"
+    },
+    {
+      "effective": false,
+      "line": 119,
+      "name": "transcript_v2",
+      "stage": "under development"
+    },
+    {
+      "effective": true,
+      "line": 120,
+      "name": "tui_app_server",
+      "stage": "removed"
+    },
+    {
+      "effective": false,
+      "line": 121,
+      "name": "unavailable_dummy_tools",
+      "stage": "removed"
+    },
+    {
+      "effective": true,
+      "line": 122,
+      "name": "unbounded_connection_retries",
+      "stage": "stable"
+    },
+    {
+      "effective": false,
+      "line": 123,
+      "name": "undo",
+      "stage": "removed"
+    },
+    {
+      "effective": true,
+      "line": 124,
+      "name": "unified_exec",
+      "stage": "stable"
+    },
+    {
+      "effective": true,
+      "line": 125,
+      "name": "unified_exec_zsh_fork",
+      "stage": "removed"
+    },
+    {
+      "effective": false,
+      "line": 126,
+      "name": "unified_image_budget",
+      "stage": "under development"
+    },
+    {
+      "effective": false,
+      "line": 127,
+      "name": "use_agent_identity",
+      "stage": "under development"
+    },
+    {
+      "effective": false,
+      "line": 128,
+      "name": "use_legacy_landlock",
+      "stage": "deprecated"
+    },
+    {
+      "effective": false,
+      "line": 129,
+      "name": "use_linux_sandbox_bwrap",
+      "stage": "removed"
+    },
+    {
+      "effective": true,
+      "line": 130,
+      "name": "view_image",
+      "stage": "stable"
+    },
+    {
+      "effective": false,
+      "line": 131,
+      "name": "web_search_cached",
+      "stage": "deprecated"
+    },
+    {
+      "effective": false,
+      "line": 132,
+      "name": "web_search_request",
+      "stage": "deprecated"
+    },
+    {
+      "effective": true,
+      "line": 133,
+      "name": "workspace_dependencies",
+      "stage": "stable"
+    },
+    {
+      "effective": false,
+      "line": 134,
+      "name": "workspace_owner_usage_nudge",
+      "stage": "removed"
+    },
+    {
+      "effective": false,
+      "line": 135,
+      "name": "write_stdin_approval",
+      "stage": "under development"
+    }
+  ],
+  "policy": {
+    "allowed_invocations": [
+      "codex --version",
+      "codex features list",
+      "codex completion SHELL"
+    ],
+    "feature_state_is_machine_specific": true,
+    "shell": false,
+    "stdin": "DEVNULL"
+  },
+  "records": [
+    {
+      "argv": [
+        "codex",
+        "--version"
+      ],
+      "exit_code": 0,
+      "kind": "version",
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/version.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 18,
+        "path": "raw/version.stdout.txt",
+        "sha256": "29547f52545d0f1c0e98b915b7ca97a187bf48f45e591d271895d89069cc9fbd"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "features",
+        "list"
+      ],
+      "exit_code": 0,
+      "kind": "feature-state",
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/features-list.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 8863,
+        "path": "raw/features-list.stdout.txt",
+        "sha256": "3d301f1ce790d333767c0210764fae9a50a8353cfbd41c084a914f289a09e14a"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "completion",
+        "bash"
+      ],
+      "exit_code": 0,
+      "kind": "shell-completion",
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/completion-bash.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 225589,
+        "path": "raw/completion-bash.stdout.txt",
+        "sha256": "3df87fb1a3e9ce8427e4e424aaacda1549524f11b45fdba2317bde670f88bf8c"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "completion",
+        "elvish"
+      ],
+      "exit_code": 0,
+      "kind": "shell-completion",
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/completion-elvish.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 152279,
+        "path": "raw/completion-elvish.stdout.txt",
+        "sha256": "5146e58079f0e44267ec0fcadfcaf0ed13d2fa858d04edb89c534b87e5eb81b8"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "completion",
+        "fish"
+      ],
+      "exit_code": 0,
+      "kind": "shell-completion",
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/completion-fish.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 175853,
+        "path": "raw/completion-fish.stdout.txt",
+        "sha256": "63db7f4bea9fc6ecc7e74c836d9033ee75feb713360bb7b8a35e50a68047f4a7"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "completion",
+        "powershell"
+      ],
+      "exit_code": 0,
+      "kind": "shell-completion",
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/completion-powershell.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 247491,
+        "path": "raw/completion-powershell.stdout.txt",
+        "sha256": "3005c49c378f2a6c99e05eae930fa3235b7b6832fe6fe4cd6e77960742fa6d1e"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "codex",
+        "completion",
+        "zsh"
+      ],
+      "exit_code": 0,
+      "kind": "shell-completion",
+      "stderr": {
+        "bytes": 0,
+        "path": "raw/completion-zsh.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 227123,
+        "path": "raw/completion-zsh.stdout.txt",
+        "sha256": "5779222b37116639d3d9a02a8f6206999faa0ae9d8da8b973db4641be1aee122"
+      },
+      "timed_out": false
+    }
+  ],
+  "schema_version": "node-ai-codex-runtime-capture-v1",
+  "summary": {
+    "completion_shells": 5,
+    "enabled_features": 47,
+    "feature_count": 135,
+    "unparsed_feature_lines": 0
+  },
+  "unparsed_feature_lines": []
+}

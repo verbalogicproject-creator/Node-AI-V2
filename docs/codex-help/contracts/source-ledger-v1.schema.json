@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "node-ai-codex-source-ledger-v1",
+  "type": "object",
+  "required": ["schema_version", "catalog_sha256", "raw_storage_policy", "sources", "summary"],
+  "properties": {
+    "schema_version": {"const": "node-ai-codex-source-ledger-v1"},
+    "catalog_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "raw_storage_policy": {"type": "object"},
+    "sources": {"type": "array", "items": {"type": "object"}},
+    "summary": {"type": "object"}
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,37 @@
+{
+  "candidate": {
+    "bytes": 24764416,
+    "codex_version": "codex-cli 0.153.3",
+    "file_sha256": "122991cb4acdf90f2c1b805bb2ed3a717245364427921bd6de851c90e5daebbe",
+    "foreign_key_violations": 0,
+    "integrity": "ok",
+    "logical_digest": "b2df2c7ab2937f1e23618136e978edc9f1cc3cec0d5a66028c5e05ae952393e8",
+    "path": "/tmp/codex-phase1b3b-canonical-a.db"
+  },
+  "changed": true,
+  "operation": "publish",
+  "previous": {
+    "bytes": 18137088,
+    "codex_version": "codex-cli 0.153.3",
+    "file_sha256": "1f14b6ca71d6bad57611564dd3e410b419f379d370eb0afc192b845e90aae223",
+    "foreign_key_violations": 0,
+    "integrity": "ok",
+    "logical_digest": "b2df2c7ab2937f1e23618136e978edc9f1cc3cec0d5a66028c5e05ae952393e8",
+    "path": "/root/reasoning-graph/kgs/codex.db"
+  },
+  "proof_limit": "Local atomic copy, digest, SQLite integrity, build-receipt, and ready-index checks; retrieval quality is evaluated separately.",
+  "published": true,
+  "receipt_path": "/root/reasoning-graph/kgs/.node-ai-receipts/codex-db-publish-phase1b3b-122991cb.json",
+  "rollback_path": "/root/reasoning-graph/kgs/codex.db.rollback-1f14b6ca71d6bad5",
+  "schema_version": "node-ai-codex-publication-v1",
+  "target": {
+    "bytes": 24764416,
+    "codex_version": "codex-cli 0.153.3",
+    "file_sha256": "122991cb4acdf90f2c1b805bb2ed3a717245364427921bd6de851c90e5daebbe",
+    "foreign_key_violations": 0,
+    "integrity": "ok",
+    "logical_digest": "b2df2c7ab2937f1e23618136e978edc9f1cc3cec0d5a66028c5e05ae952393e8",
+    "path": "/root/reasoning-graph/kgs/codex.db"
+  },
+  "timestamp_utc": "2026-09-12T23:56:45.326307+00:00"
+}

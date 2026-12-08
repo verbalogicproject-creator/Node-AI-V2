@@ -1,0 +1,1559 @@
+{
+  "catalog_sha256": "00f0ab67722cc8a858f8075fa3b0a3d6903bb4a62f990ce80cbf5b4eacf639c6",
+  "raw_storage_policy": {
+    "apache_2_0": "may be included with license and attribution",
+    "database_projection": "preserve source identity and do not silently merge conflicting claims",
+    "unconfirmed_license": "local ignored cache only; do not commit or redistribute"
+  },
+  "schema_version": "node-ai-codex-source-ledger-v1",
+  "sources": [
+    {
+      "acquisition_priority": [
+        "official-markdown-http"
+      ],
+      "authority": "official documentation inventory",
+      "capture": {
+        "bytes": 26050,
+        "cache_file": "docs-index.txt",
+        "code_block_count": 0,
+        "heading_count": 80,
+        "inline_code_count": 2,
+        "link_count": 160,
+        "sha256": "e425a03c1bb5db0634a127ad23e30f4c2798f15a5ee273f485c3b8110c951add",
+        "source_lines": 323,
+        "unparsed_lines": 0,
+        "utf8_round_trip": true
+      },
+      "category": "discovery",
+      "license": {
+        "evidence_url": "https://learn.chatgpt.com/docs/llms.txt",
+        "raw_commit_policy": "exclude-raw-from-git",
+        "status": "unconfirmed"
+      },
+      "required": true,
+      "retrieval": {
+        "bytes": 26050,
+        "cache_file": "docs-index.txt",
+        "fetched_at": "2026-09-12T17:08:11.093501Z",
+        "final_url": "https://learn.chatgpt.com/docs/llms.txt",
+        "requested_url": "https://learn.chatgpt.com/docs/llms.txt",
+        "sha256": "e425a03c1bb5db0634a127ad23e30f4c2798f15a5ee273f485c3b8110c951add",
+        "status": "captured",
+        "transport": "official-markdown-http"
+      },
+      "source_id": "docs-index",
+      "title": "Codex documentation index",
+      "url": "https://learn.chatgpt.com/docs/llms.txt"
+    },
+    {
+      "acquisition_priority": [
+        "openai-developer-docs-mcp",
+        "official-markdown-http"
+      ],
+      "authority": "machine-oriented official manual",
+      "capture": {
+        "bytes": 2316656,
+        "cache_file": "codex-manual.md",
+        "code_block_count": 819,
+        "heading_count": 2177,
+        "inline_code_count": 9116,
+        "link_count": 1794,
+        "sha256": "e83bbc67686c446feb0795d2e9b88f8b9d85f95386f4fd2684ce0fcaff089196",
+        "source_lines": 40306,
+        "unparsed_lines": 0,
+        "utf8_round_trip": true
+      },
+      "category": "overview",
+      "license": {
+        "evidence_url": null,
+        "raw_commit_policy": "exclude-raw-from-git",
+        "status": "unconfirmed"
+      },
+      "required": true,
+      "retrieval": {
+        "bytes": 2316656,
+        "cache_file": "codex-manual.md",
+        "fetched_at": "2026-09-12T17:21:38.049525Z",
+        "final_url": "https://learn.chatgpt.com/docs/codex-manual.md",
+        "requested_url": "https://learn.chatgpt.com/docs/codex-manual.md",
+        "sha256": "e83bbc67686c446feb0795d2e9b88f8b9d85f95386f4fd2684ce0fcaff089196",
+        "status": "captured",
+        "transport": "official-markdown-http"
+      },
+      "source_id": "codex-manual",
+      "title": "Codex Manual",
+      "url": "https://learn.chatgpt.com/docs/codex-manual.md"
+    },
+    {
+      "acquisition_priority": [
+        "openai-developer-docs-mcp",
+        "official-markdown-http"
+      ],
+      "authority": "official CLI guide",
+      "capture": {
+        "bytes": 6668,
+        "cache_file": "cli.md",
+        "code_block_count": 9,
+        "heading_count": 16,
+        "inline_code_count": 10,
+        "link_count": 22,
+        "sha256": "4592869a38de248eef8c623816032bc34787c7797fcf7a64e41d860da83d1a5e",
+        "source_lines": 142,
+        "unparsed_lines": 0,
+        "utf8_round_trip": true
+      },
+      "category": "cli",
+      "license": {
+        "evidence_url": null,
+        "raw_commit_policy": "exclude-raw-from-git",
+        "status": "unconfirmed"
+      },
+      "required": true,
+      "retrieval": {
+        "bytes": 6668,
+        "cache_file": "cli.md",
+        "fetched_at": "2026-09-12T17:19:17.337501Z",
+        "final_url": "https://learn.chatgpt.com/docs/codex/cli.md",
+        "requested_url": "https://learn.chatgpt.com/docs/codex/cli.md",
+        "sha256": "4592869a38de248eef8c623816032bc34787c7797fcf7a64e41d860da83d1a5e",
+        "status": "captured",
+        "transport": "openai-developer-docs-mcp"
+      },
+      "source_id": "cli",
+      "title": "Codex CLI",
+      "url": "https://learn.chatgpt.com/docs/codex/cli.md"
+    },
+    {
+      "acquisition_priority": [
+        "openai-developer-docs-mcp",
+        "official-markdown-http"
+      ],
+      "authority": "documented command and flag semantics",
+      "capture": {
+        "bytes": 48966,
+        "cache_file": "developer-commands.md",
+        "code_block_count": 2,
+        "heading_count": 90,
+        "inline_code_count": 442,
+        "link_count": 8,
+        "sha256": "082a3798f6447ef73cf56200dfdbe41a2d53744fcd1aca7b47d6a347d001e173",
+        "source_lines": 918,
+        "unparsed_lines": 28,
+        "utf8_round_trip": true
+      },
+      "category": "cli-reference",
+      "license": {
+        "evidence_url": null,
+        "raw_commit_policy": "exclude-raw-from-git",
+        "status": "unconfirmed"
+      },
+      "required": true,
+      "retrieval": {
+        "bytes": 48966,
+        "cache_file": "developer-commands.md",
+        "fetched_at": "2026-09-12T17:19:44.557501Z",
+        "final_url": "https://learn.chatgpt.com/docs/developer-commands.md?surface=cli",
+        "requested_url": "https://learn.chatgpt.com/docs/developer-commands.md?surface=cli",
+        "sha256": "082a3798f6447ef73cf56200dfdbe41a2d53744fcd1aca7b47d6a347d001e173",
+        "status": "captured",
+        "transport": "openai-developer-docs-mcp"
+      },
+      "source_id": "developer-commands",
+      "title": "Developer commands",
+      "url": "https://learn.chatgpt.com/docs/developer-commands.md?surface=cli"
+    },
+    {
+      "acquisition_priority": [
+        "openai-developer-docs-mcp",
+        "official-markdown-http"
+      ],
+      "authority": "official CLI behavior",
+      "capture": {
+        "bytes": 1638,
+        "cache_file": "cli-customization.md",
+        "code_block_count": 3,
+        "heading_count": 4,
+        "inline_code_count": 11,
+        "link_count": 2,
+        "sha256": "7f59bf08264c63061b59a6a0050376c4633d22c9e96915ec1d565e85a032b382",
+        "source_lines": 48,
+        "unparsed_lines": 0,
+        "utf8_round_trip": true
+      },
+      "category": "cli",
+      "license": {
+        "evidence_url": null,
+        "raw_commit_policy": "exclude-raw-from-git",
+        "status": "unconfirmed"
+      },
+      "required": false,
+      "retrieval": {
+        "bytes": 1638,
+        "cache_file": "cli-customization.md",
+        "fetched_at": "2026-09-12T17:21:38.651958Z",
+        "final_url": "https://learn.chatgpt.com/docs/cli-customization.md",
+        "requested_url": "https://learn.chatgpt.com/docs/cli-customization.md",
+        "sha256": "7f59bf08264c63061b59a6a0050376c4633d22c9e96915ec1d565e85a032b382",
+        "status": "captured",
+        "transport": "official-markdown-http"
+      },
+      "source_id": "cli-customization",
+      "title": "CLI customization",
+      "url": "https://learn.chatgpt.com/docs/cli-customization.md"
+    },
+    {
+      "acquisition_priority": [
+        "openai-developer-docs-mcp",
+        "official-markdown-http"
+      ],
+      "authority": "official configuration semantics",
+      "capture": {
+        "bytes": 11673,
+        "cache_file": "config-basic.md",
+        "code_block_count": 11,
+        "heading_count": 18,
+        "inline_code_count": 84,
+        "link_count": 18,
+        "sha256": "7fc85ae0b8f8ae1483fca0cf8972ccc6ee6b923c9e156b0c2965c52ecb5941e0",
+        "source_lines": 218,
+        "unparsed_lines": 0,
+        "utf8_round_trip": true
+      },
+      "category": "configuration",
+      "license": {
+        "evidence_url": null,
+        "raw_commit_policy": "exclude-raw-from-git",
+        "status": "unconfirmed"
+      },
+      "required": true,
+      "retrieval": {
+        "bytes": 11673,
+        "cache_file": "config-basic.md",
+        "fetched_at": "2026-09-12T17:21:39.279272Z",
+        "final_url": "https://learn.chatgpt.com/docs/config-file/config-basic.md",
+        "requested_url": "https://learn.chatgpt.com/docs/config-file/config-basic.md",
+        "sha256": "7fc85ae0b8f8ae1483fca0cf8972ccc6ee6b923c9e156b0c2965c52ecb5941e0",
+        "status": "captured",
+        "transport": "official-markdown-http"
+      },
+      "source_id": "config-basic",
+      "title": "Config basics",
+      "url": "https://learn.chatgpt.com/docs/config-file/config-basic.md"
+    },
+    {
+      "acquisition_priority": [
+        "openai-developer-docs-mcp",
+        "official-markdown-http"
+      ],
+      "authority": "official advanced configuration semantics",
+      "capture": {
+        "bytes": 52315,
+        "cache_file": "config-advanced.md",
+        "code_block_count": 33,
+        "heading_count": 39,
+        "inline_code_count": 508,
+        "link_count": 27,
+        "sha256": "42a5bc68a4ae38cae00df542edf16d3b059265b113f22884a8e9a598973190af",
+        "source_lines": 853,
+        "unparsed_lines": 0,
+        "utf8_round_trip": true
+      },
+      "category": "configuration",
+      "license": {
+        "evidence_url": null,
+        "raw_commit_policy": "exclude-raw-from-git",
+        "status": "unconfirmed"
+      },
+      "required": true,
+      "retrieval": {
+        "bytes": 52315,
+        "cache_file": "config-advanced.md",
+        "fetched_at": "2026-09-12T17:21:39.923048Z",
+        "final_url": "https://learn.chatgpt.com/docs/config-file/config-advanced.md",
+        "requested_url": "https://learn.chatgpt.com/docs/config-file/config-advanced.md",
+        "sha256": "42a5bc68a4ae38cae00df542edf16d3b059265b113f22884a8e9a598973190af",
+        "status": "captured",
+        "transport": "official-markdown-http"
+      },
+      "source_id": "config-advanced",
+      "title": "Advanced configuration",
+      "url": "https://learn.chatgpt.com/docs/config-file/config-advanced.md"
+    },
+    {
+      "acquisition_priority": [
+        "openai-developer-docs-mcp",
+        "official-markdown-http"
+      ],
+      "authority": "complete documented config.toml and requirements.toml keys",
+      "capture": {
+        "bytes": 112471,
+        "cache_file": "config-reference.md",
+        "code_block_count": 1,
+        "heading_count": 3,
+        "inline_code_count": 567,
+        "link_count": 18,
+        "sha256": "60f5567c787e50f805e7d8b30ae153a1712ae20625c3624372f4b566c88284cb",
+        "source_lines": 2734,
+        "unparsed_lines": 0,
+        "utf8_round_trip": true
+      },
+      "category": "configuration-reference",
+      "license": {
+        "evidence_url": null,
+        "raw_commit_policy": "exclude-raw-from-git",
+        "status": "unconfirmed"
+      },
+      "required": true,
+      "retrieval": {
+        "bytes": 112471,
+        "cache_file": "config-reference.md",
+        "fetched_at": "2026-09-12T17:20:00.729501Z",
+        "final_url": "https://learn.chatgpt.com/docs/config-file/config-reference.md",
+        "requested_url": "https://learn.chatgpt.com/docs/config-file/config-reference.md",
+        "sha256": "60f5567c787e50f805e7d8b30ae153a1712ae20625c3624372f4b566c88284cb",
+        "status": "captured",
+        "transport": "openai-developer-docs-mcp"
+      },
+      "source_id": "config-reference",
+      "title": "Configuration reference",
+      "url": "https://learn.chatgpt.com/docs/config-file/config-reference.md"
+    },
+    {
+      "acquisition_priority": [
+        "openai-developer-docs-mcp",
+        "official-markdown-http"
+      ],
+      "authority": "documented environment variables",
+      "capture": {
+        "bytes": 7288,
+        "cache_file": "environment-variables.md",
+        "code_block_count": 3,
+        "heading_count": 5,
+        "inline_code_count": 46,
+        "link_count": 7,
+        "sha256": "ba6cf76677497e35af145c6cab6965dd9a550fd2251a580be93160b86416af4c",
+        "source_lines": 88,
+        "unparsed_lines": 0,
+        "utf8_round_trip": true
+      },
+      "category": "configuration-reference",
+      "license": {
+        "evidence_url": null,
+        "raw_commit_policy": "exclude-raw-from-git",
+        "status": "unconfirmed"
+      },
+      "required": true,
+      "retrieval": {
+        "bytes": 7288,
+        "cache_file": "environment-variables.md",
+        "fetched_at": "2026-09-12T17:21:40.582207Z",
+        "final_url": "https://learn.chatgpt.com/docs/config-file/environment-variables.md",
+        "requested_url": "https://learn.chatgpt.com/docs/config-file/environment-variables.md",
+        "sha256": "ba6cf76677497e35af145c6cab6965dd9a550fd2251a580be93160b86416af4c",
+        "status": "captured",
+        "transport": "official-markdown-http"
+      },
+      "source_id": "environment-variables",
+      "title": "Environment variables",
+      "url": "https://learn.chatgpt.com/docs/config-file/environment-variables.md"
+    },
+    {
+      "acquisition_priority": [
+        "openai-developer-docs-mcp",
+        "official-markdown-http"
+      ],
+      "authority": "official configuration example",
+      "capture": {
+        "bytes": 31253,
+        "cache_file": "config-sample.md",
+        "code_block_count": 1,
+        "heading_count": 1,
+        "inline_code_count": 4,
+        "link_count": 6,
+        "sha256": "9d4b0d2fd7375e93e214b6a4d396ebb878806810d99cdf9d800926f345f27884",
+        "source_lines": 1205,
+        "unparsed_lines": 0,
+        "utf8_round_trip": true
+      },
+      "category": "configuration-example",
+      "license": {
+        "evidence_url": null,
+        "raw_commit_policy": "exclude-raw-from-git",
+        "status": "unconfirmed"
+      },
+      "required": false,
+      "retrieval": {
+        "bytes": 31253,
+        "cache_file": "config-sample.md",
+        "fetched_at": "2026-09-12T17:21:41.203070Z",
+        "final_url": "https://learn.chatgpt.com/docs/config-file/config-sample.md",
+        "requested_url": "https://learn.chatgpt.com/docs/config-file/config-sample.md",
+        "sha256": "9d4b0d2fd7375e93e214b6a4d396ebb878806810d99cdf9d800926f345f27884",
+        "status": "captured",
+        "transport": "official-markdown-http"
+      },
+      "source_id": "config-sample",
+      "title": "Sample configuration",
+      "url": "https://learn.chatgpt.com/docs/config-file/config-sample.md"
+    },
+    {
+      "acquisition_priority": [
+        "openai-developer-docs-mcp",
+        "official-markdown-http"
+      ],
+      "authority": "official approval, sandbox, and network controls",
+      "capture": {
+        "bytes": 34366,
+        "cache_file": "agent-approvals-security.md",
+        "code_block_count": 19,
+        "heading_count": 27,
+        "inline_code_count": 167,
+        "link_count": 28,
+        "sha256": "ebf01378a4ea6fd7bec516ecb99b472e35112e958f1b3995498f8541b4d45e05",
+        "source_lines": 568,
+        "unparsed_lines": 0,
+        "utf8_round_trip": true
+      },
+      "category": "security",
+      "license": {
+        "evidence_url": null,
+        "raw_commit_policy": "exclude-raw-from-git",
+        "status": "unconfirmed"
+      },
+      "required": true,
+      "retrieval": {
+        "bytes": 34366,
+        "cache_file": "agent-approvals-security.md",
+        "fetched_at": "2026-09-12T17:21:41.840586Z",
+        "final_url": "https://learn.chatgpt.com/docs/agent-approvals-security.md",
+        "requested_url": "https://learn.chatgpt.com/docs/agent-approvals-security.md",
+        "sha256": "ebf01378a4ea6fd7bec516ecb99b472e35112e958f1b3995498f8541b4d45e05",
+        "status": "captured",
+        "transport": "official-markdown-http"
+      },
+      "source_id": "agent-approvals-security",
+      "title": "Agent approvals and security",
+      "url": "https://learn.chatgpt.com/docs/agent-approvals-security.md"
+    },
+    {
+      "acquisition_priority": [
+        "openai-developer-docs-mcp",
+        "official-markdown-http"
+      ],
+      "authority": "official sandbox behavior",
+      "capture": {
+        "bytes": 11146,
+        "cache_file": "sandboxing.md",
+        "code_block_count": 5,
+        "heading_count": 7,
+        "inline_code_count": 40,
+        "link_count": 10,
+        "sha256": "5ad1df07686ee8be1bbf27178d3c41ba004323dc23549bda7b147e1e3023af9b",
+        "source_lines": 277,
+        "unparsed_lines": 1,
+        "utf8_round_trip": true
+      },
+      "category": "security",
+      "license": {
+        "evidence_url": null,
+        "raw_commit_policy": "exclude-raw-from-git",
+        "status": "unconfirmed"
+      },
+      "required": true,
+      "retrieval": {
+        "bytes": 11146,
+        "cache_file": "sandboxing.md",
+        "fetched_at": "2026-09-12T17:21:42.484721Z",
+        "final_url": "https://learn.chatgpt.com/docs/sandboxing.md",
+        "requested_url": "https://learn.chatgpt.com/docs/sandboxing.md",
+        "sha256": "5ad1df07686ee8be1bbf27178d3c41ba004323dc23549bda7b147e1e3023af9b",
+        "status": "captured",
+        "transport": "official-markdown-http"
+      },
+      "source_id": "sandboxing",
+      "title": "Sandboxing",
+      "url": "https://learn.chatgpt.com/docs/sandboxing.md"
+    },
+    {
+      "acquisition_priority": [
+        "openai-developer-docs-mcp",
+        "official-markdown-http"
+      ],
+      "authority": "official permission profile semantics",
+      "capture": {
+        "bytes": 36813,
+        "cache_file": "permissions.md",
+        "code_block_count": 20,
+        "heading_count": 20,
+        "inline_code_count": 201,
+        "link_count": 9,
+        "sha256": "a4ef92666fcff0fceb7ab5332588585d3b4958909263e5576bf54dd14acf022e",
+        "source_lines": 606,
+        "unparsed_lines": 0,
+        "utf8_round_trip": true
+      },
+      "category": "security",
+      "license": {
+        "evidence_url": null,
+        "raw_commit_policy": "exclude-raw-from-git",
+        "status": "unconfirmed"
+      },
+      "required": true,
+      "retrieval": {
+        "bytes": 36813,
+        "cache_file": "permissions.md",
+        "fetched_at": "2026-09-12T17:21:43.120665Z",
+        "final_url": "https://learn.chatgpt.com/docs/permissions.md",
+        "requested_url": "https://learn.chatgpt.com/docs/permissions.md",
+        "sha256": "a4ef92666fcff0fceb7ab5332588585d3b4958909263e5576bf54dd14acf022e",
+        "status": "captured",
+        "transport": "official-markdown-http"
+      },
+      "source_id": "permissions",
+      "title": "Permissions",
+      "url": "https://learn.chatgpt.com/docs/permissions.md"
+    },
+    {
+      "acquisition_priority": [
+        "openai-developer-docs-mcp",
+        "official-markdown-http"
+      ],
+      "authority": "official approval reviewer behavior",
+      "capture": {
+        "bytes": 13215,
+        "cache_file": "auto-review.md",
+        "code_block_count": 3,
+        "heading_count": 10,
+        "inline_code_count": 38,
+        "link_count": 13,
+        "sha256": "3a6de6d1e8efcab25176e5d575dae8b66ec6d13e6c26bc534a1f625592e4e6d9",
+        "source_lines": 276,
+        "unparsed_lines": 0,
+        "utf8_round_trip": true
+      },
+      "category": "security",
+      "license": {
+        "evidence_url": null,
+        "raw_commit_policy": "exclude-raw-from-git",
+        "status": "unconfirmed"
+      },
+      "required": false,
+      "retrieval": {
+        "bytes": 13215,
+        "cache_file": "auto-review.md",
+        "fetched_at": "2026-09-12T17:21:43.775818Z",
+        "final_url": "https://learn.chatgpt.com/docs/sandboxing/auto-review.md",
+        "requested_url": "https://learn.chatgpt.com/docs/sandboxing/auto-review.md",
+        "sha256": "3a6de6d1e8efcab25176e5d575dae8b66ec6d13e6c26bc534a1f625592e4e6d9",
+        "status": "captured",
+        "transport": "official-markdown-http"
+      },
+      "source_id": "auto-review",
+      "title": "Auto-review",
+      "url": "https://learn.chatgpt.com/docs/sandboxing/auto-review.md"
+    },
+    {
+      "acquisition_priority": [
+        "openai-developer-docs-mcp",
+        "official-markdown-http"
+      ],
+      "authority": "official sign-in methods",
+      "capture": {
+        "bytes": 15908,
+        "cache_file": "authentication.md",
+        "code_block_count": 9,
+        "heading_count": 24,
+        "inline_code_count": 47,
+        "link_count": 19,
+        "sha256": "1203cb8b22c421c0af9125dd2b70c475993028468d8f5359ad91ad2c40075677",
+        "source_lines": 397,
+        "unparsed_lines": 0,
+        "utf8_round_trip": true
+      },
+      "category": "authentication",
+      "license": {
+        "evidence_url": null,
+        "raw_commit_policy": "exclude-raw-from-git",
+        "status": "unconfirmed"
+      },
+      "required": true,
+      "retrieval": {
+        "bytes": 15908,
+        "cache_file": "authentication.md",
+        "fetched_at": "2026-09-12T17:21:44.402467Z",
+        "final_url": "https://learn.chatgpt.com/docs/auth.md",
+        "requested_url": "https://learn.chatgpt.com/docs/auth.md",
+        "sha256": "1203cb8b22c421c0af9125dd2b70c475993028468d8f5359ad91ad2c40075677",
+        "status": "captured",
+        "transport": "official-markdown-http"
+      },
+      "source_id": "authentication",
+      "title": "Authentication",
+      "url": "https://learn.chatgpt.com/docs/auth.md"
+    },
+    {
+      "acquisition_priority": [
+        "openai-developer-docs-mcp",
+        "official-markdown-http"
+      ],
+      "authority": "official model availability and selection guidance",
+      "capture": {
+        "bytes": 19007,
+        "cache_file": "models.md",
+        "code_block_count": 3,
+        "heading_count": 15,
+        "inline_code_count": 22,
+        "link_count": 14,
+        "sha256": "f4ffe196ccff81a40e1ff1f80d97ddd0c9523bb01b1716f1bd5a8aa4836bda23",
+        "source_lines": 587,
+        "unparsed_lines": 3,
+        "utf8_round_trip": true
+      },
+      "category": "models",
+      "license": {
+        "evidence_url": null,
+        "raw_commit_policy": "exclude-raw-from-git",
+        "status": "unconfirmed"
+      },
+      "required": true,
+      "retrieval": {
+        "bytes": 19007,
+        "cache_file": "models.md",
+        "fetched_at": "2026-09-12T17:21:45.043065Z",
+        "final_url": "https://learn.chatgpt.com/docs/models.md",
+        "requested_url": "https://learn.chatgpt.com/docs/models.md",
+        "sha256": "f4ffe196ccff81a40e1ff1f80d97ddd0c9523bb01b1716f1bd5a8aa4836bda23",
+        "status": "captured",
+        "transport": "official-markdown-http"
+      },
+      "source_id": "models",
+      "title": "Models",
+      "url": "https://learn.chatgpt.com/docs/models.md"
+    },
+    {
+      "acquisition_priority": [
+        "openai-developer-docs-mcp",
+        "official-markdown-http"
+      ],
+      "authority": "official maturity definitions",
+      "capture": {
+        "bytes": 1867,
+        "cache_file": "feature-maturity.md",
+        "code_block_count": 0,
+        "heading_count": 1,
+        "inline_code_count": 1,
+        "link_count": 1,
+        "sha256": "9b773769ae13afc594c3c5fd28327009667f0a8fade51e261ead9c02c3109e6e",
+        "source_lines": 13,
+        "unparsed_lines": 0,
+        "utf8_round_trip": true
+      },
+      "category": "feature-lifecycle",
+      "license": {
+        "evidence_url": null,
+        "raw_commit_policy": "exclude-raw-from-git",
+        "status": "unconfirmed"
+      },
+      "required": true,
+      "retrieval": {
+        "bytes": 1867,
+        "cache_file": "feature-maturity.md",
+        "fetched_at": "2026-09-12T17:21:45.683449Z",
+        "final_url": "https://learn.chatgpt.com/docs/feature-maturity.md",
+        "requested_url": "https://learn.chatgpt.com/docs/feature-maturity.md",
+        "sha256": "9b773769ae13afc594c3c5fd28327009667f0a8fade51e261ead9c02c3109e6e",
+        "status": "captured",
+        "transport": "official-markdown-http"
+      },
+      "source_id": "feature-maturity",
+      "title": "Feature maturity",
+      "url": "https://learn.chatgpt.com/docs/feature-maturity.md"
+    },
+    {
+      "acquisition_priority": [
+        "openai-developer-docs-mcp",
+        "official-markdown-http"
+      ],
+      "authority": "official codex exec and CI semantics",
+      "capture": {
+        "bytes": 15063,
+        "cache_file": "non-interactive-mode.md",
+        "code_block_count": 20,
+        "heading_count": 19,
+        "inline_code_count": 58,
+        "link_count": 8,
+        "sha256": "cd4a99999324ff8a1c73e08a767126cea7c5db0bc977adc5f44eee0285b41fd8",
+        "source_lines": 393,
+        "unparsed_lines": 0,
+        "utf8_round_trip": true
+      },
+      "category": "automation",
+      "license": {
+        "evidence_url": null,
+        "raw_commit_policy": "exclude-raw-from-git",
+        "status": "unconfirmed"
+      },
+      "required": true,
+      "retrieval": {
+        "bytes": 15063,
+        "cache_file": "non-interactive-mode.md",
+        "fetched_at": "2026-09-12T17:21:46.324615Z",
+        "final_url": "https://learn.chatgpt.com/docs/non-interactive-mode.md",
+        "requested_url": "https://learn.chatgpt.com/docs/non-interactive-mode.md",
+        "sha256": "cd4a99999324ff8a1c73e08a767126cea7c5db0bc977adc5f44eee0285b41fd8",
+        "status": "captured",
+        "transport": "official-markdown-http"
+      },
+      "source_id": "non-interactive-mode",
+      "title": "Non-interactive mode",
+      "url": "https://learn.chatgpt.com/docs/non-interactive-mode.md"
+    },
+    {
+      "acquisition_priority": [
+        "openai-developer-docs-mcp",
+        "official-markdown-http"
+      ],
+      "authority": "official project instruction semantics",
+      "capture": {
+        "bytes": 9149,
+        "cache_file": "agents-md.md",
+        "code_block_count": 9,
+        "heading_count": 9,
+        "inline_code_count": 36,
+        "link_count": 5,
+        "sha256": "9d1f87a2d1cb55b4782b95abe710692b35b9659789c2db31a22c7074a3383e8e",
+        "source_lines": 219,
+        "unparsed_lines": 0,
+        "utf8_round_trip": true
+      },
+      "category": "customization",
+      "license": {
+        "evidence_url": null,
+        "raw_commit_policy": "exclude-raw-from-git",
+        "status": "unconfirmed"
+      },
+      "required": true,
+      "retrieval": {
+        "bytes": 9149,
+        "cache_file": "agents-md.md",
+        "fetched_at": "2026-09-12T17:21:46.962592Z",
+        "final_url": "https://learn.chatgpt.com/docs/agent-configuration/agents-md.md",
+        "requested_url": "https://learn.chatgpt.com/docs/agent-configuration/agents-md.md",
+        "sha256": "9d1f87a2d1cb55b4782b95abe710692b35b9659789c2db31a22c7074a3383e8e",
+        "status": "captured",
+        "transport": "official-markdown-http"
+      },
+      "source_id": "agents-md",
+      "title": "AGENTS.md",
+      "url": "https://learn.chatgpt.com/docs/agent-configuration/agents-md.md"
+    },
+    {
+      "acquisition_priority": [
+        "openai-developer-docs-mcp",
+        "official-markdown-http"
+      ],
+      "authority": "official command rule semantics",
+      "capture": {
+        "bytes": 6260,
+        "cache_file": "rules.md",
+        "code_block_count": 4,
+        "heading_count": 8,
+        "inline_code_count": 68,
+        "link_count": 4,
+        "sha256": "04c837d168686d94e4fce70cac20e40fa6e5a7bc07047938dc699edcd546d5d3",
+        "source_lines": 135,
+        "unparsed_lines": 0,
+        "utf8_round_trip": true
+      },
+      "category": "customization",
+      "license": {
+        "evidence_url": null,
+        "raw_commit_policy": "exclude-raw-from-git",
+        "status": "unconfirmed"
+      },
+      "required": true,
+      "retrieval": {
+        "bytes": 6260,
+        "cache_file": "rules.md",
+        "fetched_at": "2026-09-12T17:21:47.602699Z",
+        "final_url": "https://learn.chatgpt.com/docs/agent-configuration/rules.md",
+        "requested_url": "https://learn.chatgpt.com/docs/agent-configuration/rules.md",
+        "sha256": "04c837d168686d94e4fce70cac20e40fa6e5a7bc07047938dc699edcd546d5d3",
+        "status": "captured",
+        "transport": "official-markdown-http"
+      },
+      "source_id": "rules",
+      "title": "Rules",
+      "url": "https://learn.chatgpt.com/docs/agent-configuration/rules.md"
+    },
+    {
+      "acquisition_priority": [
+        "openai-developer-docs-mcp",
+        "official-markdown-http"
+      ],
+      "authority": "official delegation and agent configuration semantics",
+      "capture": {
+        "bytes": 22084,
+        "cache_file": "subagents.md",
+        "code_block_count": 12,
+        "heading_count": 17,
+        "inline_code_count": 85,
+        "link_count": 6,
+        "sha256": "578375343fcbb4bfac2121fbc2bc1ef9839b306c98e49e0472310ef6e179f5a6",
+        "source_lines": 539,
+        "unparsed_lines": 0,
+        "utf8_round_trip": true
+      },
+      "category": "orchestration",
+      "license": {
+        "evidence_url": null,
+        "raw_commit_policy": "exclude-raw-from-git",
+        "status": "unconfirmed"
+      },
+      "required": true,
+      "retrieval": {
+        "bytes": 22084,
+        "cache_file": "subagents.md",
+        "fetched_at": "2026-09-12T17:21:48.243952Z",
+        "final_url": "https://learn.chatgpt.com/docs/agent-configuration/subagents.md",
+        "requested_url": "https://learn.chatgpt.com/docs/agent-configuration/subagents.md",
+        "sha256": "578375343fcbb4bfac2121fbc2bc1ef9839b306c98e49e0472310ef6e179f5a6",
+        "status": "captured",
+        "transport": "official-markdown-http"
+      },
+      "source_id": "subagents",
+      "title": "Subagents",
+      "url": "https://learn.chatgpt.com/docs/agent-configuration/subagents.md"
+    },
+    {
+      "acquisition_priority": [
+        "openai-developer-docs-mcp",
+        "official-markdown-http"
+      ],
+      "authority": "official skill authoring semantics",
+      "capture": {
+        "bytes": 10925,
+        "cache_file": "build-skills.md",
+        "code_block_count": 5,
+        "heading_count": 9,
+        "inline_code_count": 36,
+        "link_count": 13,
+        "sha256": "d15791562748e64a53dfec534b8558aa522e732cec0fdedcf7257fa4ef486a20",
+        "source_lines": 230,
+        "unparsed_lines": 0,
+        "utf8_round_trip": true
+      },
+      "category": "extension",
+      "license": {
+        "evidence_url": null,
+        "raw_commit_policy": "exclude-raw-from-git",
+        "status": "unconfirmed"
+      },
+      "required": true,
+      "retrieval": {
+        "bytes": 10925,
+        "cache_file": "build-skills.md",
+        "fetched_at": "2026-09-12T17:21:48.881719Z",
+        "final_url": "https://learn.chatgpt.com/docs/build-skills.md",
+        "requested_url": "https://learn.chatgpt.com/docs/build-skills.md",
+        "sha256": "d15791562748e64a53dfec534b8558aa522e732cec0fdedcf7257fa4ef486a20",
+        "status": "captured",
+        "transport": "official-markdown-http"
+      },
+      "source_id": "build-skills",
+      "title": "Build skills",
+      "url": "https://learn.chatgpt.com/docs/build-skills.md"
+    },
+    {
+      "acquisition_priority": [
+        "openai-developer-docs-mcp",
+        "official-markdown-http"
+      ],
+      "authority": "official reusable capability overview",
+      "capture": {
+        "bytes": 4906,
+        "cache_file": "skills-and-plugins.md",
+        "code_block_count": 0,
+        "heading_count": 5,
+        "inline_code_count": 5,
+        "link_count": 8,
+        "sha256": "0f7fce2bfffc5ac5efe782f3ae936aa19eb9eb2cc227f352d18e2b8b4446766e",
+        "source_lines": 109,
+        "unparsed_lines": 1,
+        "utf8_round_trip": true
+      },
+      "category": "extension",
+      "license": {
+        "evidence_url": null,
+        "raw_commit_policy": "exclude-raw-from-git",
+        "status": "unconfirmed"
+      },
+      "required": true,
+      "retrieval": {
+        "bytes": 4906,
+        "cache_file": "skills-and-plugins.md",
+        "fetched_at": "2026-09-12T17:21:49.362122Z",
+        "final_url": "https://learn.chatgpt.com/docs/skills-and-plugins.md",
+        "requested_url": "https://learn.chatgpt.com/docs/skills-and-plugins.md",
+        "sha256": "0f7fce2bfffc5ac5efe782f3ae936aa19eb9eb2cc227f352d18e2b8b4446766e",
+        "status": "captured",
+        "transport": "official-markdown-http"
+      },
+      "source_id": "skills-and-plugins",
+      "title": "Skills and plugins",
+      "url": "https://learn.chatgpt.com/docs/skills-and-plugins.md"
+    },
+    {
+      "acquisition_priority": [
+        "openai-developer-docs-mcp",
+        "official-markdown-http"
+      ],
+      "authority": "official plugin behavior",
+      "capture": {
+        "bytes": 12915,
+        "cache_file": "plugins.md",
+        "code_block_count": 1,
+        "heading_count": 14,
+        "inline_code_count": 3,
+        "link_count": 13,
+        "sha256": "edfc5dfe4e2fbd6b0d00ab30bda96241f6ca81f9a96141c2a340ec46e962446a",
+        "source_lines": 375,
+        "unparsed_lines": 0,
+        "utf8_round_trip": true
+      },
+      "category": "extension",
+      "license": {
+        "evidence_url": null,
+        "raw_commit_policy": "exclude-raw-from-git",
+        "status": "unconfirmed"
+      },
+      "required": true,
+      "retrieval": {
+        "bytes": 12915,
+        "cache_file": "plugins.md",
+        "fetched_at": "2026-09-12T17:21:50.004206Z",
+        "final_url": "https://learn.chatgpt.com/docs/plugins.md",
+        "requested_url": "https://learn.chatgpt.com/docs/plugins.md",
+        "sha256": "edfc5dfe4e2fbd6b0d00ab30bda96241f6ca81f9a96141c2a340ec46e962446a",
+        "status": "captured",
+        "transport": "official-markdown-http"
+      },
+      "source_id": "plugins",
+      "title": "Plugins",
+      "url": "https://learn.chatgpt.com/docs/plugins.md"
+    },
+    {
+      "acquisition_priority": [
+        "openai-developer-docs-mcp",
+        "official-markdown-http"
+      ],
+      "authority": "official lifecycle hook behavior",
+      "capture": {
+        "bytes": 45547,
+        "cache_file": "hooks.md",
+        "code_block_count": 27,
+        "heading_count": 36,
+        "inline_code_count": 496,
+        "link_count": 2,
+        "sha256": "6b4c549c4f1df78e802f289151e54f7677128b8a9929912afb7e8ecd975d2ce9",
+        "source_lines": 1121,
+        "unparsed_lines": 0,
+        "utf8_round_trip": true
+      },
+      "category": "extension",
+      "license": {
+        "evidence_url": null,
+        "raw_commit_policy": "exclude-raw-from-git",
+        "status": "unconfirmed"
+      },
+      "required": true,
+      "retrieval": {
+        "bytes": 45547,
+        "cache_file": "hooks.md",
+        "fetched_at": "2026-09-12T17:21:50.643008Z",
+        "final_url": "https://learn.chatgpt.com/docs/hooks.md",
+        "requested_url": "https://learn.chatgpt.com/docs/hooks.md",
+        "sha256": "6b4c549c4f1df78e802f289151e54f7677128b8a9929912afb7e8ecd975d2ce9",
+        "status": "captured",
+        "transport": "official-markdown-http"
+      },
+      "source_id": "hooks",
+      "title": "Hooks",
+      "url": "https://learn.chatgpt.com/docs/hooks.md"
+    },
+    {
+      "acquisition_priority": [
+        "openai-developer-docs-mcp",
+        "official-markdown-http"
+      ],
+      "authority": "official MCP integration behavior",
+      "capture": {
+        "bytes": 20179,
+        "cache_file": "mcp.md",
+        "code_block_count": 16,
+        "heading_count": 19,
+        "inline_code_count": 121,
+        "link_count": 15,
+        "sha256": "41f531ed9200f16cda4519d632e42589c40f50671bd370ce45cf8f1ebf67fa2d",
+        "source_lines": 453,
+        "unparsed_lines": 0,
+        "utf8_round_trip": true
+      },
+      "category": "extension",
+      "license": {
+        "evidence_url": null,
+        "raw_commit_policy": "exclude-raw-from-git",
+        "status": "unconfirmed"
+      },
+      "required": true,
+      "retrieval": {
+        "bytes": 20179,
+        "cache_file": "mcp.md",
+        "fetched_at": "2026-09-12T17:21:51.315848Z",
+        "final_url": "https://learn.chatgpt.com/docs/extend/mcp.md",
+        "requested_url": "https://learn.chatgpt.com/docs/extend/mcp.md",
+        "sha256": "41f531ed9200f16cda4519d632e42589c40f50671bd370ce45cf8f1ebf67fa2d",
+        "status": "captured",
+        "transport": "official-markdown-http"
+      },
+      "source_id": "mcp",
+      "title": "Model Context Protocol",
+      "url": "https://learn.chatgpt.com/docs/extend/mcp.md"
+    },
+    {
+      "acquisition_priority": [
+        "openai-developer-docs-mcp",
+        "official-markdown-http"
+      ],
+      "authority": "official app-server protocol",
+      "capture": {
+        "bytes": 99470,
+        "cache_file": "app-server.md",
+        "code_block_count": 103,
+        "heading_count": 81,
+        "inline_code_count": 1131,
+        "link_count": 7,
+        "sha256": "a72a5c88ab05ab9737ec28b432708f2776f696be48eae09ee39c02dd2f9480e0",
+        "source_lines": 2344,
+        "unparsed_lines": 0,
+        "utf8_round_trip": true
+      },
+      "category": "programmatic-interface",
+      "license": {
+        "evidence_url": null,
+        "raw_commit_policy": "exclude-raw-from-git",
+        "status": "unconfirmed"
+      },
+      "required": true,
+      "retrieval": {
+        "bytes": 99470,
+        "cache_file": "app-server.md",
+        "fetched_at": "2026-09-12T17:21:51.922050Z",
+        "final_url": "https://learn.chatgpt.com/docs/app-server.md",
+        "requested_url": "https://learn.chatgpt.com/docs/app-server.md",
+        "sha256": "a72a5c88ab05ab9737ec28b432708f2776f696be48eae09ee39c02dd2f9480e0",
+        "status": "captured",
+        "transport": "official-markdown-http"
+      },
+      "source_id": "app-server",
+      "title": "Codex App Server",
+      "url": "https://learn.chatgpt.com/docs/app-server.md"
+    },
+    {
+      "acquisition_priority": [
+        "openai-developer-docs-mcp",
+        "official-markdown-http"
+      ],
+      "authority": "official SDK semantics",
+      "capture": {
+        "bytes": 4603,
+        "cache_file": "codex-sdk.md",
+        "code_block_count": 7,
+        "heading_count": 8,
+        "inline_code_count": 16,
+        "link_count": 5,
+        "sha256": "49130c4d5e733fce538876da0518f14ba7f3b3a9a14c5efb3d84694b3eab6e45",
+        "source_lines": 147,
+        "unparsed_lines": 0,
+        "utf8_round_trip": true
+      },
+      "category": "programmatic-interface",
+      "license": {
+        "evidence_url": null,
+        "raw_commit_policy": "exclude-raw-from-git",
+        "status": "unconfirmed"
+      },
+      "required": true,
+      "retrieval": {
+        "bytes": 4603,
+        "cache_file": "codex-sdk.md",
+        "fetched_at": "2026-09-12T17:21:52.673433Z",
+        "final_url": "https://learn.chatgpt.com/docs/codex-sdk.md",
+        "requested_url": "https://learn.chatgpt.com/docs/codex-sdk.md",
+        "sha256": "49130c4d5e733fce538876da0518f14ba7f3b3a9a14c5efb3d84694b3eab6e45",
+        "status": "captured",
+        "transport": "official-markdown-http"
+      },
+      "source_id": "codex-sdk",
+      "title": "Codex SDK",
+      "url": "https://learn.chatgpt.com/docs/codex-sdk.md"
+    },
+    {
+      "acquisition_priority": [
+        "openai-developer-docs-mcp",
+        "official-markdown-http"
+      ],
+      "authority": "official GitHub automation semantics",
+      "capture": {
+        "bytes": 7266,
+        "cache_file": "github-action.md",
+        "code_block_count": 1,
+        "heading_count": 8,
+        "inline_code_count": 56,
+        "link_count": 4,
+        "sha256": "3c3a244ef87fffb064114e388f4c7827b3ddc55b712f5aec50f2719a3cf1bc6a",
+        "source_lines": 120,
+        "unparsed_lines": 0,
+        "utf8_round_trip": true
+      },
+      "category": "automation",
+      "license": {
+        "evidence_url": null,
+        "raw_commit_policy": "exclude-raw-from-git",
+        "status": "unconfirmed"
+      },
+      "required": false,
+      "retrieval": {
+        "bytes": 7266,
+        "cache_file": "github-action.md",
+        "fetched_at": "2026-09-12T17:21:53.201669Z",
+        "final_url": "https://learn.chatgpt.com/docs/github-action.md",
+        "requested_url": "https://learn.chatgpt.com/docs/github-action.md",
+        "sha256": "3c3a244ef87fffb064114e388f4c7827b3ddc55b712f5aec50f2719a3cf1bc6a",
+        "status": "captured",
+        "transport": "official-markdown-http"
+      },
+      "source_id": "github-action",
+      "title": "Codex GitHub Action",
+      "url": "https://learn.chatgpt.com/docs/github-action.md"
+    },
+    {
+      "acquisition_priority": [
+        "openai-developer-docs-mcp",
+        "official-markdown-http"
+      ],
+      "authority": "official review workflow",
+      "capture": {
+        "bytes": 8957,
+        "cache_file": "code-review.md",
+        "code_block_count": 0,
+        "heading_count": 13,
+        "inline_code_count": 15,
+        "link_count": 7,
+        "sha256": "337da0338ae2ad13216339600ab9d90f404a1f1d7d21abcb49ef30dde5aa61c4",
+        "source_lines": 241,
+        "unparsed_lines": 0,
+        "utf8_round_trip": true
+      },
+      "category": "workflow",
+      "license": {
+        "evidence_url": null,
+        "raw_commit_policy": "exclude-raw-from-git",
+        "status": "unconfirmed"
+      },
+      "required": true,
+      "retrieval": {
+        "bytes": 8957,
+        "cache_file": "code-review.md",
+        "fetched_at": "2026-09-12T17:21:53.844112Z",
+        "final_url": "https://learn.chatgpt.com/docs/code-review.md",
+        "requested_url": "https://learn.chatgpt.com/docs/code-review.md",
+        "sha256": "337da0338ae2ad13216339600ab9d90f404a1f1d7d21abcb49ef30dde5aa61c4",
+        "status": "captured",
+        "transport": "official-markdown-http"
+      },
+      "source_id": "code-review",
+      "title": "Code review",
+      "url": "https://learn.chatgpt.com/docs/code-review.md"
+    },
+    {
+      "acquisition_priority": [
+        "openai-developer-docs-mcp",
+        "official-markdown-http"
+      ],
+      "authority": "official workflow guidance",
+      "capture": null,
+      "category": "workflow",
+      "license": {
+        "evidence_url": null,
+        "raw_commit_policy": "exclude-raw-from-git",
+        "status": "unconfirmed"
+      },
+      "required": false,
+      "retrieval": {
+        "bytes": 0,
+        "cache_file": "best-practices.md",
+        "error": "HTTP Error 404: Not Found",
+        "error_type": "HTTPError",
+        "fetched_at": "2026-09-12T17:21:54.484046Z",
+        "final_url": null,
+        "requested_url": "https://learn.chatgpt.com/guides/best-practices.md",
+        "sha256": null,
+        "status": "failed",
+        "transport": "official-markdown-http"
+      },
+      "source_id": "best-practices",
+      "title": "Best practices",
+      "url": "https://learn.chatgpt.com/guides/best-practices.md"
+    },
+    {
+      "acquisition_priority": [
+        "openai-developer-docs-mcp",
+        "official-markdown-http"
+      ],
+      "authority": "official prompting guidance",
+      "capture": {
+        "bytes": 22819,
+        "cache_file": "prompting.md",
+        "code_block_count": 40,
+        "heading_count": 48,
+        "inline_code_count": 12,
+        "link_count": 13,
+        "sha256": "a139e2b119c9f6e2adb44ed6e854dd1cb2c48b1109b70812f3d5b4e597a86e14",
+        "source_lines": 747,
+        "unparsed_lines": 2,
+        "utf8_round_trip": true
+      },
+      "category": "workflow",
+      "license": {
+        "evidence_url": null,
+        "raw_commit_policy": "exclude-raw-from-git",
+        "status": "unconfirmed"
+      },
+      "required": true,
+      "retrieval": {
+        "bytes": 22819,
+        "cache_file": "prompting.md",
+        "fetched_at": "2026-09-12T17:21:55.116558Z",
+        "final_url": "https://learn.chatgpt.com/docs/prompting.md",
+        "requested_url": "https://learn.chatgpt.com/docs/prompting.md",
+        "sha256": "a139e2b119c9f6e2adb44ed6e854dd1cb2c48b1109b70812f3d5b4e597a86e14",
+        "status": "captured",
+        "transport": "official-markdown-http"
+      },
+      "source_id": "prompting",
+      "title": "Prompting",
+      "url": "https://learn.chatgpt.com/docs/prompting.md"
+    },
+    {
+      "acquisition_priority": [
+        "openai-developer-docs-mcp",
+        "official-markdown-http"
+      ],
+      "authority": "official cloud behavior",
+      "capture": {
+        "bytes": 4174,
+        "cache_file": "cloud.md",
+        "code_block_count": 0,
+        "heading_count": 13,
+        "inline_code_count": 1,
+        "link_count": 20,
+        "sha256": "a91151b55ae491b364b6792dd8cb19acde34ffb54d97abfa3011685117be1f69",
+        "source_lines": 72,
+        "unparsed_lines": 0,
+        "utf8_round_trip": true
+      },
+      "category": "cloud",
+      "license": {
+        "evidence_url": null,
+        "raw_commit_policy": "exclude-raw-from-git",
+        "status": "unconfirmed"
+      },
+      "required": false,
+      "retrieval": {
+        "bytes": 4174,
+        "cache_file": "cloud.md",
+        "fetched_at": "2026-09-12T17:21:55.655069Z",
+        "final_url": "https://learn.chatgpt.com/docs/cloud.md",
+        "requested_url": "https://learn.chatgpt.com/docs/cloud.md",
+        "sha256": "a91151b55ae491b364b6792dd8cb19acde34ffb54d97abfa3011685117be1f69",
+        "status": "captured",
+        "transport": "official-markdown-http"
+      },
+      "source_id": "cloud",
+      "title": "Codex cloud",
+      "url": "https://learn.chatgpt.com/docs/cloud.md"
+    },
+    {
+      "acquisition_priority": [
+        "openai-developer-docs-mcp",
+        "official-markdown-http"
+      ],
+      "authority": "official cloud environment semantics",
+      "capture": {
+        "bytes": 4579,
+        "cache_file": "cloud-environments.md",
+        "code_block_count": 1,
+        "heading_count": 8,
+        "inline_code_count": 12,
+        "link_count": 5,
+        "sha256": "169d4ae31b6b7f69ddb3500dc6a302aca5cfb4d713b7403b86f6ab10ac333660",
+        "source_lines": 87,
+        "unparsed_lines": 0,
+        "utf8_round_trip": true
+      },
+      "category": "cloud",
+      "license": {
+        "evidence_url": null,
+        "raw_commit_policy": "exclude-raw-from-git",
+        "status": "unconfirmed"
+      },
+      "required": false,
+      "retrieval": {
+        "bytes": 4579,
+        "cache_file": "cloud-environments.md",
+        "fetched_at": "2026-09-12T17:21:56.246131Z",
+        "final_url": "https://learn.chatgpt.com/docs/environments/cloud-environment.md",
+        "requested_url": "https://learn.chatgpt.com/docs/environments/cloud-environment.md",
+        "sha256": "169d4ae31b6b7f69ddb3500dc6a302aca5cfb4d713b7403b86f6ab10ac333660",
+        "status": "captured",
+        "transport": "official-markdown-http"
+      },
+      "source_id": "cloud-environments",
+      "title": "Cloud environments",
+      "url": "https://learn.chatgpt.com/docs/environments/cloud-environment.md"
+    },
+    {
+      "acquisition_priority": [
+        "openai-developer-docs-mcp",
+        "official-markdown-http"
+      ],
+      "authority": "official worktree behavior",
+      "capture": {
+        "bytes": 12837,
+        "cache_file": "worktrees.md",
+        "code_block_count": 2,
+        "heading_count": 15,
+        "inline_code_count": 20,
+        "link_count": 9,
+        "sha256": "d163fcbf82ca40859a5d317060f302cb4c45c57e12aba8a2bce75d85de4b5c6c",
+        "source_lines": 228,
+        "unparsed_lines": 0,
+        "utf8_round_trip": true
+      },
+      "category": "workflow",
+      "license": {
+        "evidence_url": null,
+        "raw_commit_policy": "exclude-raw-from-git",
+        "status": "unconfirmed"
+      },
+      "required": false,
+      "retrieval": {
+        "bytes": 12837,
+        "cache_file": "worktrees.md",
+        "fetched_at": "2026-09-12T17:21:56.881109Z",
+        "final_url": "https://learn.chatgpt.com/docs/environments/git-worktrees.md",
+        "requested_url": "https://learn.chatgpt.com/docs/environments/git-worktrees.md",
+        "sha256": "d163fcbf82ca40859a5d317060f302cb4c45c57e12aba8a2bce75d85de4b5c6c",
+        "status": "captured",
+        "transport": "official-markdown-http"
+      },
+      "source_id": "worktrees",
+      "title": "Git worktrees",
+      "url": "https://learn.chatgpt.com/docs/environments/git-worktrees.md"
+    },
+    {
+      "acquisition_priority": [
+        "openai-developer-docs-mcp",
+        "official-markdown-http"
+      ],
+      "authority": "official removal and migration notice",
+      "capture": {
+        "bytes": 1239,
+        "cache_file": "mcp-server-removal.md",
+        "code_block_count": 0,
+        "heading_count": 3,
+        "inline_code_count": 4,
+        "link_count": 4,
+        "sha256": "9fe223993523b4e6d991fd229888ecb1a770a3df3aa7bea946ae6674f8af32da",
+        "source_lines": 25,
+        "unparsed_lines": 0,
+        "utf8_round_trip": true
+      },
+      "category": "release-drift",
+      "license": {
+        "evidence_url": null,
+        "raw_commit_policy": "exclude-raw-from-git",
+        "status": "unconfirmed"
+      },
+      "required": false,
+      "retrieval": {
+        "bytes": 1239,
+        "cache_file": "mcp-server-removal.md",
+        "fetched_at": "2026-09-12T17:26:54.008571Z",
+        "final_url": "https://learn.chatgpt.com/docs/mcp-server.md",
+        "requested_url": "https://learn.chatgpt.com/docs/mcp-server.md",
+        "sha256": "9fe223993523b4e6d991fd229888ecb1a770a3df3aa7bea946ae6674f8af32da",
+        "status": "captured",
+        "transport": "official-markdown-http"
+      },
+      "source_id": "mcp-server-removal",
+      "title": "Codex MCP server removal",
+      "url": "https://learn.chatgpt.com/docs/mcp-server.md"
+    },
+    {
+      "acquisition_priority": [
+        "openai-developer-docs-mcp",
+        "official-markdown-http"
+      ],
+      "authority": "official identification of open-source Codex components",
+      "capture": {
+        "bytes": 3701,
+        "cache_file": "open-source.md",
+        "code_block_count": 0,
+        "heading_count": 3,
+        "inline_code_count": 1,
+        "link_count": 13,
+        "sha256": "1bd29ea9f6d4148fb7a01d528f4985dc20ec25f109ac500b9f109a032afd399f",
+        "source_lines": 32,
+        "unparsed_lines": 0,
+        "utf8_round_trip": true
+      },
+      "category": "licensing",
+      "license": {
+        "evidence_url": null,
+        "raw_commit_policy": "exclude-raw-from-git",
+        "status": "unconfirmed"
+      },
+      "required": true,
+      "retrieval": {
+        "bytes": 3701,
+        "cache_file": "open-source.md",
+        "fetched_at": "2026-09-12T17:20:02.061501Z",
+        "final_url": "https://learn.chatgpt.com/docs/open-source.md",
+        "requested_url": "https://learn.chatgpt.com/docs/open-source.md",
+        "sha256": "1bd29ea9f6d4148fb7a01d528f4985dc20ec25f109ac500b9f109a032afd399f",
+        "status": "captured",
+        "transport": "openai-developer-docs-mcp"
+      },
+      "source_id": "open-source",
+      "title": "Open source",
+      "url": "https://learn.chatgpt.com/docs/open-source.md"
+    },
+    {
+      "acquisition_priority": [
+        "openai-developer-docs-mcp",
+        "official-markdown-http"
+      ],
+      "authority": "official product change digest",
+      "capture": {
+        "bytes": 51544,
+        "cache_file": "whats-new.md",
+        "code_block_count": 15,
+        "heading_count": 97,
+        "inline_code_count": 30,
+        "link_count": 162,
+        "sha256": "4f7bb940ede35731f173fe55a1d284d863d19c5c75fd019e13fdecf631ed2a94",
+        "source_lines": 1218,
+        "unparsed_lines": 0,
+        "utf8_round_trip": true
+      },
+      "category": "release-drift",
+      "license": {
+        "evidence_url": null,
+        "raw_commit_policy": "exclude-raw-from-git",
+        "status": "unconfirmed"
+      },
+      "required": false,
+      "retrieval": {
+        "bytes": 51544,
+        "cache_file": "whats-new.md",
+        "fetched_at": "2026-09-12T17:21:57.361380Z",
+        "final_url": "https://learn.chatgpt.com/docs/whats-new.md",
+        "requested_url": "https://learn.chatgpt.com/docs/whats-new.md",
+        "sha256": "4f7bb940ede35731f173fe55a1d284d863d19c5c75fd019e13fdecf631ed2a94",
+        "status": "captured",
+        "transport": "official-markdown-http"
+      },
+      "source_id": "whats-new",
+      "title": "What's new",
+      "url": "https://learn.chatgpt.com/docs/whats-new.md"
+    },
+    {
+      "acquisition_priority": [
+        "openai-developer-docs-mcp",
+        "official-markdown-http"
+      ],
+      "authority": "official change history when retrievable",
+      "capture": null,
+      "category": "release-drift",
+      "license": {
+        "evidence_url": null,
+        "raw_commit_policy": "exclude-raw-from-git",
+        "status": "unconfirmed"
+      },
+      "required": false,
+      "retrieval": {
+        "bytes": 0,
+        "cache_file": "changelog.md",
+        "error": "official endpoint returned HTML; Docs MCP Markdown twin returned 404",
+        "error_type": "UnexpectedContentType",
+        "fetched_at": "2026-09-12T17:30:00Z",
+        "final_url": "https://learn.chatgpt.com/docs/changelog",
+        "requested_url": "https://learn.chatgpt.com/docs/changelog",
+        "sha256": null,
+        "status": "failed",
+        "transport": "official-markdown-http"
+      },
+      "source_id": "changelog",
+      "title": "Changelog",
+      "url": "https://learn.chatgpt.com/docs/changelog"
+    },
+    {
+      "acquisition_priority": [
+        "openai-codex-git"
+      ],
+      "authority": "license declaration for material in the openai/codex repository",
+      "capture": {
+        "bytes": 84,
+        "cache_file": "codex-repository-license.md",
+        "code_block_count": 0,
+        "heading_count": 1,
+        "inline_code_count": 0,
+        "link_count": 0,
+        "sha256": "dca51cd27a681f46b17d7867d1e8311c024ec1478a6e12b6463a71a4e2f869ba",
+        "source_lines": 3,
+        "unparsed_lines": 0,
+        "utf8_round_trip": true
+      },
+      "category": "licensing",
+      "license": {
+        "evidence_url": "https://github.com/openai/codex/blob/main/LICENSE",
+        "raw_commit_policy": "include-with-attribution",
+        "status": "apache-2.0"
+      },
+      "required": true,
+      "retrieval": {
+        "bytes": 84,
+        "cache_file": "codex-repository-license.md",
+        "fetched_at": "2026-09-12T17:22:09.449501Z",
+        "final_url": "https://raw.githubusercontent.com/openai/codex/main/docs/license.md",
+        "requested_url": "https://github.com/openai/codex/blob/main/docs/license.md",
+        "sha256": "dca51cd27a681f46b17d7867d1e8311c024ec1478a6e12b6463a71a4e2f869ba",
+        "status": "captured",
+        "transport": "openai-codex-git"
+      },
+      "source_id": "codex-repository-license",
+      "title": "openai/codex repository license note",
+      "url": "https://github.com/openai/codex/blob/main/docs/license.md"
+    }
+  ],
+  "summary": {
+    "apache_2_0_sources": 1,
+    "captured_sources": 38,
+    "catalog_sources": 40,
+    "missing_required_sources": [],
+    "required_sources": 29,
+    "unconfirmed_license_sources": 39
+  }
+}
