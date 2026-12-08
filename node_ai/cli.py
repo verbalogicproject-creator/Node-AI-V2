@@ -16,7 +16,7 @@ PATH_FLAGS = ("--kg-root", "--db", "--env-file", "--state-dir")
 def option_positions(argv):
     """Option tokens before --, excluding values consumed by known options."""
     index = 0
-    values = (*PATH_FLAGS, "--limit", "--intent", "--budget-tokens", "--expected-digest", "--receipt", "--backup", "--expected-sha256", "--input", "--system-input", "--model", "--provider", "--profile", "--response-schema", "--endpoint", "--api-key-file", "--max-output-tokens", "--temperature", "--timeout-seconds", "--reasoning-effort", "--cascade", "--query", "--drop", "--id", "--category", "--key", "--value", "--tags", "--entry-id", "--workflow")
+    values = (*PATH_FLAGS, "--limit", "--intent", "--budget-tokens", "--expected-digest", "--receipt", "--backup", "--expected-sha256", "--input", "--system-input", "--model", "--provider", "--profile", "--response-schema", "--endpoint", "--api-key-file", "--max-output-tokens", "--temperature", "--timeout-seconds", "--reasoning-effort", "--cascade", "--query", "--drop", "--id", "--category", "--key", "--value", "--tags", "--entry-id", "--workflow", "--prompt", "--center", "--mode", "--max-nodes", "--top-kgs", "--name", "--max-proposals")
     while index < len(argv):
         arg = argv[index]
         if arg == "--":
@@ -153,6 +153,30 @@ def build_parser():
     tools_cmd.add_argument("action", nargs="?", choices=("list", "categories"), default="list")
     tools_cmd.add_argument("--category", default=argparse.SUPPRESS,
                            help="Filter tools by category (miners, analyzers, retrieval, viz, codex, embedders, gates, ingestion)")
+    viz_cmd = commands.add_parser("viz", help="Generate offline 2D/3D/Mermaid/DOT/SVG/Dashboard graph visualizations")
+    _common(viz_cmd)
+    viz_cmd.add_argument("--prompt", default="", help="Natural-language visualization brief")
+    viz_cmd.add_argument("--mode", choices=("2d", "3d", "mermaid", "dot", "svg", "dashboard"), default=argparse.SUPPRESS)
+    viz_cmd.add_argument("--center", default=argparse.SUPPRESS, help="Center node ID or name for neighborhood focus")
+    viz_cmd.add_argument("--max-nodes", type=int, default=argparse.SUPPRESS, help="Max nodes to render (5-500)")
+    viz_cmd.add_argument("--offline", action="store_true", default=False, help="Force deterministic offline spec compiler")
+    search_all_cmd = commands.add_parser("search-all", help="Federated multi-KG search across NLKE_KG_ROOT")
+    _common(search_all_cmd)
+    search_all_cmd.add_argument("text", help="Search question or topic")
+    search_all_cmd.add_argument("--top-kgs", type=int, default=3, help="Number of KGs to query (1-6)")
+    search_all_cmd.add_argument("--limit", type=int, default=10, help="Max fused results (1-25)")
+    search_all_cmd.add_argument("--no-llm", action="store_true", default=False, help="Skip local LLM synthesis")
+    build_kg_cmd = commands.add_parser("build-kg", help="Ingest Docs/Repo into a fresh SQLite KG under state_dir/built_kgs/")
+    _common(build_kg_cmd)
+    build_kg_cmd.add_argument("source", help="Source Markdown/Python/JSON file or directory")
+    build_kg_cmd.add_argument("--name", required=True, help="Output KG name (saved under state_dir/built_kgs/<name>.db)")
+    build_kg_cmd.add_argument("--offline", action="store_true", default=False, help="Use deterministic parser only")
+    bridge_cmd = commands.add_parser("bridge-kgs", help="Discover cross-KG bridges and emit proposals under state_dir/proposals/")
+    _common(bridge_cmd)
+    bridge_cmd.add_argument("kg_a", help="First read-only KG path")
+    bridge_cmd.add_argument("kg_b", help="Second read-only KG path")
+    bridge_cmd.add_argument("--max-proposals", type=int, default=25, help="Max bridge proposals (1-50)")
+    bridge_cmd.add_argument("--offline", action="store_true", default=False, help="Use deterministic lexical/Jaccard matching only")
     atlas = commands.add_parser("atlas", help="Inspect or query the official freshness-checking Atlas")
     _common(atlas)
     atlas.add_argument("action", nargs="?", choices=("status", "check", "context"), default="status")
@@ -295,6 +319,33 @@ def dispatch(opts):
             from tools.catalog import categories as _cats
             return {"schema_version": "node-ai-tools-categories-v1", "categories": list(_cats())}
         return services.tools_catalog(getattr(opts, "category", None))
+    if opts.command == "viz":
+        db_target = getattr(opts, "db", None) or services.configured_paths().node_ai
+        return services.viz_generate(
+            db_target,
+            prompt=getattr(opts, "prompt", ""),
+            mode=getattr(opts, "mode", None),
+            center=getattr(opts, "center", None),
+            max_nodes=getattr(opts, "max_nodes", None),
+            offline=bool(getattr(opts, "offline", False)),
+        )
+    if opts.command == "search-all":
+        return services.multi_kg_search(
+            opts.text,
+            services.configured_paths().kg_root,
+            top_kgs=getattr(opts, "top_kgs", 3),
+            limit=getattr(opts, "limit", 10),
+            no_llm=bool(getattr(opts, "no_llm", False)),
+        )
+    if opts.command == "build-kg":
+        return services.build_kg(opts.source, opts.name, offline=bool(getattr(opts, "offline", False)))
+    if opts.command == "bridge-kgs":
+        return services.bridge_kgs(
+            opts.kg_a,
+            opts.kg_b,
+            offline=bool(getattr(opts, "offline", False)),
+            max_proposals=getattr(opts, "max_proposals", 25),
+        )
     if opts.command == "playground":
         if opts.action == "runtime":
             return services.playground_runtime()

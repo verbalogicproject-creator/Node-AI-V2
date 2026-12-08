@@ -149,6 +149,13 @@ _POLICIES = {
     "miners.status": _Policy(_READ, True, "Inspect completed miner runs in state_dir/miner_results.db."),
     "tools.list": _Policy(_READ, True, "List cataloged standalone tools in tools/.", ("category",)),
     "tools.categories": _Policy(_READ, True, "List standalone tool categories."),
+    "viz": _Policy(
+        "local-file-write", True, "Generate an offline graph visualization (2D/3D/Mermaid/DOT/SVG/Dashboard).",
+        ("prompt", "mode", "center", "max_nodes", "offline"),
+    ),
+    "search-all": _Policy(_READ, True, "Search across multiple Knowledge Graphs in NLKE_KG_ROOT.", ("text", "top_kgs", "limit", "no_llm"), ("text",)),
+    "build-kg": _Policy("local-file-write", False, "Building a new SQLite KG writes local files and is never model-routable."),
+    "bridge-kgs": _Policy("local-file-write", False, "Cross-KG bridge proposal generation writes local files and is never model-routable."),
 }
 
 _LIMITS = {

@@ -7,107 +7,135 @@ class CollabCommandsMixin:
 
     def do_collab(self, args):
         """
-        Start multi-AI collaborative planning (Sprint 3.4).
-
-        Orchestrates back-and-forth planning between Claude and Gemini:
-        1. Synthesize interview answers into project spec
-        2. Claude analyzes spec → creates initial plan
-        3. Gemini reviews plan → provides feedback
-        4. Claude refines based on feedback
-        5. Gemini validates final plan
-        6. Produce consensus plan with attribution
+        Start multi-AI collaborative planning (cloud or offline local two-model adversarial review).
 
         Usage:
-            collab              - Start collaboration with interview answers
-            collab --rounds <n> - Specify number of rounds (default: 2)
-            collab --save       - Save final plan to file
+            collab                                    Collaborate using prior 'start' interview answers
+            collab "<topic>" [--rounds N] [--save]    Collaborate directly on an inline topic
+            collab "<topic>" --local                  Offline $0 review: lfm25-8b planner + gemma4-e4b critic
+            collab "<topic>" --local --escalate-cloud Local 2-model polish, then gpt-6-luna final sign-off
+            collab "<topic>" --critic gemma4-e4b|gemini|luna
 
         Examples:
-            collab                    # 2-round collaboration
-            collab --rounds 3         # 3-round collaboration
-            collab --save             # Save plan after completion
+            collab --rounds 2
+            collab "design a local KG evaluation benchmark" --local
+            collab "architect cross-KG federation" --local --escalate-cloud
         """
         if self.current_mode != "nai":
             self.console.print("[yellow]Multi-AI collaboration only available in NAI mode.[/yellow]")
             self.console.print("[dim]Run 'run nai' first.[/dim]")
             return
 
-        # Check if we have interview answers
-        if not self.interview_answers:
-            self.console.print("[yellow]No interview answers found.[/yellow]")
-            self.console.print("[dim]Run 'start' to begin the interview process first.[/dim]")
-            return
+        import shlex
+        try:
+            parts = shlex.split(args) if args.strip() else []
+        except ValueError:
+            parts = args.strip().split()
 
-        # Parse arguments
         rounds = 2
         save_plan = False
+        local_mode = False
+        escalate_cloud = False
+        critic_choice = None
+        topic_tokens = []
 
-        parts = args.strip().split()
         i = 0
         while i < len(parts):
-            if parts[i] == "--rounds" and i + 1 < len(parts):
+            tok = parts[i]
+            if tok == "--rounds" and i + 1 < len(parts):
                 try:
-                    rounds = int(parts[i + 1])
-                    i += 2
+                    rounds = max(1, min(int(parts[i + 1]), 4))
                 except ValueError:
                     self.console.print("[red]Invalid rounds value. Using default (2).[/red]")
-                    i += 2
-            elif parts[i] == "--save":
+                i += 2
+            elif tok == "--critic" and i + 1 < len(parts):
+                critic_choice = parts[i + 1].lower()
+                i += 2
+            elif tok == "--save":
                 save_plan = True
                 i += 1
+            elif tok == "--local":
+                local_mode = True
+                i += 1
+            elif tok == "--escalate-cloud":
+                escalate_cloud = True
+                i += 1
             else:
+                topic_tokens.append(tok)
                 i += 1
 
-        # Start multi-AI collaboration
+        inline_topic = " ".join(topic_tokens).strip()
+        if inline_topic:
+            interview_payload = {"goal": inline_topic, "context": f"Active KG: {self.config.db_path}"}
+        elif self.interview_answers:
+            interview_payload = self.interview_answers
+        else:
+            self.console.print("[yellow]Provide an inline topic (`collab \"<goal>\"`) or run 'start' first.[/yellow]")
+            return
+
+        # Select planner & critic dynamically
+        orig_primary = self.multi_ai_planner.claude
+        orig_critic = self.multi_ai_planner.gemini
         try:
+            if local_mode:
+                router = getattr(self, "local_router", None)
+                if router is not None:
+                    self.multi_ai_planner.claude = router.for_role("fast_rag")
+                    self.multi_ai_planner.gemini = router.for_role("critic")
+            if critic_choice == "gemma4-e4b" and getattr(self, "local_router", None) is not None:
+                self.multi_ai_planner.gemini = self.local_router.for_role("critic")
+            elif critic_choice == "luna" and hasattr(self, "openai"):
+                self.multi_ai_planner.gemini = self.openai
+            elif critic_choice == "gemini" and hasattr(self, "gemini"):
+                self.multi_ai_planner.gemini = self.gemini
+
+            primary_label = getattr(self.multi_ai_planner.claude, "display_name", getattr(self.multi_ai_planner.claude, "MODEL", "Primary"))
+            critic_label = getattr(self.multi_ai_planner.gemini, "display_name", getattr(self.multi_ai_planner.gemini, "MODEL", "Critic"))
+
             self.console.print()
             self.console.print("[bold cyan]╔═══════════════════════════════════════════════╗[/bold cyan]")
             self.console.print("[bold cyan]║    Multi-AI Collaborative Planning           ║[/bold cyan]")
-            self.console.print("[bold cyan]║    Claude Sonnet 4.5 + Gemini 2.5 Flash      ║[/bold cyan]")
+            self.console.print(f"[bold cyan]║    {primary_label[:20]} + {critic_label[:20]}[/bold cyan]")
             self.console.print("[bold cyan]╚═══════════════════════════════════════════════╝[/bold cyan]")
             self.console.print()
 
-            # Run planning
-            result = self.multi_ai_planner.plan(self.interview_answers, rounds=rounds)
+            result = self.multi_ai_planner.plan(interview_payload, rounds=rounds)
 
-            # Display final consensus
+            if escalate_cloud and hasattr(self, "openai") and self.openai._ensure_initialized():
+                self.console.print(f"\n[bold magenta]Cloud Frontier Sign-Off ({self.openai.display_name}):[/bold magenta]")
+                signoff = self.openai.chat(
+                    "Perform a final frontier architectural sign-off on this locally refined consensus plan. "
+                    "Flag any remaining blind spots or approve clearly.\n\n" + str(result.get("consensus", "")),
+                    "",
+                    mode="chat",
+                )
+                result["cloud_signoff"] = signoff
+                result["consensus"] = f"{result['consensus']}\n\n---\n### Frontier Sign-Off ({self.openai.display_name})\n{signoff}"
+
             self.console.print()
             self.console.print(Panel(
-                result['consensus'],
+                result["consensus"],
                 title="[bold green]Final Consensus Plan[/bold green]",
-                border_style="green"
+                border_style="green",
             ))
 
-            # Sprint 6.5: ALWAYS save plan (not just with --save flag)
             plan_id = self.plan_persistence.save_plan(
                 result,
-                interview_id=getattr(self, 'current_interview_id', None)
+                interview_id=getattr(self, "current_interview_id", None),
             )
+            self.console.print(f"\n[bold green]✓ Multi-AI Planning Complete[/bold green] | [green]Saved: {plan_id}[/green]")
 
-            self.console.print()
-            self.console.print(f"[bold green]✓ Multi-AI Planning Complete[/bold green]")
-            self.console.print(f"[green]✓ Plan saved: {plan_id}[/green]")
-
-            # Show interview link if available
-            if hasattr(self, 'current_interview_id') and self.current_interview_id:
-                self.console.print(f"[dim]Linked to interview: {self.current_interview_id}[/dim]")
-
-            self.console.print(f"\n[dim]Rounds: {result['rounds']} | "
-                             f"Claude contributions: {len([h for h in result['history'] if h['agent'] == 'claude'])} | "
-                             f"Gemini contributions: {len([h for h in result['history'] if h['agent'] == 'gemini'])}[/dim]")
-
-            # Legacy save to CWD if --save flag provided (for backwards compatibility)
             if save_plan:
                 from datetime import datetime
                 timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
                 filename = f"multi_ai_plan_{timestamp}.md"
                 self.multi_ai_planner.save_plan(result, filename)
                 self.console.print(f"[dim]Also saved to: {filename}[/dim]")
-
         except Exception as e:
             self.console.print(f"[red]Error during multi-AI collaboration: {e}[/red]")
-            import traceback
-            self.console.print(f"[dim]{traceback.format_exc()}[/dim]")
+        finally:
+            self.multi_ai_planner.claude = orig_primary
+            self.multi_ai_planner.gemini = orig_critic
 
     def do_plans(self, args):
         """

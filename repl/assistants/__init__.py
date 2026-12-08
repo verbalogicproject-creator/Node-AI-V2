@@ -3,6 +3,7 @@ from .openai_assistant import OpenAIAssistant
 from .haiku import HaikuAssistant
 from .gemini import GeminiAssistant
 from .local_assistant import LocalAssistant
+from .local_router import LocalModelRouter
 from .remote_assistant import RemoteProviderAssistant
 from .mcp import MCPAssistant
 
@@ -11,6 +12,7 @@ __all__ = [
     "HaikuAssistant",
     "GeminiAssistant",
     "LocalAssistant",
+    "LocalModelRouter",
     "RemoteProviderAssistant",
     "MCPAssistant",
 ]

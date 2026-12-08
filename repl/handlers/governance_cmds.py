@@ -141,11 +141,13 @@ class GovernanceCommandsMixin:
 
         Usage:
             audit_kg                Run structural audit + LLM proposals (if LLM available)
+            audit_kg --full         Serialize entire KG for long-context audit (`qwen25-1m` / active LLM)
             audit_kg --offline      Run deterministic structural audit only (zero network)
             audit_kg --json         Emit deterministic audit report as JSON
         """
         offline = "--offline" in args
         as_json = "--json" in args
+        full_mode = "--full" in args
         nodes = self.db_conn.execute(
             "SELECT CAST(id AS TEXT), CAST(name AS TEXT), CAST(type AS TEXT), CAST(description AS TEXT) FROM nodes"
         ).fetchall()
@@ -209,7 +211,20 @@ class GovernanceCommandsMixin:
         if offline:
             return
 
+        extra_full = ""
         llm = self._active_llm()
+        if full_mode:
+            from node_ai.workflows.cross_kg_auditor import serialize_kg_compact
+            ser = serialize_kg_compact(self.config.db_path, max_nodes=1200)
+            self.console.print(
+                f"[dim]Whole-KG serialization: {ser['node_count']} nodes (~{ser['estimated_tokens']:,} tokens; "
+                f"fits_64k={ser['fits_64k']}, fits_256k={ser['fits_256k']})[/dim]"
+            )
+            extra_full = f"\n\nFull Compact KG Dump:\n{ser['text'][:60000]}"
+            router = getattr(self, "local_router", None)
+            if router is not None and router.is_reachable():
+                llm = router.for_role("long_ctx")
+
         label = self._llm_label(llm)
         if not llm._ensure_initialized():
             self.console.print(f"[dim]LLM ({label}) not configured; deterministic audit shown above.[/dim]")
@@ -220,7 +235,7 @@ class GovernanceCommandsMixin:
             "1. Top missing bridge relationships to connect orphans/clusters\n"
             "2. Duplicate or conflicting node definitions to merge/clarify\n"
             "3. Highest-priority enrichment actions\n\n"
-            f"Audit Digest (JSON):\n{json.dumps(report, indent=2)}"
+            f"Audit Digest (JSON):\n{json.dumps(report, indent=2)}{extra_full}"
         )
         self.console.print(f"[dim]Requesting structured KG audit proposals from {label}...[/dim]")
         response = llm.chat(prompt, "", mode="chat")

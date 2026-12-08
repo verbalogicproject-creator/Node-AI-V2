@@ -52,8 +52,9 @@ class MultiAIPlanner:
             Dict with final plan, history, and metadata
         """
         primary_label = getattr(self.claude, "display_name", getattr(self.claude, "MODEL", "Primary LLM"))
+        critic_label = getattr(self.gemini, "display_name", getattr(self.gemini, "MODEL", "Critic LLM"))
         self.console.print("\n[bold cyan]╔═══ Multi-AI Collaborative Planning ═══╗[/bold cyan]")
-        self.console.print(f"[dim]{primary_label} + Gemini working together...[/dim]\n")
+        self.console.print(f"[dim]{primary_label} + {critic_label} working together...[/dim]\n")
 
         # Step 1: Synthesize spec from interview answers
         spec = self._synthesize_spec(interview_answers)
@@ -78,13 +79,13 @@ class MultiAIPlanner:
             "output": claude_plan_v1
         })
 
-        # Step 3: Gemini reviews Claude's plan
-        self.console.print("[bold green]Round 1: Gemini reviews Claude's plan[/bold green]")
+        # Step 3: Critic reviews primary plan
+        self.console.print(f"[bold green]Round 1: {critic_label} reviews {primary_label}'s plan[/bold green]")
         gemini_feedback_v1 = self._gemini_review(claude_plan_v1, spec)
 
         self.console.print(Panel(
             Markdown(gemini_feedback_v1[:500] + "..." if len(gemini_feedback_v1) > 500 else gemini_feedback_v1),
-            title="[green]Gemini's Feedback[/green]",
+            title=f"[green]{critic_label}'s Feedback[/green]",
             border_style="green"
         ))
         self.console.print()
@@ -113,8 +114,8 @@ class MultiAIPlanner:
                 "output": claude_plan_v2
             })
 
-            # Step 5: Gemini validates final plan
-            self.console.print("[bold green]Round 2: Gemini validates[/bold green]")
+            # Step 5: Critic validates final plan
+            self.console.print(f"[bold green]Round 2: {critic_label} validates[/bold green]")
             gemini_validation = self._gemini_validate(claude_plan_v2, spec)
 
             self.console.print(Panel(

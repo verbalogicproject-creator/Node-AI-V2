@@ -470,6 +470,154 @@
       "arguments": []
     },
     {
+      "id": "viz",
+      "cli_prefix": [
+        "viz"
+      ],
+      "effect": "local-file-write",
+      "enabled": true,
+      "description": "Generate an offline graph visualization (2D/3D/Mermaid/DOT/SVG/Dashboard).",
+      "arguments": [
+        {
+          "name": "prompt",
+          "kind": "text",
+          "required": false,
+          "positional": false,
+          "option": "--prompt",
+          "choices": [],
+          "minimum": null,
+          "maximum": null,
+          "max_length": 512
+        },
+        {
+          "name": "mode",
+          "kind": "choice",
+          "required": false,
+          "positional": false,
+          "option": "--mode",
+          "choices": [
+            "2d",
+            "3d",
+            "mermaid",
+            "dot",
+            "svg",
+            "dashboard"
+          ],
+          "minimum": null,
+          "maximum": null,
+          "max_length": null
+        },
+        {
+          "name": "center",
+          "kind": "text",
+          "required": false,
+          "positional": false,
+          "option": "--center",
+          "choices": [],
+          "minimum": null,
+          "maximum": null,
+          "max_length": 512
+        },
+        {
+          "name": "max_nodes",
+          "kind": "integer",
+          "required": false,
+          "positional": false,
+          "option": "--max-nodes",
+          "choices": [],
+          "minimum": null,
+          "maximum": null,
+          "max_length": null
+        },
+        {
+          "name": "offline",
+          "kind": "boolean",
+          "required": false,
+          "positional": false,
+          "option": "--offline",
+          "choices": [],
+          "minimum": null,
+          "maximum": null,
+          "max_length": null
+        }
+      ]
+    },
+    {
+      "id": "search-all",
+      "cli_prefix": [
+        "search-all"
+      ],
+      "effect": "read-only",
+      "enabled": true,
+      "description": "Search across multiple Knowledge Graphs in NLKE_KG_ROOT.",
+      "arguments": [
+        {
+          "name": "text",
+          "kind": "text",
+          "required": true,
+          "positional": true,
+          "option": null,
+          "choices": [],
+          "minimum": null,
+          "maximum": null,
+          "max_length": 512
+        },
+        {
+          "name": "top_kgs",
+          "kind": "integer",
+          "required": false,
+          "positional": false,
+          "option": "--top-kgs",
+          "choices": [],
+          "minimum": null,
+          "maximum": null,
+          "max_length": null
+        },
+        {
+          "name": "limit",
+          "kind": "integer",
+          "required": false,
+          "positional": false,
+          "option": "--limit",
+          "choices": [],
+          "minimum": 1,
+          "maximum": 100,
+          "max_length": null
+        },
+        {
+          "name": "no_llm",
+          "kind": "boolean",
+          "required": false,
+          "positional": false,
+          "option": "--no-llm",
+          "choices": [],
+          "minimum": null,
+          "maximum": null,
+          "max_length": null
+        }
+      ]
+    },
+    {
+      "id": "build-kg",
+      "cli_prefix": [
+        "build-kg"
+      ],
+      "effect": "local-file-write",
+      "enabled": false,
+      "description": "Building a new SQLite KG writes local files and is never model-routable.",
+      "arguments": []
+    },
+    {
+      "id": "bridge-kgs",
+      "cli_prefix": [
+        "bridge-kgs"
+      ],
+      "effect": "local-file-write",
+      "enabled": false,
+      "description": "Cross-KG bridge proposal generation writes local files and is never model-routable.",
+      "arguments": []
+    },
+    {
       "id": "atlas.status",
       "cli_prefix": [
         "atlas",

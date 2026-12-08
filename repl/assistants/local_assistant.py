@@ -37,7 +37,14 @@ LOCAL_MODEL_ALIASES: Dict[str, Dict[str, Any]] = {
     "qwen25-1m": {
         "model": "qwen25-1m",
         "file": "Qwen2.5-7B-Instruct-1M-Q8_0.gguf",
-        "role": "Ultra-long 1M-context whole-KG auditing & doc synthesis",
+        "role": "Long-context 64K-1M whole-KG auditing & doc synthesis (RTX 3060 q4_0 KV)",
+        "max_tokens": 2048,
+        "temperature": 0.2,
+    },
+    "qwen25-1m-ultra": {
+        "model": "qwen25-1m-ultra",
+        "file": "Qwen2.5-7B-Instruct-1M-Q8_0.gguf",
+        "role": "Hybrid CPU+GPU 256K+ ultra-long context corpus synthesizer",
         "max_tokens": 2048,
         "temperature": 0.2,
     },
@@ -255,6 +262,166 @@ class LocalAssistant:
 
     def clear_history(self):
         self.conversation_history = []
+
+    def chat_json(
+        self,
+        prompt: str,
+        schema: Dict[str, Any],
+        *,
+        system_prompt: Optional[str] = None,
+        max_tokens: int = 1024,
+    ) -> Optional[Dict[str, Any]]:
+        """Request strict JSON conforming to `schema` via llama.cpp `response_format`."""
+        if not self._ensure_initialized():
+            return None
+        messages = [
+            {
+                "role": "system",
+                "content": system_prompt or (
+                    "Return ONLY a valid JSON object matching the requested schema. "
+                    "Do not wrap in markdown fences or include prose."
+                ),
+            },
+            {"role": "user", "content": prompt},
+        ]
+        payload: Dict[str, Any] = {
+            "model": self.MODEL,
+            "messages": messages,
+            "max_tokens": max_tokens,
+            "temperature": 0.0,
+            "stream": False,
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {"name": "node_ai_schema", "schema": schema},
+            },
+        }
+        req = urllib.request.Request(
+            self._chat_url(),
+            data=json.dumps(payload, ensure_ascii=True, separators=(",", ":")).encode("utf-8"),
+            headers={"Accept": "application/json", "Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with self._open(req) as resp:
+                raw = resp.read(2_097_152)
+            data = json.loads(raw.decode("utf-8"))
+            content = (data["choices"][0]["message"].get("content") or "").strip()
+            usage = data.get("usage") or {}
+            self.total_input_tokens += int(usage.get("prompt_tokens") or 0)
+            self.total_output_tokens += int(usage.get("completion_tokens") or 0)
+            self.live_verified = True
+            self.last_error = None
+            return self._parse_json_object(content)
+        except Exception as exc:
+            self.last_error = type(exc).__name__
+            return None
+
+    @staticmethod
+    def _parse_json_object(text: str) -> Optional[Dict[str, Any]]:
+        cleaned = (text or "").strip()
+        if cleaned.startswith("```"):
+            lines = cleaned.splitlines()
+            if len(lines) >= 3:
+                cleaned = "\n".join(lines[1:-1]).strip()
+        try:
+            parsed = json.loads(cleaned)
+            return parsed if isinstance(parsed, dict) else None
+        except ValueError:
+            start = cleaned.find("{")
+            end = cleaned.rfind("}")
+            if start >= 0 and end > start:
+                try:
+                    parsed = json.loads(cleaned[start : end + 1])
+                    return parsed if isinstance(parsed, dict) else None
+                except ValueError:
+                    return None
+            return None
+
+    def chat_agentic(self, question: str, db_conn, db_path, *, max_rounds: int = 6) -> str:
+        """Offline multi-hop read-only KG exploration via OpenAI-compatible Chat Completions tools (--jinja)."""
+        from repl.utils.kg_tools import RESPONSES_KG_TOOLS, execute_readonly_kg_tool
+
+        if not self._ensure_initialized():
+            return f"Local model ({self.MODEL}) unreachable at {self.endpoint}. Start llama-swap or switch to 'model openai luna'."
+
+        chat_tools = [
+            {
+                "type": "function",
+                "function": {
+                    "name": t["name"],
+                    "description": t["description"],
+                    "parameters": t["parameters"],
+                },
+            }
+            for t in RESPONSES_KG_TOOLS
+        ]
+        messages: list[Dict[str, Any]] = [
+            {
+                "role": "system",
+                "content": (
+                    f"You are {self.MODEL} running locally inside Node AI V2. "
+                    "Use the read-only KG tools (`kg_query`, `kg_neighbors`, `kg_path`, `kg_stats`) "
+                    "to inspect real graph nodes and relationships before answering. Cite node IDs."
+                ),
+            },
+            {"role": "user", "content": question},
+        ]
+        try:
+            for _ in range(max(1, min(int(max_rounds), 8))):
+                payload: Dict[str, Any] = {
+                    "model": self.MODEL,
+                    "messages": messages,
+                    "tools": chat_tools,
+                    "tool_choice": "auto",
+                    "max_tokens": self.MAX_TOKENS,
+                    "temperature": 0.1,
+                    "stream": False,
+                }
+                req = urllib.request.Request(
+                    self._chat_url(),
+                    data=json.dumps(payload, ensure_ascii=True, separators=(",", ":")).encode("utf-8"),
+                    headers={"Accept": "application/json", "Content-Type": "application/json"},
+                    method="POST",
+                )
+                with self._open(req) as resp:
+                    raw = resp.read(2_097_152)
+                data = json.loads(raw.decode("utf-8"))
+                usage = data.get("usage") or {}
+                self.total_input_tokens += int(usage.get("prompt_tokens") or 0)
+                self.total_output_tokens += int(usage.get("completion_tokens") or 0)
+                self.live_verified = True
+                self.last_error = None
+
+                msg = data["choices"][0]["message"]
+                tool_calls = msg.get("tool_calls") or []
+                if not tool_calls:
+                    return str(msg.get("content") or "(No content returned by local model.)")
+
+                messages.append({
+                    "role": "assistant",
+                    "content": msg.get("content") or "",
+                    "tool_calls": tool_calls,
+                })
+                for call in tool_calls:
+                    call_id = str(call.get("id") or "call_0")
+                    fn = call.get("function") or {}
+                    fn_name = str(fn.get("name") or "")
+                    raw_args = fn.get("arguments") or "{}"
+                    try:
+                        parsed_args = json.loads(raw_args) if isinstance(raw_args, str) else dict(raw_args)
+                    except (ValueError, TypeError):
+                        parsed_args = {}
+                    out_json = execute_readonly_kg_tool(fn_name, parsed_args, db_conn, db_path)
+                    messages.append({
+                        "role": "tool",
+                        "tool_call_id": call_id,
+                        "name": fn_name,
+                        "content": out_json,
+                    })
+            return "Reached maximum local read-only KG tool rounds without a final summary."
+        except Exception as exc:
+            self.last_error = type(exc).__name__
+            return f"Local agentic request failed ({self.endpoint}): {exc}"
 
     def get_usage_stats(self) -> Dict[str, Any]:
         return {

@@ -465,6 +465,54 @@
       "status": "working",
       "proof_limit": "Strictly isolated from source KGs via assert_safe_state_target.",
       "source": "repl/handlers/governance_cmds.py"
+    },
+    {
+      "command": "bridge_kgs",
+      "summary": "Discover cross-KG bridges and conflicts between two KGs (qwen25-1m or deterministic --offline).",
+      "line": 1,
+      "status": "working",
+      "proof_limit": "Both source KGs strictly read-only; writes reviewable proposals to state_dir/proposals/.",
+      "source": "repl/handlers/local_workflows_cmds.py"
+    },
+    {
+      "command": "distill_memory",
+      "summary": "Distill session history logs into reusable insights for isolated state_dir/memory.db (gemma4-e4b).",
+      "line": 1,
+      "status": "working",
+      "proof_limit": "Reads interaction logs read-only; only writes state_dir/memory.db when --save is passed.",
+      "source": "repl/handlers/local_workflows_cmds.py"
+    },
+    {
+      "command": "enrich_kg",
+      "summary": "Draft neighbor-grounded missing node descriptions into state_dir/proposals/ (lfm25-8b or --offline).",
+      "line": 1,
+      "status": "working",
+      "proof_limit": "Never mutates source KGs; writes reviewable JSON proposals under state_dir/proposals/.",
+      "source": "repl/handlers/local_workflows_cmds.py"
+    },
+    {
+      "command": "kg_build",
+      "summary": "Build a clean SQLite KG from Docs/Repo into state_dir/built_kgs/ (qwen35-router + qwen25-1m or --offline).",
+      "line": 1,
+      "status": "working",
+      "proof_limit": "Source files strictly read-only; outputs written exclusively under state_dir/built_kgs/.",
+      "source": "repl/handlers/local_workflows_cmds.py"
+    },
+    {
+      "command": "search_all",
+      "summary": "Federated multi-KG search across NLKE_KG_ROOT with qwen35-router dispatch and lfm25-8b RAG.",
+      "line": 1,
+      "status": "working",
+      "proof_limit": "Read-only across all KGs; supports --no-llm for instant offline evidence packs.",
+      "source": "repl/handlers/local_workflows_cmds.py"
+    },
+    {
+      "command": "viz_gen",
+      "summary": "AI-compiled offline graph visualization generator (AntV G6 2D, Three.js 3D, Mermaid, DOT, SVG, HTML Dashboard).",
+      "line": 1,
+      "status": "working",
+      "proof_limit": "Uses qwen35-router JSON spec or deterministic compiler; writes strictly to state_dir/visualizations/.",
+      "source": "repl/handlers/local_workflows_cmds.py"
     }
   ],
   "related": [

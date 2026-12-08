@@ -55,6 +55,20 @@ WORKFLOWS: Tuple[LabWorkflow, ...] = (
         "read-only+receipt",
         ("scan-kg-root", "inspect-graph-schemas", "emit-lab-receipt"),
     ),
+    LabWorkflow(
+        "kg-enrich-proposals",
+        "Missing Node Description Proposal Generator",
+        "Find nodes with short/empty descriptions in active read-only KG and draft neighbor-grounded proposals.",
+        "read-only+proposal",
+        ("open-readonly-kg", "collect-1hop-neighbors", "draft-descriptions", "emit-proposal-and-receipt"),
+    ),
+    LabWorkflow(
+        "session-distill",
+        "Session History to Memory Distiller",
+        "Inspect read-only interaction logs in state_dir and distill reusable insights (no auto-write).",
+        "read-only+receipt",
+        ("scan-interaction-logs", "distill-insights", "emit-lab-receipt"),
+    ),
 )
 
 
@@ -129,6 +143,14 @@ def run_workflow(
             "experts": services.playground_experts(),
             "plan": services.playground_explain("research-ledger"),
         }
+    elif wf.id == "kg-enrich-proposals":
+        from . import services
+        from .workflows.kg_enrichment import draft_missing_descriptions
+        target_db = db_path or services.configured_paths().node_ai
+        output = draft_missing_descriptions(target_db, state_root=state_root, offline=True)
+    elif wf.id == "session-distill":
+        from .workflows.kg_enrichment import distill_session_memory
+        output = distill_session_memory(state_root=state_root, offline=True, save=False)
     else:
         from . import services
         output = services.graph_catalog(services.configured_paths().kg_root)

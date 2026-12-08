@@ -46,6 +46,14 @@ CAPABILITIES = (
                "Inspect the 15-miner KG enrichment catalog and isolated state_dir/miner_results.db runs (read-only)."),
     Capability("tools", ("list", "categories"), (),
                "Inspect the categorized catalog of standalone analyzers, embedders, miners, and gates in tools/."),
+    Capability("viz", ("generate",), (),
+               "Compile natural-language graph briefs into offline AntV G6 2D, Three.js 3D, Mermaid, DOT, SVG, or HTML dashboards."),
+    Capability("search-all", ("run",), (),
+               "Federated multi-KG search across NLKE_KG_ROOT with local qwen35-router dispatch and optional lfm25-8b RAG."),
+    Capability("build-kg", ("run",), (),
+               "Ingest Markdown/Python/JSON sources into a fresh SQLite KG under state_dir/built_kgs/ (source files read-only)."),
+    Capability("bridge-kgs", ("run",), (),
+               "Compare two read-only KGs and write cross-KG bridge edge proposals under state_dir/proposals/."),
 )
 
 
@@ -325,6 +333,42 @@ def lab_action(action, *, workflow=None, approved=False, db_path=None):
             raise ServiceError("INVALID_ARGUMENT", "lab run requires --workflow ID.", 2)
         return lab_runner.run_workflow(workflow, approved=bool(approved), db_path=db_path)
     raise ServiceError("INVALID_ARGUMENT", f"Unsupported lab action '{action}'.", 2)
+
+
+def viz_generate(db_path, *, prompt="", mode=None, center=None, max_nodes=None, offline=False):
+    from .workflows.viz_generator import generate_visualization
+    from repl.assistants.local_router import LocalModelRouter
+    router = None if offline else LocalModelRouter()
+    return generate_visualization(
+        db_path,
+        prompt or "",
+        router=router,
+        offline=bool(offline),
+        mode_override=mode,
+        center_override=center,
+        max_nodes_override=max_nodes,
+    )
+
+
+def multi_kg_search(query, kg_root, *, top_kgs=3, limit=10, no_llm=False):
+    from .workflows.multi_kg_search import search_all_kgs
+    from repl.assistants.local_router import LocalModelRouter
+    router = None if no_llm else LocalModelRouter()
+    return search_all_kgs(query, kg_root, top_kgs=top_kgs, limit=limit, router=router, no_llm=bool(no_llm))
+
+
+def build_kg(source_path, kg_name, *, offline=False):
+    from .workflows.kg_builder import build_kg_from_source
+    from repl.assistants.local_router import LocalModelRouter
+    router = None if offline else LocalModelRouter()
+    return build_kg_from_source(source_path, kg_name, router=router, offline=bool(offline))
+
+
+def bridge_kgs(kg_a, kg_b, *, offline=False, max_proposals=25):
+    from .workflows.cross_kg_auditor import discover_cross_kg_bridges
+    from repl.assistants.local_router import LocalModelRouter
+    router = None if offline else LocalModelRouter()
+    return discover_cross_kg_bridges(kg_a, kg_b, router=router, offline=bool(offline), max_proposals=max_proposals)
 
 
 def generate_text(request, *, endpoint=None, api_key_file=None):

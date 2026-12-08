@@ -18,6 +18,7 @@ from repl.assistants import (
     GeminiAssistant,
     HaikuAssistant,
     LocalAssistant,
+    LocalModelRouter,
     MCPAssistant,
     OpenAIAssistant,
     RemoteProviderAssistant,
@@ -36,6 +37,7 @@ from repl.handlers import (
     InputDispatchMixin,
     InterviewCommandsMixin,
     KGManagementCommandsMixin,
+    LocalWorkflowsCommandsMixin,
     MLCommandsMixin,
     PatternCommandsMixin,
     PerceptualCommandsMixin,
@@ -78,6 +80,7 @@ class NodeAIREPL(
     SessionCommandsMixin,
     ToolsCommandsMixin,
     GovernanceCommandsMixin,
+    LocalWorkflowsCommandsMixin,
     SystemCommandsMixin,
     InputDispatchMixin,
     cmd.Cmd,
@@ -155,9 +158,12 @@ class NodeAIREPL(
             "--via", "--depth", "--ascii", "--2d", "--offline", "--live",
             "--all", "--max", "--save", "--labels", "--tfidf", "--miners",
             "--task", "--k", "--no-llm", "--agentic", "--json", "--rounds",
+            "--mode", "--center", "--name", "--top-kgs", "--limit", "--full",
+            "--local", "--critic", "--escalate-cloud", "--approve",
+            "mermaid", "dot", "svg", "dashboard",
             "--algorithm", "dijkstra", "bfs",
             "router-strict", "extract-structured", "answer-grounded", "plan", "creative", "chat",
-            "lfm25-8b", "llama31-8b", "qwen25-1m", "gemma4-e4b", "qwen35-router",
+            "lfm25-8b", "llama31-8b", "qwen25-1m", "qwen25-1m-ultra", "gemma4-e4b", "qwen35-router",
             "openai", "effort", "local", "nvidia", "openrouter", "claude", "gemini",
             "requires", "enables", "optimizes", "implements", "uses",
             "claude_api_feature", "pattern", "category", "atomic_capability",
@@ -199,6 +205,7 @@ class NodeAIREPL(
 
         # Local GGUF & stdlib remote provider assistants (switchable via 'model local|nvidia|openrouter')
         self.local_llm = LocalAssistant(self.console, silent=True)
+        self.local_router = LocalModelRouter(self.console)
         self.nvidia = RemoteProviderAssistant("nvidia", self.console, silent=True)
         self.openrouter = RemoteProviderAssistant("openrouter", self.console, silent=True)
         self.stream_responses = sys.stdout.isatty()

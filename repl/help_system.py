@@ -401,9 +401,45 @@ class HelpSystem:
             },
             "audit_kg": {
                 "category": "Mining & RAG",
-                "usage": "audit_kg [--offline] [--json]",
-                "description": "Whole-KG structural anomaly audit + bridge/cleanup proposals (ideal with qwen25-1m or luna)",
-                "examples": ["audit_kg --offline", "audit_kg"]
+                "usage": "audit_kg [--full] [--offline] [--json]",
+                "description": "Whole-KG structural anomaly audit + bridge/cleanup proposals (`--full` uses qwen25-1m)",
+                "examples": ["audit_kg --offline", "audit_kg --full"]
+            },
+            "viz_gen": {
+                "category": "Mining & RAG",
+                "usage": "viz_gen [\"<prompt>\"] [--mode 2d|3d|mermaid|dot|svg|dashboard] [--center <node>] [--max N] [--offline]",
+                "description": "AI-compiled offline graph visualization generator (AntV G6, Three.js, Mermaid, DOT, SVG, Dashboard)",
+                "examples": ["viz_gen \"show caching hubs as dashboard\"", "viz_gen --mode mermaid --max 25", "viz_gen --mode svg --offline"]
+            },
+            "kg_build": {
+                "category": "Mining & RAG",
+                "usage": "kg_build <source_path> [--name <kg_name>] [--offline]",
+                "description": "Build a clean SQLite KG from Docs/Repo into state_dir/built_kgs/ (qwen35-router + qwen25-1m)",
+                "examples": ["kg_build docs/reports --name reports-kg --offline"]
+            },
+            "bridge_kgs": {
+                "category": "Mining & RAG",
+                "usage": "bridge_kgs <kg_a> <kg_b> [--offline] [--max N]",
+                "description": "Discover cross-KG bridges & conflicts into state_dir/proposals/ (qwen25-1m or offline)",
+                "examples": ["bridge_kgs unified-kg.db code_kg.db --offline"]
+            },
+            "search_all": {
+                "category": "Mining & RAG",
+                "usage": "search_all <query> [--top-kgs N] [--limit N] [--no-llm]",
+                "description": "Federated multi-KG search across all 65 KGs (qwen35-router + lfm25-8b RAG)",
+                "examples": ["search_all prompt caching --no-llm", "search_all optimize batching --top-kgs 4"]
+            },
+            "enrich_kg": {
+                "category": "Mining & RAG",
+                "usage": "enrich_kg [--limit N] [--offline]",
+                "description": "Draft neighbor-grounded missing node descriptions into state_dir/proposals/ (lfm25-8b)",
+                "examples": ["enrich_kg --limit 10 --offline"]
+            },
+            "distill_memory": {
+                "category": "Mining & RAG",
+                "usage": "distill_memory [--save] [--offline]",
+                "description": "Distill session history into reusable insights for state_dir/memory.db (gemma4-e4b)",
+                "examples": ["distill_memory --offline", "distill_memory --save"]
             },
             "cluster": {
                 "category": "Analysis",
