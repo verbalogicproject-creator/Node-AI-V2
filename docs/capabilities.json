@@ -324,11 +324,11 @@
     },
     {
       "command": "mcp",
-      "summary": "Interact with MCP (Model Context Protocol) servers (Sprint 6.7).",
+      "summary": "Inspect or call external MCP servers over JSON-RPC 2.0 stdio transport.",
       "line": 6791,
-      "status": "unimplemented",
-      "proof_limit": "Transport calls explicitly report unimplemented and executed=false; configured tool lists are not runtime discovery.",
-      "source": "node_ai_repl.py"
+      "status": "working",
+      "proof_limit": "Real newline-delimited JSON-RPC 2.0 stdio client; pairs with python -m node_ai.mcp_server.",
+      "source": "repl/assistants/mcp.py"
     },
     {
       "command": "benchmark",
@@ -449,6 +449,22 @@
       "status": "working",
       "proof_limit": "Deterministic shortcuts + fail-closed approval gating for non-read-only proposals.",
       "source": "repl/handlers/tools_cmds.py"
+    },
+    {
+      "command": "lab",
+      "summary": "Inspect, plan, or run approval-gated Stage-2 KG/cascade workflows.",
+      "line": 1,
+      "status": "working",
+      "proof_limit": "Requires explicit --approve for execution; emits JSON receipts under state_dir/lab/.",
+      "source": "repl/handlers/governance_cmds.py"
+    },
+    {
+      "command": "memory",
+      "summary": "Inspect, record, recall, or forget entries in isolated state_dir/memory.db.",
+      "line": 1,
+      "status": "working",
+      "proof_limit": "Strictly isolated from source KGs via assert_safe_state_target.",
+      "source": "repl/handlers/governance_cmds.py"
     }
   ],
   "related": [

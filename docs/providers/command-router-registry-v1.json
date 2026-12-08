@@ -89,6 +89,51 @@
       "arguments": []
     },
     {
+      "id": "lab.workflows",
+      "cli_prefix": [
+        "lab",
+        "workflows"
+      ],
+      "effect": "read-only",
+      "enabled": true,
+      "description": "List registered approval-gated lab workflows.",
+      "arguments": []
+    },
+    {
+      "id": "lab.plan",
+      "cli_prefix": [
+        "lab",
+        "plan"
+      ],
+      "effect": "read-only",
+      "enabled": true,
+      "description": "Preview one lab workflow execution plan without running it.",
+      "arguments": [
+        {
+          "name": "workflow",
+          "kind": "text",
+          "required": true,
+          "positional": false,
+          "option": "--workflow",
+          "choices": [],
+          "minimum": null,
+          "maximum": null,
+          "max_length": 512
+        }
+      ]
+    },
+    {
+      "id": "lab.run",
+      "cli_prefix": [
+        "lab",
+        "run"
+      ],
+      "effect": "local-file-write",
+      "enabled": false,
+      "description": "Lab workflow execution requires explicit user approval and is never model-routable.",
+      "arguments": []
+    },
+    {
       "id": "memory.status",
       "cli_prefix": [
         "memory",
@@ -96,7 +141,86 @@
       ],
       "effect": "read-only",
       "enabled": true,
-      "description": "Inspect memory capability status.",
+      "description": "Inspect isolated state_dir/memory.db status.",
+      "arguments": []
+    },
+    {
+      "id": "memory.inspect",
+      "cli_prefix": [
+        "memory",
+        "inspect"
+      ],
+      "effect": "read-only",
+      "enabled": true,
+      "description": "Inspect recent isolated memory entries.",
+      "arguments": [
+        {
+          "name": "limit",
+          "kind": "integer",
+          "required": false,
+          "positional": false,
+          "option": "--limit",
+          "choices": [],
+          "minimum": 1,
+          "maximum": 100,
+          "max_length": null
+        }
+      ]
+    },
+    {
+      "id": "memory.record",
+      "cli_prefix": [
+        "memory",
+        "record"
+      ],
+      "effect": "database-change",
+      "enabled": false,
+      "description": "Recording persistent memory is never model-routable.",
+      "arguments": []
+    },
+    {
+      "id": "memory.recall",
+      "cli_prefix": [
+        "memory",
+        "recall"
+      ],
+      "effect": "read-only",
+      "enabled": true,
+      "description": "Search isolated memory entries by keyword.",
+      "arguments": [
+        {
+          "name": "query",
+          "kind": "text",
+          "required": true,
+          "positional": false,
+          "option": "--query",
+          "choices": [],
+          "minimum": null,
+          "maximum": null,
+          "max_length": 512
+        },
+        {
+          "name": "limit",
+          "kind": "integer",
+          "required": false,
+          "positional": false,
+          "option": "--limit",
+          "choices": [],
+          "minimum": 1,
+          "maximum": 100,
+          "max_length": null
+        }
+      ]
+    },
+    {
+      "id": "memory.forget",
+      "cli_prefix": [
+        "memory",
+        "forget"
+      ],
+      "effect": "database-change",
+      "enabled": false,
+      "description": "Deleting persistent memory is never model-routable.",
       "arguments": []
     },
     {

@@ -22,7 +22,8 @@ EXPECTED_ROUTES = {
     "query",
     "studio.status", "studio.graphs",
     "train.status", "train.catalog",
-    "lab.status", "memory.status",
+    "lab.status", "lab.workflows", "lab.plan", "lab.run",
+    "memory.status", "memory.inspect", "memory.recall", "memory.record", "memory.forget",
     "providers.status", "providers.generate",
     "playground.runtime", "playground.experts", "playground.explain", "playground.run", "playground.ablate",
     "doctor",
@@ -56,6 +57,9 @@ def test_registry_is_generated_from_all_current_cli_routes_and_classifies_effect
         "codex.publish": "database-change",
         "codex.rollback": "database-change",
         "codex.update": "source-update",
+        "lab.run": "local-file-write",
+        "memory.record": "database-change",
+        "memory.forget": "database-change",
     }
     assert registry.get("codex.visualize").effect == "local-file-write"
 

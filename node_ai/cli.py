@@ -16,7 +16,7 @@ PATH_FLAGS = ("--kg-root", "--db", "--env-file", "--state-dir")
 def option_positions(argv):
     """Option tokens before --, excluding values consumed by known options."""
     index = 0
-    values = (*PATH_FLAGS, "--limit", "--intent", "--budget-tokens", "--expected-digest", "--receipt", "--backup", "--expected-sha256", "--input", "--system-input", "--model", "--provider", "--profile", "--response-schema", "--endpoint", "--api-key-file", "--max-output-tokens", "--temperature", "--timeout-seconds", "--reasoning-effort", "--cascade", "--query", "--drop", "--id", "--category")
+    values = (*PATH_FLAGS, "--limit", "--intent", "--budget-tokens", "--expected-digest", "--receipt", "--backup", "--expected-sha256", "--input", "--system-input", "--model", "--provider", "--profile", "--response-schema", "--endpoint", "--api-key-file", "--max-output-tokens", "--temperature", "--timeout-seconds", "--reasoning-effort", "--cascade", "--query", "--drop", "--id", "--category", "--key", "--value", "--tags", "--entry-id", "--workflow")
     while index < len(argv):
         arg = argv[index]
         if arg == "--":
@@ -78,12 +78,24 @@ def build_parser():
     for name, choices, help_text in (
         ("studio", ("status", "graphs"), "Inspect graph engineering and source catalog"),
         ("train", ("status", "catalog"), "Inspect research; training is not yet enabled"),
-        ("lab", ("status",), "Inspect boundary; no agent execution"),
-        ("memory", ("status",), "Inspect boundary; no memory writes"),
     ):
         sub = commands.add_parser(name, help=help_text)
         _common(sub)
         sub.add_argument("action", nargs="?", choices=choices, default="status")
+    lab_cmd = commands.add_parser("lab", help="Approval-gated read-only KG/cascade workflow planner and runner")
+    _common(lab_cmd)
+    lab_cmd.add_argument("action", nargs="?", choices=("status", "workflows", "plan", "run"), default="status")
+    lab_cmd.add_argument("--workflow", default=argparse.SUPPRESS, help="Workflow ID for lab plan/run")
+    lab_cmd.add_argument("--approve", action="store_true", default=False, help="Explicitly approve lab run execution")
+    mem_cmd = commands.add_parser("memory", help="Isolated user-auditable memory store (state_dir/memory.db)")
+    _common(mem_cmd)
+    mem_cmd.add_argument("action", nargs="?", choices=("status", "inspect", "record", "recall", "forget"), default="status")
+    mem_cmd.add_argument("--key", default=argparse.SUPPRESS, help="Memory key for memory record")
+    mem_cmd.add_argument("--value", default=argparse.SUPPRESS, help="Memory value for memory record")
+    mem_cmd.add_argument("--tags", default=argparse.SUPPRESS, help="Optional comma-separated tags for memory record")
+    mem_cmd.add_argument("--query", default=argparse.SUPPRESS, help="Search query for memory recall")
+    mem_cmd.add_argument("--entry-id", type=int, default=argparse.SUPPRESS, help="Entry ID for memory forget")
+    mem_cmd.add_argument("--limit", type=int, default=20, help="Max entries for inspect/recall (1-100)")
     providers = commands.add_parser("providers", help="Inspect providers or run bounded local/remote generation")
     _common(providers)
     providers.add_argument("action", nargs="?", choices=("status", "generate"), default="status")
@@ -361,6 +373,23 @@ def dispatch(opts):
                 api_key_file=getattr(opts, "api_key_file", None),
             )
         return services.generate_remote(provider, request)
+    if opts.command == "memory":
+        return services.memory_action(
+            opts.action,
+            key=getattr(opts, "key", None),
+            value=getattr(opts, "value", None),
+            tags=getattr(opts, "tags", ""),
+            query=getattr(opts, "query", None),
+            entry_id=getattr(opts, "entry_id", None),
+            limit=getattr(opts, "limit", 20),
+        )
+    if opts.command == "lab":
+        return services.lab_action(
+            opts.action,
+            workflow=getattr(opts, "workflow", None),
+            approved=bool(getattr(opts, "approve", False)),
+            db_path=getattr(opts, "db", None),
+        )
     if opts.command == "studio" and opts.action == "graphs":
         return services.graph_catalog(services.configured_paths().kg_root)
     if opts.command == "train" and opts.action == "catalog":

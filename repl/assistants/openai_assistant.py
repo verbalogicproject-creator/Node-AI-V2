@@ -15,7 +15,8 @@ import json
 import math
 import os
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Iterator, List, Optional
+import urllib.request
 
 from rich.console import Console
 
@@ -24,6 +25,7 @@ from node_ai.providers import common
 
 ORIGIN = "https://api.openai.com"
 CHAT_COMPLETIONS_URL = ORIGIN + "/v1/chat/completions"
+RESPONSES_URL = ORIGIN + "/v1/responses"
 
 VALID_REASONING_EFFORTS = ("none", "minimal", "low", "medium", "high", "xhigh", "max")
 
@@ -97,6 +99,10 @@ class OpenAIAssistant:
         self._silent = silent
         self._api_key: Optional[str] = None
         self._opener = opener
+        self.api_mode = os.environ.get("NODE_AI_OPENAI_API_MODE", "chat").strip().lower()
+        if self.api_mode not in ("chat", "responses"):
+            self.api_mode = "chat"
+        self.last_response_id: Optional[str] = None
 
         env_model = os.environ.get("NODE_AI_OPENAI_MODEL", "").strip()
         env_effort = os.environ.get("NODE_AI_REASONING_EFFORT", "").strip().lower()
@@ -198,7 +204,7 @@ class OpenAIAssistant:
 
         return base
 
-    def _build_payload(self, mode: str) -> bytes:
+    def _build_payload(self, mode: str, *, stream: bool = False) -> bytes:
         messages = [
             {"role": "developer", "content": self.get_system_prompt(mode)},
             *self.conversation_history,
@@ -209,12 +215,269 @@ class OpenAIAssistant:
             "max_completion_tokens": self.MAX_TOKENS,
             "reasoning_effort": self.reasoning_effort,
         }
+        if stream:
+            payload["stream"] = True
+            payload["stream_options"] = {"include_usage": True}
         # OpenAI reasoning models reject sampling parameters like temperature
         # whenever reasoning_effort is active (anything other than "none").
         return json.dumps(payload, ensure_ascii=True, separators=(",", ":")).encode("utf-8")
 
+    def _build_responses_payload(
+        self,
+        input_data: Any,
+        *,
+        mode: str = "chat",
+        tools: Optional[List[Dict[str, Any]]] = None,
+        previous_response_id: Optional[str] = None,
+        stream: bool = False,
+    ) -> bytes:
+        payload: Dict[str, Any] = {
+            "model": self.MODEL,
+            "instructions": self.get_system_prompt(mode),
+            "input": input_data,
+            "max_output_tokens": self.MAX_TOKENS,
+        }
+        if self.reasoning_effort != "none":
+            payload["reasoning"] = {"effort": self.reasoning_effort}
+        if tools:
+            payload["tools"] = tools
+        if previous_response_id:
+            payload["previous_response_id"] = previous_response_id
+        if stream:
+            payload["stream"] = True
+        return json.dumps(payload, ensure_ascii=True, separators=(",", ":")).encode("utf-8")
+
+    def _record_responses_usage(self, data: Dict[str, Any]) -> None:
+        usage = data.get("usage") if isinstance(data.get("usage"), dict) else {}
+        in_tok = usage.get("input_tokens")
+        out_tok = usage.get("output_tokens")
+        details = usage.get("output_tokens_details")
+        reason_tok = details.get("reasoning_tokens") if isinstance(details, dict) else None
+        if type(in_tok) is int and in_tok >= 0:
+            self.total_input_tokens += in_tok
+        if type(out_tok) is int and out_tok >= 0:
+            self.total_output_tokens += out_tok
+        if type(reason_tok) is int and reason_tok >= 0:
+            self.total_reasoning_tokens += reason_tok
+
+    @staticmethod
+    def _extract_responses_output(data: Dict[str, Any]) -> tuple[str, List[Dict[str, Any]]]:
+        text_parts: List[str] = []
+        tool_calls: List[Dict[str, Any]] = []
+        if isinstance(data.get("output_text"), str) and data["output_text"]:
+            text_parts.append(data["output_text"])
+        for item in data.get("output") or []:
+            if not isinstance(item, dict):
+                continue
+            item_type = item.get("type")
+            if item_type == "function_call":
+                tool_calls.append(item)
+            elif item_type == "message" and not text_parts:
+                for content in item.get("content") or []:
+                    if isinstance(content, dict) and isinstance(content.get("text"), str):
+                        text_parts.append(content["text"])
+        return "".join(text_parts), tool_calls
+
+    def chat_responses(self, user_message: str, kg_context: str = "", mode: str = "chat") -> str:
+        """Send one turn via OpenAI Responses API (`/v1/responses`) with reasoning effort & state chaining."""
+        self._ensure_initialized()
+        if not self.api_available or not self._api_key:
+            return f"OpenAI ({self.MODEL}) setup failed: {self.last_error}. Run --doctor for diagnostics."
+
+        full_message = f"KG Context:\n{kg_context}\n\nUser Question: {user_message}" if kg_context else user_message
+        try:
+            common.assert_exact_origin(RESPONSES_URL, ORIGIN)
+            body = self._build_responses_payload(
+                full_message, mode=mode, previous_response_id=self.last_response_id
+            )
+            result = common.execute_request(
+                RESPONSES_URL,
+                headers={
+                    "Accept": "application/json",
+                    "Authorization": "Bearer " + self._api_key,
+                    "Content-Type": "application/json",
+                },
+                body=body,
+                timeout_seconds=self.TIMEOUT_SECONDS,
+                status_code_map=_STATUS_CODE_MAP,
+                opener=self._opener,
+            )
+            data = json.loads(result.raw.decode("utf-8"))
+            text, _ = self._extract_responses_output(data)
+            self._record_responses_usage(data)
+            if isinstance(data.get("id"), str):
+                self.last_response_id = data["id"]
+            self.conversation_history.append({"role": "user", "content": full_message})
+            self.conversation_history.append({"role": "assistant", "content": text})
+            if len(self.conversation_history) > 20:
+                self.conversation_history = self.conversation_history[-20:]
+            self.live_verified = True
+            self.last_error = None
+            return text
+        except ServiceError as exc:
+            self.last_error = _ERROR_CODE_CATEGORY.get(exc.code, "provider_failed")
+            return f"OpenAI ({self.MODEL}) request failed: {self.last_error}."
+        except Exception:
+            self.last_error = "provider_failed"
+            return f"OpenAI ({self.MODEL}) request failed: {self.last_error}."
+
+    def chat_agentic(self, question: str, db_conn, db_path, *, max_rounds: int = 6) -> str:
+        """Multi-hop read-only KG reasoning via OpenAI Responses API + active reasoning_effort."""
+        from repl.utils.kg_tools import RESPONSES_KG_TOOLS, execute_readonly_kg_tool
+
+        self._ensure_initialized()
+        if not self.api_available or not self._api_key:
+            return f"OpenAI ({self.MODEL}) setup failed: {self.last_error}. Run --doctor for diagnostics."
+
+        prev_id: Optional[str] = None
+        next_input: Any = (
+            "Use the provided read-only Knowledge Graph tools (`kg_query`, `kg_neighbors`, `kg_path`, `kg_stats`) "
+            "to inspect real graph nodes and relationships before answering. Cite node IDs in your final answer.\n\n"
+            f"Question: {question}"
+        )
+        headers = {
+            "Accept": "application/json",
+            "Authorization": "Bearer " + self._api_key,
+            "Content-Type": "application/json",
+        }
+        try:
+            common.assert_exact_origin(RESPONSES_URL, ORIGIN)
+            for _round in range(max(1, min(int(max_rounds), 8))):
+                body = self._build_responses_payload(
+                    next_input,
+                    mode="chat",
+                    tools=RESPONSES_KG_TOOLS,
+                    previous_response_id=prev_id,
+                )
+                result = common.execute_request(
+                    RESPONSES_URL,
+                    headers=headers,
+                    body=body,
+                    timeout_seconds=self.TIMEOUT_SECONDS,
+                    status_code_map=_STATUS_CODE_MAP,
+                    opener=self._opener,
+                )
+                data = json.loads(result.raw.decode("utf-8"))
+                self._record_responses_usage(data)
+                prev_id = data.get("id") if isinstance(data.get("id"), str) else prev_id
+                text, tool_calls = self._extract_responses_output(data)
+                self.live_verified = True
+                self.last_error = None
+                if not tool_calls:
+                    return text or "(No text returned by Responses API.)"
+
+                tool_outputs = []
+                for call in tool_calls:
+                    call_id = str(call.get("call_id") or call.get("id") or "")
+                    fn_name = str(call.get("name") or "")
+                    raw_args = call.get("arguments") or "{}"
+                    try:
+                        parsed_args = json.loads(raw_args) if isinstance(raw_args, str) else dict(raw_args)
+                    except (ValueError, TypeError):
+                        parsed_args = {}
+                    output_json = execute_readonly_kg_tool(fn_name, parsed_args, db_conn, db_path)
+                    tool_outputs.append({
+                        "type": "function_call_output",
+                        "call_id": call_id,
+                        "output": output_json,
+                    })
+                next_input = tool_outputs
+            return "Reached maximum read-only KG tool rounds without a final summary."
+        except ServiceError as exc:
+            self.last_error = _ERROR_CODE_CATEGORY.get(exc.code, "provider_failed")
+            return f"OpenAI ({self.MODEL}) agentic request failed: {self.last_error}."
+        except Exception:
+            self.last_error = "provider_failed"
+            return f"OpenAI ({self.MODEL}) agentic request failed: {self.last_error}."
+
+    def chat_stream(self, user_message: str, kg_context: str = "", mode: str = "chat") -> Iterator[str]:
+        """Yield incremental text tokens via SSE (`stream=True`) over Chat Completions or Responses API."""
+        self._ensure_initialized()
+        if not self.api_available or not self._api_key:
+            yield f"OpenAI ({self.MODEL}) setup failed: {self.last_error}."
+            return
+
+        full_message = f"KG Context:\n{kg_context}\n\nUser Question: {user_message}" if kg_context else user_message
+        use_responses = self.api_mode == "responses"
+        url = RESPONSES_URL if use_responses else CHAT_COMPLETIONS_URL
+        common.assert_exact_origin(url, ORIGIN)
+
+        if not use_responses:
+            self.conversation_history.append({"role": "user", "content": full_message})
+            if len(self.conversation_history) > 20:
+                self.conversation_history = self.conversation_history[-20:]
+            body = self._build_payload(mode, stream=True)
+        else:
+            body = self._build_responses_payload(
+                full_message, mode=mode, previous_response_id=self.last_response_id, stream=True
+            )
+
+        req = urllib.request.Request(
+            url,
+            data=body,
+            headers={
+                "Accept": "text/event-stream",
+                "Authorization": "Bearer " + self._api_key,
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        opener = self._opener or urllib.request.build_opener(common._NoRedirect())
+        chunks: List[str] = []
+        try:
+            with opener.open(req, timeout=self.TIMEOUT_SECONDS) as resp:
+                for raw_line in resp:
+                    line = raw_line.decode("utf-8", errors="replace").strip()
+                    if not line.startswith("data:"):
+                        continue
+                    data_str = line[5:].strip()
+                    if data_str == "[DONE]":
+                        break
+                    try:
+                        event = json.loads(data_str)
+                    except ValueError:
+                        continue
+                    if use_responses:
+                        if event.get("type") == "response.output_text.delta" and isinstance(event.get("delta"), str):
+                            chunks.append(event["delta"])
+                            yield event["delta"]
+                        elif event.get("type") == "response.completed" and isinstance(event.get("response"), dict):
+                            resp_obj = event["response"]
+                            self._record_responses_usage(resp_obj)
+                            if isinstance(resp_obj.get("id"), str):
+                                self.last_response_id = resp_obj["id"]
+                    else:
+                        if isinstance(event.get("usage"), dict):
+                            u = event["usage"]
+                            if type(u.get("prompt_tokens")) is int:
+                                self.total_input_tokens += u["prompt_tokens"]
+                            if type(u.get("completion_tokens")) is int:
+                                self.total_output_tokens += u["completion_tokens"]
+                            det = u.get("completion_tokens_details")
+                            if isinstance(det, dict) and type(det.get("reasoning_tokens")) is int:
+                                self.total_reasoning_tokens += det["reasoning_tokens"]
+                        choices = event.get("choices") or []
+                        if choices:
+                            delta = (choices[0].get("delta") or {}).get("content")
+                            if delta:
+                                chunks.append(delta)
+                                yield delta
+            full_text = "".join(chunks)
+            if use_responses:
+                self.conversation_history.append({"role": "user", "content": full_message})
+            self.conversation_history.append({"role": "assistant", "content": full_text})
+            self.live_verified = True
+            self.last_error = None
+        except Exception:
+            if not use_responses and self.conversation_history and self.conversation_history[-1]["role"] == "user":
+                self.conversation_history.pop()
+            self.last_error = "provider_failed"
+            yield f"\nOpenAI ({self.MODEL}) stream failed: {self.last_error}."
+
     def chat(self, user_message: str, kg_context: str = "", mode: str = "chat") -> str:
         """Send message to OpenAI GPT-6-Luna and return the response text."""
+        if self.api_mode == "responses":
+            return self.chat_responses(user_message, kg_context=kg_context, mode=mode)
         self._ensure_initialized()
 
         if not self.api_available or not self._api_key:
@@ -291,8 +554,9 @@ class OpenAIAssistant:
             return f"OpenAI ({self.MODEL}) request failed: {self.last_error}."
 
     def clear_history(self):
-        """Clear conversation history."""
+        """Clear conversation history and Responses API state chain."""
         self.conversation_history = []
+        self.last_response_id = None
 
     def get_usage_stats(self) -> Dict[str, Any]:
         """Get token usage statistics including reasoning tokens."""

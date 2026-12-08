@@ -227,3 +227,120 @@ class GovernanceCommandsMixin:
         self.console.print(f"\n[bold green]{label} Audit Proposals:[/bold green]")
         self.console.print(Markdown(response))
         self.console.print()
+
+    def do_memory(self, args):
+        """
+        Inspect, record, recall, or forget entries in isolated `state_dir/memory.db`.
+
+        Usage:
+            memory                                Show isolated memory status
+            memory inspect [--limit N]            List recent memory entries
+            memory record <key> :: <value>        Record a user-auditable memory note
+            memory recall <query>                 Search saved memory entries
+            memory forget <id>                    Delete a memory entry by numeric ID
+        """
+        from node_ai import memory_store
+
+        raw = args.strip()
+        parts = raw.split(None, 1)
+        action = parts[0].lower() if parts else "status"
+        rest = parts[1].strip() if len(parts) > 1 else ""
+        protected = [self.config.db_path, self._default_db_path]
+
+        try:
+            if action == "status":
+                info = memory_store.status(self.config.state_dir, protected_sources=protected)
+                self.console.print(Panel(json.dumps(info, indent=2), title="Isolated Memory Store"))
+                return
+            if action == "inspect":
+                limit = 20
+                if "--limit" in rest:
+                    toks = rest.split()
+                    idx = toks.index("--limit")
+                    if idx + 1 < len(toks):
+                        limit = int(toks[idx + 1])
+                data = memory_store.inspect_entries(limit=limit, state_root=self.config.state_dir, protected_sources=protected)
+                entries = data["entries"]
+                if not entries:
+                    self.console.print("[dim]No memory entries recorded yet.[/dim]")
+                    return
+                table = Table(title=f"Memory Entries ({len(entries)})")
+                table.add_column("ID", style="dim", justify="right")
+                table.add_column("Key", style="cyan")
+                table.add_column("Value", style="white")
+                table.add_column("Tags", style="yellow")
+                for e in entries:
+                    table.add_row(str(e["id"]), e["key"], e["value"][:80], e["tags"])
+                self.console.print(table)
+                return
+            if action == "record":
+                if "::" in rest:
+                    k, v = rest.split("::", 1)
+                elif "=" in rest:
+                    k, v = rest.split("=", 1)
+                else:
+                    self.console.print("[yellow]Usage: memory record <key> :: <value>[/yellow]")
+                    return
+                res = memory_store.record(k.strip(), v.strip(), state_root=self.config.state_dir, protected_sources=protected)
+                self.console.print(f"[green]✓[/green] Recorded memory #{res['id']} ({res['key']})")
+                return
+            if action == "recall" and rest:
+                data = memory_store.recall(rest, state_root=self.config.state_dir, protected_sources=protected)
+                matches = data["matches"]
+                if not matches:
+                    self.console.print("[yellow]No matching memory entries.[/yellow]")
+                    return
+                for m in matches:
+                    self.console.print(f"  [cyan]#{m['id']} {m['key']}[/cyan]: {m['value']}")
+                return
+            if action == "forget" and rest.isdigit():
+                res = memory_store.forget(int(rest), state_root=self.config.state_dir, protected_sources=protected)
+                msg = f"[green]✓[/green] Deleted memory #{res['id']}" if res["deleted"] else f"[yellow]Memory #{res['id']} not found.[/yellow]"
+                self.console.print(msg)
+                return
+            self.console.print("[yellow]Usage: memory [status | inspect | record <k> :: <v> | recall <q> | forget <id>][/yellow]")
+        except Exception as exc:
+            self.console.print(f"[red]Memory error: {exc}[/red]")
+
+    def do_lab(self, args):
+        """
+        Inspect, plan, or run approval-gated Stage-2 lab workflows.
+
+        Usage:
+            lab                             List registered lab workflows
+            lab workflows                   List workflows and steps
+            lab plan <workflow_id>          Preview plan without executing
+            lab run <workflow_id> --approve Execute read-only workflow and emit receipt in state_dir/lab/
+        """
+        from node_ai import lab_runner
+
+        parts = args.strip().split()
+        action = parts[0].lower() if parts else "workflows"
+        try:
+            if action in ("status", "workflows"):
+                data = lab_runner.list_workflows()
+                table = Table(title="Stage-2 Approval-Gated Lab Workflows")
+                table.add_column("ID", style="cyan")
+                table.add_column("Effect", style="yellow")
+                table.add_column("Description", style="white")
+                for wf in data["workflows"]:
+                    table.add_row(wf["id"], wf["effect"], wf["description"])
+                self.console.print(table)
+                return
+            if action == "plan" and len(parts) >= 2:
+                plan = lab_runner.plan_workflow(parts[1])
+                self.console.print(Panel(json.dumps(plan, indent=2), title=f"Lab Plan: {parts[1]}"))
+                return
+            if action == "run" and len(parts) >= 2:
+                approved = "--approve" in parts
+                receipt = lab_runner.run_workflow(
+                    parts[1], approved=approved, db_path=self.config.db_path, state_root=self.config.state_dir
+                )
+                self.console.print(
+                    f"[green]✓[/green] Lab workflow '{receipt['workflow_id']}' finished in "
+                    f"{receipt['elapsed_ms']}ms → {receipt['receipt_path']}"
+                )
+                return
+            self.console.print("[yellow]Usage: lab [workflows | plan <id> | run <id> --approve][/yellow]")
+        except Exception as exc:
+            self.console.print(f"[red]{exc}[/red]")

@@ -449,6 +449,18 @@ class HelpSystem:
                 "description": "Enter interactive cascade> mode or run one-shot expert cascade commands",
                 "examples": ["cascade", "cascade experts", "cascade explain"]
             },
+            "memory": {
+                "category": "Governed Workspace",
+                "usage": "memory [status | inspect | record <key> :: <value> | recall <query> | forget <id>]",
+                "description": "Isolated user-auditable memory store under state_dir/memory.db",
+                "examples": ["memory status", "memory record caching :: use 5m TTL", "memory recall caching"]
+            },
+            "lab": {
+                "category": "Governed Workspace",
+                "usage": "lab [workflows | plan <id> | run <id> --approve]",
+                "description": "Approval-gated Stage-2 KG/cascade workflow planner and receipt runner",
+                "examples": ["lab workflows", "lab plan kg-audit", "lab run kg-audit --approve"]
+            },
 
             # KG Management & MCP
             "list_kgs": {

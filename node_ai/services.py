@@ -21,10 +21,10 @@ CAPABILITIES = (
                "Graph inspection only. Existing Production Studio contracts are unchanged."),
     Capability("train", ("status", "catalog"), ("recipes", "run", "compare", "qualify"),
                "Historical research catalog, not newly reproduced model quality or device training."),
-    Capability("lab", ("status",), ("workflows", "run", "cancel", "verify"),
-               "No Stage 2 agent or tool executor is implemented; legacy simulations are not execution."),
-    Capability("memory", ("status",), ("inspect", "record", "recall", "propose", "forget"),
-               "No Stage 2 memory store is created or read. Legacy session state is not migrated."),
+    Capability("lab", ("status", "workflows", "plan", "run"), ("cancel", "verify"),
+               "Approval-gated read-only KG/cascade workflow planner and receipt-emitting runner (state_dir/lab/)."),
+    Capability("memory", ("status", "inspect", "record", "recall", "forget"), ("propose",),
+               "Isolated user-auditable memory store at state_dir/memory.db; source KGs are never mutated."),
     Capability("providers", ("status", "generate"), ("probe", "stream"),
                "Bounded non-streaming generation is available for the local loopback endpoint (default) or, via "
                "--provider, one of nvidia/gemini/anthropic/openai/openrouter; status makes no live/authentication claim."),
@@ -289,6 +289,42 @@ def tools_catalog(category=None):
             "available_categories": list(_cats()),
         }
     return catalog_summary()
+
+
+def memory_action(action, *, key=None, value=None, tags="", query=None, entry_id=None, limit=20):
+    """Dispatch isolated Stage-2 memory operations under state_dir/memory.db."""
+    from . import memory_store
+    if action == "status":
+        return {**capability("memory"), **memory_store.status()}
+    if action == "inspect":
+        return memory_store.inspect_entries(limit=limit)
+    if action == "record":
+        return memory_store.record(key or "", value or "", tags=tags or "")
+    if action == "recall":
+        return memory_store.recall(query or "", limit=limit)
+    if action == "forget":
+        if entry_id is None:
+            raise ServiceError("INVALID_ARGUMENT", "memory forget requires --entry-id ID.", 2)
+        return memory_store.forget(int(entry_id))
+    raise ServiceError("INVALID_ARGUMENT", f"Unsupported memory action '{action}'.", 2)
+
+
+def lab_action(action, *, workflow=None, approved=False, db_path=None):
+    """Dispatch approval-gated Stage-2 lab workflow operations."""
+    from . import lab_runner
+    if action == "status":
+        return {**capability("lab"), "workflow_count": len(lab_runner.WORKFLOWS)}
+    if action == "workflows":
+        return lab_runner.list_workflows()
+    if action == "plan":
+        if not workflow:
+            raise ServiceError("INVALID_ARGUMENT", "lab plan requires --workflow ID.", 2)
+        return lab_runner.plan_workflow(workflow)
+    if action == "run":
+        if not workflow:
+            raise ServiceError("INVALID_ARGUMENT", "lab run requires --workflow ID.", 2)
+        return lab_runner.run_workflow(workflow, approved=bool(approved), db_path=db_path)
+    raise ServiceError("INVALID_ARGUMENT", f"Unsupported lab action '{action}'.", 2)
 
 
 def generate_text(request, *, endpoint=None, api_key_file=None):
