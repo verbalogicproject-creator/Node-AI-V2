@@ -181,6 +181,10 @@ class SystemCommandsMixin:
             self.console.print("[dim]Type 'exit' to return to terminal mode.[/dim]\n")
             return
 
+        if args.lower() == "os":
+            self.do_os("")
+            return
+
         if args.lower() == "cascade":
             if self.current_mode == "cascade":
                 self.console.print("[dim]Already in cascade mode.[/dim]")

@@ -22,8 +22,14 @@ ROLE_MODEL_MAP: Dict[str, str] = {
     "router": "qwen35-router",
     "fast_rag": "lfm25-8b",
     "codegen_viz": "llama31-8b",
+    "coder_local": "llama31-8b-q4",
+    "os_agent": "llama31-8b-q4",
+    "moe_heavy": "minicpm5-15b",
     "long_ctx": "qwen25-1m",
     "critic": "gemma4-e4b",
+    "helper_light": "gemma4-e2b",
+    "embedder": "qwen3-embed",
+    "embedder_multilingual": "bge-m3-embed",
 }
 
 

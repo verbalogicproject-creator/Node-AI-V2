@@ -2,9 +2,11 @@
 # Tuned for NVIDIA GeForce RTX 3060 (12 GB VRAM) on loopback http://127.0.0.1:8090
 #
 # Concurrency Groups:
-#   - compact: qwen35-router (2.71 GB) + gemma4-e4b (4.77 GB, 2 KV heads) = ~7.5 GB VRAM
-#              Both can co-reside simultaneously on 12 GB VRAM!
-#   - heavy  : lfm25-8b (8.39 GB), llama31-8b (7.95 GB), qwen25-1m (7.54 GB), qwen25-1m-ultra
+#   - compact: qwen3-embed (0.60 GB) + qwen35-router (2.71 GB) + llama31-8b-q4 (4.65 GB) = 7.96 GB VRAM
+#              All 3 co-reside simultaneously on 12 GB VRAM with ZERO swap delay for OS Harness!
+#   - light  : gemma4-e4b (4.77 GB), gemma4-e2b (2.97 GB), qwen35-4b-q8 (4.30 GB), bge-m3-embed (0.41 GB)
+#   - heavy  : minicpm5-15b (8.49 GB MoE 512K), lfm25-8b (8.39 GB MoE), llama31-8b (7.95 GB Q8_0),
+#              qwen25-1m (7.54 GB), qwen25-1m-ultra (hybrid CPU+GPU)
 #              Swapped exclusively so each runs cleanly at full speed within 12 GB VRAM.
 #
 # Launch: .\scripts\start-local-models.ps1 -Mode swap
@@ -16,18 +18,48 @@ groups:
     swap: false
     exclusive: false
     members:
+      - qwen3-embed
       - qwen35-router
+      - llama31-8b-q4
+  light:
+    swap: true
+    exclusive: false
+    members:
       - gemma4-e4b
+      - gemma4-e2b
+      - qwen35-4b-q8
+      - bge-m3-embed
   heavy:
     swap: true
     exclusive: true
     members:
+      - minicpm5-15b
       - lfm25-8b
       - llama31-8b
       - qwen25-1m
       - qwen25-1m-ultra
 
 models:
+  qwen3-embed:
+    cmd: >
+      llama-server
+      --model D:/RAG-pipeline/models/Qwen3-Embedding-0.6B-Q8_0.gguf
+      --port ${PORT}
+      --host 127.0.0.1
+      -c 8192 -np 4 -b 2048 -ub 2048
+      -ngl 99 --embedding --pooling last
+    aliases:
+      - embed
+
+  bge-m3-embed:
+    cmd: >
+      llama-server
+      --model D:/RAG-pipeline/models/bge-m3-Q4_K_M.gguf
+      --port ${PORT}
+      --host 127.0.0.1
+      -c 8192 -np 4 -b 2048 -ub 2048
+      -ngl 99 --embedding --pooling cls
+
   qwen35-router:
     cmd: >
       llama-server
@@ -39,6 +71,35 @@ models:
     aliases:
       - qwen-4b
 
+  qwen35-4b-q8:
+    cmd: >
+      llama-server
+      --model D:/RAG-pipeline/models/qwen3.5-4b/Qwen_Qwen3.5-4B-Q8_0.gguf
+      --port ${PORT}
+      --host 127.0.0.1
+      -c 16384 -np 2 -b 1024 -ub 1024
+      -ngl 99 --flash-attn on --reasoning-budget 0
+
+  llama31-8b-q4:
+    cmd: >
+      llama-server
+      --model D:/RAG-pipeline/models/models2/Llama-3.1-8B-Instruct-UD-Q4_K_XL.gguf
+      --port ${PORT}
+      --host 127.0.0.1
+      -c 16384 -np 2 -b 1024 -ub 1024
+      -ngl 99 --flash-attn on --jinja -ctk q8_0 -ctv q8_0
+    aliases:
+      - os-local
+
+  gemma4-e2b:
+    cmd: >
+      llama-server
+      --model D:/RAG-pipeline/models/gemma-4-E2B-it-UD-Q4_K_XL.gguf
+      --port ${PORT}
+      --host 127.0.0.1
+      -c 16384 -np 2 -b 1024 -ub 1024
+      -ngl 99 --flash-attn on
+
   gemma4-e4b:
     cmd: >
       llama-server
@@ -47,6 +108,17 @@ models:
       --host 127.0.0.1
       -c 16384 -np 2 -b 1024 -ub 1024
       -ngl 99 --flash-attn on
+
+  minicpm5-15b:
+    cmd: >
+      llama-server
+      --model D:/RAG-pipeline/models/MiniCPM5-15B-A2.5B-Q4_K_M.gguf
+      --port ${PORT}
+      --host 127.0.0.1
+      -c 32768 -np 1 -b 1024 -ub 1024
+      -ngl 99 --flash-attn on --jinja -ctk q8_0 -ctv q8_0
+    aliases:
+      - minicpm5
 
   lfm25-8b:
     cmd: >

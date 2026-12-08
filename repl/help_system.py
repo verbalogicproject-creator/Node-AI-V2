@@ -203,17 +203,17 @@ class HelpSystem:
                 ]
             },
 
-            # Code Generation (Day 2)
+            # Code Generation
             "code": {
                 "category": "Code Generation",
-                "usage": "code <description>",
-                "description": "Generate code using StarCoder2-3B with code_kg context (Day 2 feature)",
+                "usage": "code [--local [<alias>]] <description>",
+                "description": "Generate production code using active LLM (GPT-6-Luna) or local GGUF (llama31-8b-q4 / llama31-8b / minicpm5-15b) grounded in code_kg.db",
                 "examples": [
                     "code how to parse JSON file",
-                    "code upload file with progress bar",
-                    "code create REST API endpoint"
+                    "code --local upload file with progress bar",
+                    "code --local minicpm5-15b create REST API endpoint"
                 ],
-                "notes": "Uses 7,183+ extracted entities as context. Lazy-loaded on first use. Works with or without StarCoder2 model (graceful mock fallback).",
+                "notes": "Uses code_kg.db when available (falls back to active KG). --local routes to LocalModelRouter without changing your active REPL model.",
                 "natural_language": [
                     '"how do i parse JSON" → code how do i parse JSON',
                     '"generate code for file upload" → code file upload'

@@ -5,7 +5,7 @@ Enables REPL to answer questions about itself using its own documentation.
 
 Implements recursive self-documentation:
 - Day 1 + Day 2 documentation indexed
-- User manuals (StarCoder2, Interactive Mode) indexed
+- User manuals (Interactive Mode, OS Harness) indexed
 - Implementation summaries indexed
 - Question detection and relevant doc extraction
 """
@@ -37,7 +37,6 @@ class DocumentationSearcher:
             "DAY_2_PHASE_1_FINAL_SUMMARY.md",
             "DAY_2_HELP_SYSTEM_COMPLETE.md",
             "DAY_2_QUICK_REFERENCE.md",
-            "USER_MANUAL_STARCODER2.md",
             "USER_MANUAL_INTERACTIVE_MODE.md",
         ]
 
@@ -231,7 +230,7 @@ class DocumentationSearcher:
             "**Core Capabilities:**",
             "• Graph Navigation: 2,500+ nodes with perceptual reasoning",
             "• Semantic Search: LSH-based similarity search (<50ms)",
-            "• Code Generation: StarCoder2-3B with 7,183+ code entities",
+            "• Code Generation: GPT-6-Luna & local GGUFs (llama31-8b-q4 / minicpm5-15b) with code_kg.db",
             "• Session Persistence: --interactive mode saves state across sessions",
             "• Terminal Access: Run shell commands with !<command>",
             "• Natural Language: Use plain English queries",
@@ -243,7 +242,7 @@ class DocumentationSearcher:
             "path, pattern, predict, replay, export, stats, errors, learn",
             "",
             "**Day 2 Features:**",
-            "code <description> - Generate code using StarCoder2",
+            "code [--local] <description> - Generate code using active LLM or local GGUF",
             "!<command> - Run terminal commands without leaving REPL",
             "--interactive - Session persistence and continuity",
             "Natural language queries - Ask in plain English",

@@ -61,4 +61,5 @@ class REPLConfig:
                 'list_kgs', 'use', 'current_kg', 'explore',
                 'chat', 'ask', 'codegen', 'viz3d', 'ai_stats', 'haiku_stats',
                 'auth', 'model',
+                'os', 'agent', 'agent_mode', 'summarize', 'scaffold', 'review',
             ]

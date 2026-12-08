@@ -618,6 +618,114 @@
       "arguments": []
     },
     {
+      "id": "os",
+      "cli_prefix": [
+        "os"
+      ],
+      "effect": "provider-request",
+      "enabled": false,
+      "description": "Conversational OS Harness invokes models/tools directly and is never recursively model-routable.",
+      "arguments": []
+    },
+    {
+      "id": "summarize",
+      "cli_prefix": [
+        "summarize"
+      ],
+      "effect": "read-only",
+      "enabled": true,
+      "description": "Summarize active KG, workspace path, or multi-KG topic.",
+      "arguments": [
+        {
+          "name": "target",
+          "kind": "text",
+          "required": true,
+          "positional": true,
+          "option": null,
+          "choices": [],
+          "minimum": null,
+          "maximum": null,
+          "max_length": 512
+        },
+        {
+          "name": "offline",
+          "kind": "boolean",
+          "required": false,
+          "positional": false,
+          "option": "--offline",
+          "choices": [],
+          "minimum": null,
+          "maximum": null,
+          "max_length": null
+        },
+        {
+          "name": "local",
+          "kind": "boolean",
+          "required": false,
+          "positional": false,
+          "option": "--local",
+          "choices": [],
+          "minimum": null,
+          "maximum": null,
+          "max_length": null
+        }
+      ]
+    },
+    {
+      "id": "scaffold",
+      "cli_prefix": [
+        "scaffold"
+      ],
+      "effect": "local-file-write",
+      "enabled": false,
+      "description": "Scaffolding writes files when approved and is never model-routable.",
+      "arguments": []
+    },
+    {
+      "id": "review",
+      "cli_prefix": [
+        "review"
+      ],
+      "effect": "read-only",
+      "enabled": true,
+      "description": "Run deterministic Python AST + KG code review on a path.",
+      "arguments": [
+        {
+          "name": "path",
+          "kind": "text",
+          "required": true,
+          "positional": true,
+          "option": null,
+          "choices": [],
+          "minimum": null,
+          "maximum": null,
+          "max_length": 512
+        },
+        {
+          "name": "offline",
+          "kind": "boolean",
+          "required": false,
+          "positional": false,
+          "option": "--offline",
+          "choices": [],
+          "minimum": null,
+          "maximum": null,
+          "max_length": null
+        },
+        {
+          "name": "local",
+          "kind": "boolean",
+          "required": false,
+          "positional": false,
+          "option": "--local",
+          "choices": [],
+          "minimum": null,
+          "maximum": null,
+          "max_length": null
+        }
+      ]
+    },
+    {
       "id": "atlas.status",
       "cli_prefix": [
         "atlas",

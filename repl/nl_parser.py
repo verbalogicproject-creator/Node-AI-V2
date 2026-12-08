@@ -96,7 +96,7 @@ class NaturalLanguageParser:
                 "description": "Explore from node"
             },
 
-            # Code generation patterns (StarCoder2 integration)
+            # Code generation patterns (active LLM / local GGUF + code_kg)
             {
                 "regex": r"(?:generate|write|create)\s+code\s+(?:for|to)\s+(.+)",
                 "command": "code {match_1}",
@@ -251,7 +251,7 @@ class NaturalLanguageParser:
             "follow": "Navigate along a specific edge type",
             "back": "Return to the previous node",
             "path": "Find shortest path between two nodes",
-            "code": "Generate code using StarCoder2",
+            "code": "Generate code using active LLM or local GGUF with code_kg context",
             "predict": "Predict next likely nodes",
             "pattern": "Discover or display usage patterns",
             "replay": "Replay or list recorded sessions",

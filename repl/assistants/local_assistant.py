@@ -20,6 +20,20 @@ from node_ai import local_endpoint
 DEFAULT_LOCAL_ENDPOINT = "http://127.0.0.1:8090"
 
 LOCAL_MODEL_ALIASES: Dict[str, Dict[str, Any]] = {
+    "llama31-8b-q4": {
+        "model": "llama31-8b-q4",
+        "file": "models2/Llama-3.1-8B-Instruct-UD-Q4_K_XL.gguf",
+        "role": "4.65 GB zero-swap co-resident OS Harness tool-calling & local codegen (--jinja)",
+        "max_tokens": 2048,
+        "temperature": 0.2,
+    },
+    "minicpm5-15b": {
+        "model": "minicpm5-15b",
+        "file": "MiniCPM5-15B-A2.5B-Q4_K_M.gguf",
+        "role": "8.49 GB 15B MoE (2.5B active, 2 KV heads, 512K ctx) flagship local reasoning & coding",
+        "max_tokens": 2048,
+        "temperature": 0.2,
+    },
     "lfm25-8b": {
         "model": "lfm25-8b",
         "file": "LFM2.5-8B-A1B-Q8_0.gguf",
@@ -30,7 +44,7 @@ LOCAL_MODEL_ALIASES: Dict[str, Dict[str, Any]] = {
     "llama31-8b": {
         "model": "llama31-8b",
         "file": "Meta-Llama-3.1-8B-Instruct-Q8_0.gguf",
-        "role": "Dense 8B codegen, tool-calling & instruction following",
+        "role": "Dense 8B Q8_0 codegen, tool-calling & instruction following (--jinja)",
         "max_tokens": 2048,
         "temperature": 0.2,
     },
@@ -51,7 +65,14 @@ LOCAL_MODEL_ALIASES: Dict[str, Dict[str, Any]] = {
     "gemma4-e4b": {
         "model": "gemma4-e4b",
         "file": "gemma-4-E4B-it-UD-Q4_K_XL.gguf",
-        "role": "Lightweight 4B-effective low-KV-cache chat & planner",
+        "role": "Lightweight 4B-effective low-KV-cache chat, critic & planner",
+        "max_tokens": 2048,
+        "temperature": 0.3,
+    },
+    "gemma4-e2b": {
+        "model": "gemma4-e2b",
+        "file": "gemma-4-E2B-it-UD-Q4_K_XL.gguf",
+        "role": "2.97 GB ultra-light 1-KV-head helper (co-loads with heavy models)",
         "max_tokens": 2048,
         "temperature": 0.3,
     },
@@ -60,6 +81,27 @@ LOCAL_MODEL_ALIASES: Dict[str, Dict[str, Any]] = {
         "file": "Qwen3.5-4B-UD-Q4_K_XL.gguf",
         "role": "2.71 GB strict JSON command router & classifier (reasoning-budget=0)",
         "max_tokens": 512,
+        "temperature": 0.0,
+    },
+    "qwen35-4b-q8": {
+        "model": "qwen35-4b-q8",
+        "file": "qwen3.5-4b/Qwen_Qwen3.5-4B-Q8_0.gguf",
+        "role": "4.30 GB high-precision Q8_0 JSON router & extractor (262K ctx)",
+        "max_tokens": 1024,
+        "temperature": 0.0,
+    },
+    "qwen3-embed": {
+        "model": "qwen3-embed",
+        "file": "Qwen3-Embedding-0.6B-Q8_0.gguf",
+        "role": "0.60 GB always-resident 1024-D dense semantic embedder (--embedding --pooling last)",
+        "max_tokens": 0,
+        "temperature": 0.0,
+    },
+    "bge-m3-embed": {
+        "model": "bge-m3-embed",
+        "file": "bge-m3-Q4_K_M.gguf",
+        "role": "0.41 GB multilingual 1024-D dense semantic embedder (--embedding --pooling cls)",
+        "max_tokens": 0,
         "temperature": 0.0,
     },
 }

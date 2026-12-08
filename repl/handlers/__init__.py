@@ -16,6 +16,7 @@ from .system_cmds import SystemCommandsMixin
 from .tools_cmds import ToolsCommandsMixin
 from .governance_cmds import GovernanceCommandsMixin
 from .local_workflows_cmds import LocalWorkflowsCommandsMixin
+from .os_cmds import OSCommandsMixin
 
 __all__ = [
     "InputDispatchMixin",
@@ -35,4 +36,5 @@ __all__ = [
     "ToolsCommandsMixin",
     "GovernanceCommandsMixin",
     "LocalWorkflowsCommandsMixin",
+    "OSCommandsMixin",
 ]

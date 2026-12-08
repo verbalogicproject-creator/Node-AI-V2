@@ -336,9 +336,9 @@ class CapabilitiesDiscovery:
         },
         'code': {
             'category': 'Code Generation',
-            'description': 'Generate code using StarCoder2-3B with KG context',
-            'combines_with': ['query', 'pattern', 'codegen'],
-            'keywords': ['starcoder', 'local', 'code', 'generate']
+            'description': 'Generate code using active LLM (GPT-6-Luna) or local GGUF (llama31-8b-q4 / minicpm5-15b) with KG context',
+            'combines_with': ['query', 'pattern', 'codegen', 'review', 'scaffold'],
+            'keywords': ['local', 'code', 'generate', 'llama31', 'luna']
         },
         'compose': {
             'category': 'Code Generation',

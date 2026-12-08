@@ -16,7 +16,7 @@ PATH_FLAGS = ("--kg-root", "--db", "--env-file", "--state-dir")
 def option_positions(argv):
     """Option tokens before --, excluding values consumed by known options."""
     index = 0
-    values = (*PATH_FLAGS, "--limit", "--intent", "--budget-tokens", "--expected-digest", "--receipt", "--backup", "--expected-sha256", "--input", "--system-input", "--model", "--provider", "--profile", "--response-schema", "--endpoint", "--api-key-file", "--max-output-tokens", "--temperature", "--timeout-seconds", "--reasoning-effort", "--cascade", "--query", "--drop", "--id", "--category", "--key", "--value", "--tags", "--entry-id", "--workflow", "--prompt", "--center", "--mode", "--max-nodes", "--top-kgs", "--name", "--max-proposals")
+    values = (*PATH_FLAGS, "--limit", "--intent", "--budget-tokens", "--expected-digest", "--receipt", "--backup", "--expected-sha256", "--input", "--system-input", "--model", "--provider", "--profile", "--response-schema", "--endpoint", "--api-key-file", "--max-output-tokens", "--temperature", "--timeout-seconds", "--reasoning-effort", "--cascade", "--query", "--drop", "--id", "--category", "--key", "--value", "--tags", "--entry-id", "--workflow", "--prompt", "--center", "--mode", "--max-nodes", "--top-kgs", "--name", "--max-proposals", "--out")
     while index < len(argv):
         arg = argv[index]
         if arg == "--":
@@ -177,6 +177,28 @@ def build_parser():
     bridge_cmd.add_argument("kg_b", help="Second read-only KG path")
     bridge_cmd.add_argument("--max-proposals", type=int, default=25, help="Max bridge proposals (1-50)")
     bridge_cmd.add_argument("--offline", action="store_true", default=False, help="Use deterministic lexical/Jaccard matching only")
+    os_cmd = commands.add_parser("os", help="Run one conversational OS Harness turn (GPT-6-Luna or local --jinja)")
+    _common(os_cmd)
+    os_cmd.add_argument("request", help="Natural-language request for the OS Harness")
+    os_cmd.add_argument("--local", action="store_true", default=False, help="Force local tool-calling model (llama31-8b-q4)")
+    os_cmd.add_argument("--approve", action="store_true", default=False, help="Approve Tier-3 host-mutating tools")
+    sum_cmd = commands.add_parser("summarize", help="Summarize active KG, file/folder, or multi-KG topic")
+    _common(sum_cmd)
+    sum_cmd.add_argument("target", help="Target: kg | <path> | topic:<query>")
+    sum_cmd.add_argument("--offline", action="store_true", default=False, help="Deterministic extractive outline only")
+    sum_cmd.add_argument("--local", action="store_true", default=False, help="Use local long-context model (qwen25-1m)")
+    scaf_cmd = commands.add_parser("scaffold", help="Generate KG-grounded multi-file project blueprint (approval-gated write)")
+    _common(scaf_cmd)
+    scaf_cmd.add_argument("spec", help="Project/module specification")
+    scaf_cmd.add_argument("--out", required=True, help="Destination output directory")
+    scaf_cmd.add_argument("--offline", action="store_true", default=False, help="Use deterministic package blueprint")
+    scaf_cmd.add_argument("--local", action="store_true", default=False, help="Use local coder model (llama31-8b-q4)")
+    scaf_cmd.add_argument("--approve", action="store_true", default=False, help="Explicitly write scaffolded files to disk")
+    rev_cmd = commands.add_parser("review", help="Run deterministic Python AST + KG-grounded code review")
+    _common(rev_cmd)
+    rev_cmd.add_argument("path", help="Python file or directory to review")
+    rev_cmd.add_argument("--offline", action="store_true", default=False, help="Static AST review only (no LLM)")
+    rev_cmd.add_argument("--local", action="store_true", default=False, help="Use local critic model (gemma4-e4b)")
     atlas = commands.add_parser("atlas", help="Inspect or query the official freshness-checking Atlas")
     _common(atlas)
     atlas.add_argument("action", nargs="?", choices=("status", "check", "context"), default="status")
@@ -345,6 +367,32 @@ def dispatch(opts):
             opts.kg_b,
             offline=bool(getattr(opts, "offline", False)),
             max_proposals=getattr(opts, "max_proposals", 25),
+        )
+    if opts.command == "os":
+        return services.run_os_request(
+            opts.request,
+            local=bool(getattr(opts, "local", False)),
+            approved=bool(getattr(opts, "approve", False)),
+        )
+    if opts.command == "summarize":
+        return services.summarize_workflow(
+            opts.target,
+            offline=bool(getattr(opts, "offline", False)),
+            local=bool(getattr(opts, "local", False)),
+        )
+    if opts.command == "scaffold":
+        return services.scaffold_workflow(
+            opts.spec,
+            opts.out,
+            offline=bool(getattr(opts, "offline", False)),
+            local=bool(getattr(opts, "local", False)),
+            approved=bool(getattr(opts, "approve", False)),
+        )
+    if opts.command == "review":
+        return services.review_workflow(
+            opts.path,
+            offline=bool(getattr(opts, "offline", False)),
+            local=bool(getattr(opts, "local", False)),
         )
     if opts.command == "playground":
         if opts.action == "runtime":

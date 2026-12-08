@@ -293,21 +293,28 @@ class ToolsCommandsMixin:
 
     def do_index_kg(self, args):
         """
-        Build isolated TF-IDF and/or KG miner indexes under `state_dir/` (source KG stays read-only).
+        Build isolated TF-IDF, dense local embeddings, and/or KG miner indexes under `state_dir/`.
 
         Usage:
-            index_kg                     Build TF-IDF index + core miners (topology, community, anomaly, fts_topic)
-            index_kg --tfidf             Build isolated TF-IDF index only
-            index_kg --miners core|all   Run core or all single-KG miners into state_dir/miner_results.db
+            index_kg                                       Build TF-IDF + core miners
+            index_kg --tfidf                               Build isolated TF-IDF index only
+            index_kg --embeddings [--embed-model <alias>]  Build local dense vector index (qwen3-embed / bge-m3-embed)
+            index_kg --miners core|all                     Run core or all single-KG miners into state_dir/miner_results.db
         """
         parts = args.strip().split()
         run_tfidf = "--tfidf" in parts or not parts
+        run_embed = "--embeddings" in parts
         run_miners = "--miners" in parts or not parts
         miner_scope = "core"
+        embed_model = "qwen3-embed"
         if "--miners" in parts:
             idx = parts.index("--miners")
             if idx + 1 < len(parts):
                 miner_scope = parts[idx + 1].lower()
+        if "--embed-model" in parts:
+            idx = parts.index("--embed-model")
+            if idx + 1 < len(parts):
+                embed_model = parts[idx + 1].strip()
 
         self.console.print(f"[bold cyan]Indexing KG:[/bold cyan] {Path(self.config.db_path).name} [dim](source strictly read-only)[/dim]")
         if run_tfidf:
@@ -318,6 +325,18 @@ class ToolsCommandsMixin:
                 f"  [green]✓[/green] TF-IDF index built: {stats['docs']:,} docs, "
                 f"{stats['terms']:,} terms ({ms}ms) → {stats['index_path']}"
             )
+        if run_embed:
+            from repl.utils.kg_retriever import build_dense_embedding_index
+            try:
+                t0 = time.perf_counter()
+                estats = build_dense_embedding_index(self.db_conn, self.config.db_path, self.config.state_dir, model=embed_model)
+                ms = round((time.perf_counter() - t0) * 1000.0, 1)
+                self.console.print(
+                    f"  [green]✓[/green] Dense embeddings ({estats['model']}, {estats['dim']}D): "
+                    f"{estats['docs']:,} nodes ({ms}ms) → {estats['index_path']}"
+                )
+            except Exception as exc:
+                self.console.print(f"  [yellow]Dense embedding index skipped ({exc}). Start qwen3-embed via llama-swap.[/yellow]")
         if run_miners:
             self.do_mine(f"run {miner_scope}")
 

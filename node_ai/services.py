@@ -54,6 +54,14 @@ CAPABILITIES = (
                "Ingest Markdown/Python/JSON sources into a fresh SQLite KG under state_dir/built_kgs/ (source files read-only)."),
     Capability("bridge-kgs", ("run",), (),
                "Compare two read-only KGs and write cross-KG bridge edge proposals under state_dir/proposals/."),
+    Capability("os", ("run",), (),
+               "Conversational OS Harness operating Node-AI-V2 via 20 permission-tiered tools (GPT-6-Luna or local --jinja)."),
+    Capability("summarize", ("run",), (),
+               "Summarize the active KG, a workspace file/folder, or a multi-KG topic (with --offline deterministic outline)."),
+    Capability("scaffold", ("run",), (),
+               "Generate a KG-grounded multi-file project blueprint and write only when --approve is explicitly passed."),
+    Capability("review", ("run",), (),
+               "Run deterministic Python AST + KG-grounded code review on a file or directory."),
 )
 
 
@@ -430,3 +438,86 @@ def research_catalog():
             "objective": {"current_parameters": "0.1M–4M", "target": "Approximately 100M-class defined-task capabilities",
                           "evaluation_tracks": ["model-only", "retrieval-and-tool-assisted-system"],
                           "equivalence_established": False}}
+
+
+def run_os_request(request_text: str, *, local: bool = False, approved: bool = False):
+    from node_ai.os_harness import OSHarnessContext, OSHarnessSession
+    from node_ai_runtime import PROJECT_ROOT, state_dir as runtime_state_dir
+    from repl.assistants import LocalModelRouter, OpenAIAssistant
+
+    paths = configured_paths()
+    llm = LocalModelRouter().for_role("os_agent") if local else OpenAIAssistant()
+    ctx = OSHarnessContext(
+        db_path=paths.node_ai,
+        state_dir=runtime_state_dir(),
+        kg_root=paths.kg_root,
+        workspace_root=PROJECT_ROOT,
+        approval_callback=(lambda _n, _p, _a: bool(approved)),
+    )
+    session = OSHarnessSession(llm, ctx)
+    res = session.run_turn(request_text)
+    return {
+        "schema_version": "node-ai-os-turn-v1",
+        "backend": res.backend,
+        "rounds": res.rounds,
+        "trace": res.trace,
+        "answer": res.answer,
+    }
+
+
+def summarize_workflow(target: str, *, offline: bool = False, local: bool = False):
+    from node_ai.workflows.productivity import summarize_target
+    from node_ai_runtime import PROJECT_ROOT, state_dir as runtime_state_dir
+
+    paths = configured_paths()
+    llm = None
+    if not offline:
+        from repl.assistants import LocalModelRouter, OpenAIAssistant
+        llm = LocalModelRouter().for_role("long_ctx") if local else OpenAIAssistant()
+    return summarize_target(
+        target,
+        db_path=paths.node_ai,
+        kg_root=paths.kg_root,
+        workspace_root=PROJECT_ROOT,
+        state_root=runtime_state_dir(),
+        llm=llm,
+        offline=offline,
+    )
+
+
+def scaffold_workflow(spec: str, out_dir: str, *, offline: bool = False, local: bool = False, approved: bool = False):
+    from node_ai.workflows.productivity import scaffold_project
+    from node_ai_runtime import PROJECT_ROOT
+
+    paths = configured_paths()
+    llm = None
+    if not offline:
+        from repl.assistants import LocalModelRouter, OpenAIAssistant
+        llm = LocalModelRouter().for_role("coder_local") if local else OpenAIAssistant()
+    return scaffold_project(
+        spec,
+        out_dir,
+        db_path=paths.node_ai,
+        workspace_root=PROJECT_ROOT,
+        llm=llm,
+        offline=offline,
+        approved=approved,
+    )
+
+
+def review_workflow(target_path: str, *, offline: bool = False, local: bool = False):
+    from node_ai.workflows.productivity import review_code_path
+    from node_ai_runtime import PROJECT_ROOT
+
+    paths = configured_paths()
+    llm = None
+    if not offline:
+        from repl.assistants import LocalModelRouter, OpenAIAssistant
+        llm = LocalModelRouter().for_role("critic") if local else OpenAIAssistant()
+    return review_code_path(
+        target_path,
+        db_path=paths.node_ai,
+        workspace_root=PROJECT_ROOT,
+        llm=llm,
+        offline=offline,
+    )

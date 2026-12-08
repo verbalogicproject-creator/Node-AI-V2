@@ -39,6 +39,7 @@ from repl.handlers import (
     KGManagementCommandsMixin,
     LocalWorkflowsCommandsMixin,
     MLCommandsMixin,
+    OSCommandsMixin,
     PatternCommandsMixin,
     PerceptualCommandsMixin,
     SessionCommandsMixin,
@@ -81,6 +82,7 @@ class NodeAIREPL(
     ToolsCommandsMixin,
     GovernanceCommandsMixin,
     LocalWorkflowsCommandsMixin,
+    OSCommandsMixin,
     SystemCommandsMixin,
     InputDispatchMixin,
     cmd.Cmd,
@@ -147,10 +149,11 @@ class NodeAIREPL(
         self.last_query_results = []
         self.last_query_text = ""
 
-        # StarCoder2 REPL integration & Wave 2/3 state
-        self.starcoder_repl = None
+        # OS Harness & Wave 2/3 state
         self.active_inference_profile = None
         self.smart_router_enabled = False
+        self.agent_mode = False
+        self._os_session = None
 
         # Autocomplete vocabulary
         autocomplete_words = self.config.commands + [
@@ -159,11 +162,13 @@ class NodeAIREPL(
             "--all", "--max", "--save", "--labels", "--tfidf", "--miners",
             "--task", "--k", "--no-llm", "--agentic", "--json", "--rounds",
             "--mode", "--center", "--name", "--top-kgs", "--limit", "--full",
-            "--local", "--critic", "--escalate-cloud", "--approve",
+            "--local", "--critic", "--escalate-cloud", "--approve", "--embeddings", "--out",
             "mermaid", "dot", "svg", "dashboard",
             "--algorithm", "dijkstra", "bfs",
             "router-strict", "extract-structured", "answer-grounded", "plan", "creative", "chat",
-            "lfm25-8b", "llama31-8b", "qwen25-1m", "qwen25-1m-ultra", "gemma4-e4b", "qwen35-router",
+            "lfm25-8b", "llama31-8b", "llama31-8b-q4", "minicpm5-15b",
+            "qwen25-1m", "qwen25-1m-ultra", "gemma4-e4b", "gemma4-e2b",
+            "qwen35-router", "qwen35-4b-q8", "qwen3-embed", "bge-m3-embed",
             "openai", "effort", "local", "nvidia", "openrouter", "claude", "gemini",
             "requires", "enables", "optimizes", "implements", "uses",
             "claude_api_feature", "pattern", "category", "atomic_capability",
@@ -221,11 +226,13 @@ class NodeAIREPL(
         self.terminal_prompt = "> "
         self.nai_prompt = "nai> "
         self.cascade_prompt = "cascade> "
+        self.os_prompt = "os> "
         self.cascade_id = "research-ledger"
         self._mode_prompts = {
             "terminal": self.terminal_prompt,
             "nai": self.nai_prompt,
             "cascade": self.cascade_prompt,
+            "os": self.os_prompt,
         }
 
         # Meta-menu generator for story-driven interviews
@@ -324,7 +331,6 @@ class NodeAIREPL(
         self._current_tables = {"nodes": "nodes", "edges": "edges"}
         self.last_query_results, self.last_query_text = [], ""
         self.current_menu, self.menu_mode = None, False
-        self.starcoder_repl = None
         self._enhance_autocomplete_for_schema()
 
         for previous in old:
@@ -413,8 +419,8 @@ class NodeAIREPL(
                 stop = self.onecmd(line)
                 stop = self.postcmd(stop, line)
             except KeyboardInterrupt:
-                if self.current_mode in ("nai", "cascade"):
-                    self.console.print("\n[yellow]Use 'exit' to return to terminal mode[/yellow]")
+                if self.current_mode in ("nai", "cascade", "os"):
+                    self.console.print("\n[yellow]Use 'exit' to leave current mode[/yellow]")
                 else:
                     self.console.print("\n[yellow]Use 'exit' or Ctrl+D to quit[/yellow]")
             except EOFError:

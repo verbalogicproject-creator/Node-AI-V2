@@ -72,6 +72,13 @@ class InputDispatchMixin:
             return
 
         # =========================================================================
+        # OS HARNESS MODE (os / run os) - natural language operates nai> via tools
+        # =========================================================================
+        if self.current_mode == "os":
+            self._dispatch_os_mode_line(line)
+            return
+
+        # =========================================================================
         # CASCADE MODE (run cascade) - bare text is a query; a few named sub-verbs
         # =========================================================================
         if self.current_mode == "cascade":
@@ -257,6 +264,11 @@ class InputDispatchMixin:
             self.console.print(f"[dim]→ {parsed_command}[/dim]")
             # Execute the parsed command
             self.onecmd(parsed_command)
+            return
+
+        # Conversational OS Harness fallback when agent_mode is enabled
+        if getattr(self, "agent_mode", False) and hasattr(self, "_run_os_turn"):
+            self._run_os_turn(line)
             return
 
         # Fallback: Unknown command

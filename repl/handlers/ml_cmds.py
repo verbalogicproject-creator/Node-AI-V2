@@ -232,26 +232,48 @@ class MLCommandsMixin:
 
     def do_code(self, args):
         """
-        Generate code using the active LLM (default: GPT-6-Luna or local GGUF) with code KG context.
+        Generate code using the active LLM (default: GPT-6-Luna) or local GGUF (--local) with code KG context.
 
         Usage:
-            code <description>
+            code [--local [<alias>]] <description>
 
         Examples:
             code how to parse JSON file
-            code upload file with progress bar
-            code create REST API endpoint
+            code --local upload file with progress bar
+            code --local minicpm5-15b create REST API endpoint
 
         Grounds code generation in `code_kg.db` when available under NLKE_KG_ROOT,
         otherwise falls back to the currently active knowledge graph.
         """
-        description = args.strip()
-        if not description:
-            self.console.print("[yellow]Usage: code <description>[/yellow]")
-            self.console.print("[dim]Example: code how to parse JSON file[/dim]")
+        raw = args.strip()
+        if not raw:
+            self.console.print("[yellow]Usage: code [--local [<alias>]] <description>[/yellow]")
+            self.console.print("[dim]Example: code --local how to parse JSON file[/dim]")
             return
 
-        llm = self._active_llm()
+        use_local = False
+        local_alias = None
+        if raw.startswith("--local"):
+            use_local = True
+            rest = raw[len("--local"):].strip()
+            from repl.assistants.local_assistant import LOCAL_MODEL_ALIASES
+            parts = rest.split(None, 1)
+            if parts and parts[0].lower() in LOCAL_MODEL_ALIASES:
+                local_alias = parts[0].lower()
+                description = parts[1].strip() if len(parts) > 1 else ""
+            else:
+                description = rest
+        else:
+            description = raw
+
+        if not description:
+            self.console.print("[yellow]Usage: code [--local [<alias>]] <description>[/yellow]")
+            return
+
+        if use_local and hasattr(self, "local_router"):
+            llm = self.local_router.for_role("coder_local", model_override=local_alias)
+        else:
+            llm = self._active_llm()
         label = self._llm_label(llm)
         if not llm._ensure_initialized():
             self.console.print(f"[red]{label} is unavailable; run --doctor or 'auth' to check credentials.[/red]")

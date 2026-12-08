@@ -513,6 +513,54 @@
       "status": "working",
       "proof_limit": "Uses qwen35-router JSON spec or deterministic compiler; writes strictly to state_dir/visualizations/.",
       "source": "repl/handlers/local_workflows_cmds.py"
+    },
+    {
+      "command": "agent",
+      "summary": "REPL command agent.",
+      "line": 1,
+      "status": "working",
+      "proof_limit": "Registered Node-AI-V2 REPL command.",
+      "source": "repl/handlers/"
+    },
+    {
+      "command": "agent_mode",
+      "summary": "REPL command agent_mode.",
+      "line": 1,
+      "status": "working",
+      "proof_limit": "Registered Node-AI-V2 REPL command.",
+      "source": "repl/handlers/"
+    },
+    {
+      "command": "os",
+      "summary": "REPL command os.",
+      "line": 1,
+      "status": "working",
+      "proof_limit": "Registered Node-AI-V2 REPL command.",
+      "source": "repl/handlers/"
+    },
+    {
+      "command": "review",
+      "summary": "REPL command review.",
+      "line": 1,
+      "status": "working",
+      "proof_limit": "Registered Node-AI-V2 REPL command.",
+      "source": "repl/handlers/"
+    },
+    {
+      "command": "scaffold",
+      "summary": "REPL command scaffold.",
+      "line": 1,
+      "status": "working",
+      "proof_limit": "Registered Node-AI-V2 REPL command.",
+      "source": "repl/handlers/"
+    },
+    {
+      "command": "summarize",
+      "summary": "REPL command summarize.",
+      "line": 1,
+      "status": "working",
+      "proof_limit": "Registered Node-AI-V2 REPL command.",
+      "source": "repl/handlers/"
     }
   ],
   "related": [

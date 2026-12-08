@@ -35,6 +35,7 @@ EXPECTED_ROUTES = {
     "miners.list", "miners.status",
     "tools.list", "tools.categories",
     "viz", "search-all", "build-kg", "bridge-kgs",
+    "os", "summarize", "scaffold", "review",
 }
 
 
@@ -63,6 +64,8 @@ def test_registry_is_generated_from_all_current_cli_routes_and_classifies_effect
         "memory.forget": "database-change",
         "build-kg": "local-file-write",
         "bridge-kgs": "local-file-write",
+        "os": "provider-request",
+        "scaffold": "local-file-write",
     }
     assert registry.get("codex.visualize").effect == "local-file-write"
 

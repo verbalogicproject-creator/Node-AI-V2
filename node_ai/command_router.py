@@ -156,6 +156,10 @@ _POLICIES = {
     "search-all": _Policy(_READ, True, "Search across multiple Knowledge Graphs in NLKE_KG_ROOT.", ("text", "top_kgs", "limit", "no_llm"), ("text",)),
     "build-kg": _Policy("local-file-write", False, "Building a new SQLite KG writes local files and is never model-routable."),
     "bridge-kgs": _Policy("local-file-write", False, "Cross-KG bridge proposal generation writes local files and is never model-routable."),
+    "os": _Policy("provider-request", False, "Conversational OS Harness invokes models/tools directly and is never recursively model-routable."),
+    "summarize": _Policy(_READ, True, "Summarize active KG, workspace path, or multi-KG topic.", ("target", "offline", "local"), ("target",)),
+    "scaffold": _Policy("local-file-write", False, "Scaffolding writes files when approved and is never model-routable."),
+    "review": _Policy(_READ, True, "Run deterministic Python AST + KG code review on a path.", ("path", "offline", "local"), ("path",)),
 }
 
 _LIMITS = {

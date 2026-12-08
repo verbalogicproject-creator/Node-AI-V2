@@ -4,6 +4,7 @@ from .kg_builder import build_kg_from_source
 from .cross_kg_auditor import discover_cross_kg_bridges, serialize_kg_compact
 from .multi_kg_search import build_catalog_fingerprints, search_all_kgs
 from .kg_enrichment import distill_session_memory, draft_missing_descriptions
+from .productivity import review_code_path, scaffold_project, summarize_target
 
 __all__ = [
     "VizSpec",
@@ -15,4 +16,7 @@ __all__ = [
     "search_all_kgs",
     "draft_missing_descriptions",
     "distill_session_memory",
+    "summarize_target",
+    "scaffold_project",
+    "review_code_path",
 ]

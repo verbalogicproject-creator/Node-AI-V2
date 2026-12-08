@@ -1,0 +1,912 @@
+"""Conversational OS Harness for Node-AI-V2.
+
+Lets GPT-6-Luna (OpenAI `/v1/responses`, medium effort) or a local tool-calling GGUF
+(`llama31-8b-q4`, `llama31-8b`, `minicpm5-15b` via Chat Completions `--jinja`)
+operate Node-AI-V2 autonomously through a 20-tool, 3-tier permissioned tool bus:
+
+  - Tier 1 (Auto Read-Only, 13 tools): KG queries/traversal/clustering/auditing,
+    multi-KG search, Codex/Atlas/Memory recall, safe workspace file reading.
+  - Tier 2 (Auto Isolated state_dir/, 5 tools): visualizations, KG building,
+    cross-KG bridges, KG enrichment proposals, isolated memory recording.
+  - Tier 3 (Strict Approval Gate, 2 tools): multi-file scaffolding (refuses .db/.env)
+    and bounded shell execution (30s timeout). Fails closed unless explicitly approved.
+"""
+from __future__ import annotations
+
+from contextlib import closing
+from dataclasses import dataclass, field
+import json
+from pathlib import Path
+import subprocess
+from typing import Any, Callable, Dict, List, Optional, Tuple
+import urllib.request
+
+from node_ai import memory_store
+from node_ai.providers import common as provider_common
+from node_ai.workflows.cross_kg_auditor import discover_cross_kg_bridges, serialize_kg_compact
+from node_ai.workflows.kg_builder import build_kg_from_source
+from node_ai.workflows.kg_enrichment import draft_missing_descriptions
+from node_ai.workflows.multi_kg_search import search_all_kgs
+from node_ai.workflows.viz_generator import generate_visualization
+from repl.graph_access import open_graph_connection
+from repl.utils.kg_tools import execute_readonly_kg_tool
+
+MAX_TOOL_OUTPUT_CHARS = 6000
+MAX_ROUNDS_CAP = 8
+MAX_SHELL_TIMEOUT = 30
+
+FORBIDDEN_EXTENSIONS = {".db", ".sqlite", ".sqlite3"}
+FORBIDDEN_BASENAMES = {".env"}
+
+ApprovalCallback = Callable[[str, str, Dict[str, Any]], bool]
+TraceCallback = Callable[[Dict[str, Any]], None]
+
+
+def _tool(
+    name: str,
+    tier: int,
+    description: str,
+    properties: Dict[str, Any],
+    required: Optional[List[str]] = None,
+) -> Dict[str, Any]:
+    return {
+        "name": name,
+        "tier": tier,
+        "description": description,
+        "parameters": {
+            "type": "object",
+            "properties": properties,
+            "required": required or [],
+            "additionalProperties": False,
+        },
+    }
+
+
+OS_TOOL_SPECS: List[Dict[str, Any]] = [
+    # ---- Tier 1: Auto Read-Only (13 tools) ----
+    _tool(
+        "kg_query", 1,
+        "Search nodes in the active read-only Knowledge Graph by keyword/topic.",
+        {
+            "term": {"type": "string", "description": "Search term or concept name"},
+            "limit": {"type": "integer", "minimum": 1, "maximum": 15, "description": "Max nodes"},
+        },
+        ["term"],
+    ),
+    _tool(
+        "kg_neighbors", 1,
+        "Inspect 1-hop incoming and outgoing relationships around a node ID or name.",
+        {
+            "node": {"type": "string", "description": "Node ID or name"},
+            "limit": {"type": "integer", "minimum": 1, "maximum": 25, "description": "Max edges"},
+        },
+        ["node"],
+    ),
+    _tool(
+        "kg_path", 1,
+        "Find shortest relationship path between two nodes in the active Knowledge Graph.",
+        {
+            "from_node": {"type": "string", "description": "Start node ID or name"},
+            "to_node": {"type": "string", "description": "End node ID or name"},
+        },
+        ["from_node", "to_node"],
+    ),
+    _tool(
+        "kg_stats", 1,
+        "Return node count, edge count, and top node types for the active Knowledge Graph.",
+        {},
+    ),
+    _tool(
+        "list_kgs", 1,
+        "List available read-only Knowledge Graph .db files in the configured KG root.",
+        {},
+    ),
+    _tool(
+        "use_kg", 1,
+        "Switch the active read-only Knowledge Graph by filename or stem.",
+        {"name": {"type": "string", "description": "KG filename or stem (e.g. claude_cookbook_kg.db)"}},
+        ["name"],
+    ),
+    _tool(
+        "search_all_kgs", 1,
+        "Search across all available Knowledge Graphs in the KG root for a topic or query.",
+        {
+            "query": {"type": "string", "description": "Topic or keyword query"},
+            "top_kgs": {"type": "integer", "minimum": 1, "maximum": 12, "description": "Max KGs to search"},
+            "limit": {"type": "integer", "minimum": 1, "maximum": 25, "description": "Max hits"},
+        },
+        ["query"],
+    ),
+    _tool(
+        "cluster_kg", 1,
+        "Detect Louvain communities and top hub nodes in the active Knowledge Graph.",
+        {"limit": {"type": "integer", "minimum": 20, "maximum": 500, "description": "Max nodes to cluster"}},
+    ),
+    _tool(
+        "audit_kg", 1,
+        "Audit the active Knowledge Graph for orphans, duplicates, schema issues, and density.",
+        {"full": {"type": "boolean", "description": "Include deeper anomaly metrics"}},
+    ),
+    _tool(
+        "codex_query", 1,
+        "Search published Codex synthesis entries under state_dir.",
+        {
+            "term": {"type": "string", "description": "Keyword to match in codex entries"},
+            "limit": {"type": "integer", "minimum": 1, "maximum": 15},
+        },
+        ["term"],
+    ),
+    _tool(
+        "atlas_context", 1,
+        "List or filter curated Atlas context records in the workspace.",
+        {
+            "query": {"type": "string", "description": "Optional filter keyword"},
+            "limit": {"type": "integer", "minimum": 1, "maximum": 15},
+        },
+    ),
+    _tool(
+        "memory_recall", 1,
+        "Recall saved notes, decisions, and insights from isolated Stage-2 memory.",
+        {
+            "query": {"type": "string", "description": "Optional search keyword"},
+            "limit": {"type": "integer", "minimum": 1, "maximum": 20},
+        },
+    ),
+    _tool(
+        "read_workspace_file", 1,
+        "Read a text file inside the workspace root (refuses .env and .db files).",
+        {
+            "path": {"type": "string", "description": "Relative path inside workspace"},
+            "max_lines": {"type": "integer", "minimum": 10, "maximum": 300},
+        },
+        ["path"],
+    ),
+    # ---- Tier 2: Auto Isolated state_dir/ (5 tools) ----
+    _tool(
+        "viz_generate", 2,
+        "Generate an interactive KG visualization (dashboard, 3d, 2d, svg, mermaid, dot) into state_dir/visualizations/.",
+        {
+            "format": {
+                "type": "string",
+                "enum": ["dashboard", "3d", "2d", "svg", "mermaid", "dot"],
+                "description": "Output format (default: dashboard)",
+            },
+            "center": {"type": "string", "description": "Optional center node/topic"},
+            "max_nodes": {"type": "integer", "minimum": 10, "maximum": 400},
+            "title": {"type": "string", "description": "Optional title"},
+        },
+    ),
+    _tool(
+        "kg_build", 2,
+        "Build a new Knowledge Graph .db from a local folder or file into state_dir/built_kgs/.",
+        {
+            "source_path": {"type": "string", "description": "Source file or directory path"},
+            "name": {"type": "string", "description": "Optional output KG name"},
+        },
+        ["source_path"],
+    ),
+    _tool(
+        "bridge_kgs", 2,
+        "Discover cross-KG conceptual bridge proposals between two Knowledge Graphs into state_dir/proposals/.",
+        {
+            "kg_a": {"type": "string", "description": "First KG name or path"},
+            "kg_b": {"type": "string", "description": "Second KG name or path"},
+            "top_k": {"type": "integer", "minimum": 1, "maximum": 30},
+        },
+        ["kg_a", "kg_b"],
+    ),
+    _tool(
+        "enrich_kg", 2,
+        "Generate non-destructive enrichment proposals (missing descriptions/edges) for the active KG into state_dir/proposals/.",
+        {"limit": {"type": "integer", "minimum": 1, "maximum": 25}},
+    ),
+    _tool(
+        "memory_record", 2,
+        "Store a note, insight, or decision into isolated Stage-2 memory under state_dir/memory.db.",
+        {
+            "kind": {"type": "string", "description": "Entry kind (note, decision, insight, todo)"},
+            "content": {"type": "string", "description": "Memory text to save"},
+            "tags": {"type": "string", "description": "Optional comma-separated tags"},
+        },
+        ["kind", "content"],
+    ),
+    # ---- Tier 3: Strict Approval Gate (2 tools) ----
+    _tool(
+        "scaffold_write_files", 3,
+        "Write scaffolded source files into a target directory (REQUIRES user approval; refuses .db and .env paths).",
+        {
+            "output_dir": {"type": "string", "description": "Destination directory for generated files"},
+            "files": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "path": {"type": "string", "description": "Relative file path inside output_dir"},
+                        "content": {"type": "string", "description": "UTF-8 file content"},
+                    },
+                    "required": ["path", "content"],
+                    "additionalProperties": False,
+                },
+                "description": "List of files to create",
+            },
+        },
+        ["output_dir", "files"],
+    ),
+    _tool(
+        "run_shell_command", 3,
+        "Execute a bounded shell command (REQUIRES user approval; 30s timeout).",
+        {
+            "command": {"type": "string", "description": "Shell command to execute"},
+            "timeout_seconds": {"type": "integer", "minimum": 1, "maximum": 30},
+        },
+        ["command"],
+    ),
+]
+
+OS_TOOL_BY_NAME: Dict[str, Dict[str, Any]] = {spec["name"]: spec for spec in OS_TOOL_SPECS}
+
+
+def responses_tool_schemas() -> List[Dict[str, Any]]:
+    """Return all 20 OS tools formatted for OpenAI Responses API (`/v1/responses`)."""
+    return [
+        {
+            "type": "function",
+            "name": spec["name"],
+            "description": f"[Tier {spec['tier']}] {spec['description']}",
+            "parameters": spec["parameters"],
+        }
+        for spec in OS_TOOL_SPECS
+    ]
+
+
+def chat_tool_schemas() -> List[Dict[str, Any]]:
+    """Return all 20 OS tools formatted for OpenAI-compatible Chat Completions (`--jinja`)."""
+    return [
+        {
+            "type": "function",
+            "function": {
+                "name": spec["name"],
+                "description": f"[Tier {spec['tier']}] {spec['description']}",
+                "parameters": spec["parameters"],
+            },
+        }
+        for spec in OS_TOOL_SPECS
+    ]
+
+
+def is_forbidden_write_path(path: Path) -> bool:
+    """Return True if a path targets a protected .db/.sqlite or .env file."""
+    name_lower = path.name.lower()
+    if name_lower in FORBIDDEN_BASENAMES or name_lower.startswith(".env."):
+        return True
+    if path.suffix.lower() in FORBIDDEN_EXTENSIONS:
+        return True
+    return False
+
+
+def validate_safe_relative_file(output_dir: Path, rel_path: str) -> Path:
+    """Validate that `rel_path` stays strictly inside `output_dir` and is not .db/.env."""
+    if not rel_path or not isinstance(rel_path, str):
+        raise ValueError("File path must be a non-empty relative string.")
+    rel = Path(rel_path)
+    if rel.is_absolute() or ".." in rel.parts:
+        raise ValueError(f"Unsafe relative path rejected: {rel_path}")
+    base = output_dir.resolve()
+    target = (base / rel).resolve()
+    try:
+        target.relative_to(base)
+    except ValueError as exc:
+        raise ValueError(f"Path escapes output directory: {rel_path}") from exc
+    if is_forbidden_write_path(target):
+        raise ValueError(f"Refused protected file target (.db/.env): {rel_path}")
+    return target
+
+
+@dataclass
+class OSHarnessContext:
+    """Runtime bindings supplied to the OS Tool Bus."""
+
+    db_path: Path
+    state_dir: Path
+    kg_root: Path
+    workspace_root: Path
+    approval_callback: Optional[ApprovalCallback] = None
+    on_switch_kg: Optional[Callable[[Path], None]] = None
+    local_router: Any = None
+
+    def resolve_kg_path(self, name_or_path: str) -> Optional[Path]:
+        raw = (name_or_path or "").strip()
+        if not raw:
+            return None
+        direct = Path(raw)
+        if direct.is_file() and direct.suffix.lower() == ".db":
+            return direct
+        if self.kg_root.is_dir():
+            for candidate in sorted(self.kg_root.glob("*.db")):
+                if candidate.name.lower() == raw.lower() or candidate.stem.lower() == raw.lower():
+                    return candidate
+            for candidate in sorted(self.kg_root.glob("*.db")):
+                if raw.lower() in candidate.stem.lower():
+                    return candidate
+        built_dir = self.state_dir / "built_kgs"
+        if built_dir.is_dir():
+            for candidate in sorted(built_dir.glob("*.db")):
+                if candidate.name.lower() == raw.lower() or candidate.stem.lower() == raw.lower():
+                    return candidate
+        return None
+
+
+def _bounded_json(obj: Any) -> str:
+    return json.dumps(obj, default=str, ensure_ascii=False)[:MAX_TOOL_OUTPUT_CHARS]
+
+
+def _cluster_active_kg(db_path: Path, limit: int = 300) -> Dict[str, Any]:
+    import networkx as nx
+
+    limit = max(20, min(int(limit), 500))
+    with closing(open_graph_connection(db_path)) as conn:
+        nodes = conn.execute(
+            "SELECT CAST(id AS TEXT) AS id, CAST(name AS TEXT) AS name, CAST(type AS TEXT) AS type "
+            "FROM nodes LIMIT ?",
+            (limit,),
+        ).fetchall()
+        node_ids = {r["id"] for r in nodes}
+        name_map = {r["id"]: r["name"] for r in nodes}
+        edges = conn.execute(
+            "SELECT CAST(from_node AS TEXT) AS s, CAST(to_node AS TEXT) AS t FROM edges LIMIT ?",
+            (limit * 8,),
+        ).fetchall()
+    graph = nx.Graph()
+    for r in nodes:
+        graph.add_node(r["id"])
+    for e in edges:
+        if e["s"] in node_ids and e["t"] in node_ids and e["s"] != e["t"]:
+            graph.add_edge(e["s"], e["t"])
+    if graph.number_of_nodes() == 0:
+        return {"db": db_path.name, "communities": [], "hubs": []}
+    try:
+        comms = list(nx.community.louvain_communities(graph, seed=42))
+    except Exception:
+        comms = [set(graph.nodes())]
+    comms.sort(key=len, reverse=True)
+    deg = sorted(graph.degree(), key=lambda kv: kv[1], reverse=True)
+    return {
+        "db": db_path.name,
+        "sampled_nodes": graph.number_of_nodes(),
+        "sampled_edges": graph.number_of_edges(),
+        "community_count": len(comms),
+        "top_communities": [
+            {
+                "index": idx,
+                "size": len(c),
+                "sample_nodes": [name_map.get(nid, nid) for nid in list(c)[:5]],
+            }
+            for idx, c in enumerate(comms[:8])
+        ],
+        "top_hubs": [{"id": nid, "name": name_map.get(nid, nid), "degree": d} for nid, d in deg[:10]],
+    }
+
+
+def execute_os_tool(
+    name: str,
+    arguments: Dict[str, Any],
+    ctx: OSHarnessContext,
+) -> Tuple[str, Dict[str, Any]]:
+    """Execute one permission-tiered OS tool. Returns (bounded_json_output, trace_entry)."""
+    spec = OS_TOOL_BY_NAME.get(name)
+    if spec is None:
+        out = _bounded_json({"error": f"Unknown OS tool: {name}"})
+        return out, {"tool": name, "tier": 0, "status": "error", "summary": "unknown tool"}
+
+    tier = int(spec["tier"])
+    args = arguments if isinstance(arguments, dict) else {}
+
+    try:
+        # ---- Tier 1: Read-Only ----
+        if name in {"kg_query", "kg_neighbors", "kg_path", "kg_stats"}:
+            with closing(open_graph_connection(ctx.db_path)) as conn:
+                out = execute_readonly_kg_tool(name, args, conn, ctx.db_path)
+            return out, {"tool": name, "tier": tier, "status": "ok", "summary": f"db={ctx.db_path.name}"}
+
+        if name == "list_kgs":
+            dbs = []
+            if ctx.kg_root.is_dir():
+                dbs = [p.name for p in sorted(ctx.kg_root.glob("*.db"))]
+            built_dir = ctx.state_dir / "built_kgs"
+            built = [p.name for p in sorted(built_dir.glob("*.db"))] if built_dir.is_dir() else []
+            out = _bounded_json({"active": ctx.db_path.name, "kg_root_dbs": dbs, "built_kgs": built})
+            return out, {"tool": name, "tier": tier, "status": "ok", "summary": f"{len(dbs)} kgs"}
+
+        if name == "use_kg":
+            target_name = str(args.get("name", "")).strip()
+            resolved = ctx.resolve_kg_path(target_name)
+            if not resolved:
+                out = _bounded_json({"error": f"Knowledge Graph not found: {target_name}"})
+                return out, {"tool": name, "tier": tier, "status": "error", "summary": "not found"}
+            ctx.db_path = resolved
+            if ctx.on_switch_kg is not None:
+                ctx.on_switch_kg(resolved)
+            out = _bounded_json({"switched_to": resolved.name, "path": str(resolved)})
+            return out, {"tool": name, "tier": tier, "status": "ok", "summary": f"-> {resolved.name}"}
+
+        if name == "search_all_kgs":
+            query = str(args.get("query", "")).strip()
+            top_kgs = max(1, min(int(args.get("top_kgs", 5)), 12))
+            limit = max(1, min(int(args.get("limit", 15)), 25))
+            res = search_all_kgs(
+                query,
+                ctx.kg_root,
+                state_root=ctx.state_dir,
+                top_kgs=top_kgs,
+                limit=limit,
+                router=ctx.local_router,
+                no_llm=True,
+            )
+            out = _bounded_json(res)
+            hits = len(res.get("hits") or [])
+            return out, {"tool": name, "tier": tier, "status": "ok", "summary": f"{hits} hits"}
+
+        if name == "cluster_kg":
+            limit = int(args.get("limit", 300))
+            res = _cluster_active_kg(ctx.db_path, limit=limit)
+            out = _bounded_json(res)
+            return out, {
+                "tool": name,
+                "tier": tier,
+                "status": "ok",
+                "summary": f"{res.get('community_count', 0)} communities",
+            }
+
+        if name == "audit_kg":
+            full = bool(args.get("full", False))
+            compact = serialize_kg_compact(ctx.db_path, max_nodes=600 if full else 250)
+            with closing(open_graph_connection(ctx.db_path)) as conn:
+                total_nodes = int(conn.execute("SELECT COUNT(*) FROM nodes").fetchone()[0])
+                total_edges = int(conn.execute("SELECT COUNT(*) FROM edges").fetchone()[0])
+                missing_desc = int(
+                    conn.execute(
+                        "SELECT COUNT(*) FROM nodes WHERE description IS NULL OR length(trim(CAST(description AS TEXT))) < 15"
+                    ).fetchone()[0]
+                )
+                orphans = int(
+                    conn.execute(
+                        "SELECT COUNT(*) FROM nodes n WHERE NOT EXISTS ("
+                        "SELECT 1 FROM edges e WHERE e.from_node = n.id OR e.to_node = n.id)"
+                    ).fetchone()[0]
+                )
+            res = {
+                "db": ctx.db_path.name,
+                "total_nodes": total_nodes,
+                "total_edges": total_edges,
+                "missing_descriptions": missing_desc,
+                "orphan_nodes": orphans,
+                "top_types": compact.get("type_counts", {}),
+                "full": full,
+            }
+            out = _bounded_json(res)
+            return out, {"tool": name, "tier": tier, "status": "ok", "summary": f"orphans={orphans}"}
+
+        if name == "codex_query":
+            term = str(args.get("term", "")).strip().lower()
+            limit = max(1, min(int(args.get("limit", 8)), 15))
+            codex_dir = ctx.state_dir / "codex"
+            matches = []
+            if codex_dir.is_dir():
+                for fp in sorted(codex_dir.glob("*.json"))[:50]:
+                    try:
+                        text = fp.read_text(encoding="utf-8", errors="replace")
+                        if not term or term in text.lower():
+                            matches.append({"file": fp.name, "excerpt": text[:350]})
+                            if len(matches) >= limit:
+                                break
+                    except OSError:
+                        continue
+            out = _bounded_json({"matches": matches})
+            return out, {"tool": name, "tier": tier, "status": "ok", "summary": f"{len(matches)} matches"}
+
+        if name == "atlas_context":
+            query = str(args.get("query", "")).strip().lower()
+            limit = max(1, min(int(args.get("limit", 6)), 15))
+            atlas_dir = ctx.workspace_root / "atlas"
+            items = []
+            if atlas_dir.is_dir():
+                for fp in sorted(atlas_dir.rglob("*.md"))[:60]:
+                    try:
+                        text = fp.read_text(encoding="utf-8", errors="replace")
+                        if not query or query in fp.name.lower() or query in text.lower():
+                            items.append({"path": str(fp.relative_to(ctx.workspace_root)), "excerpt": text[:350]})
+                            if len(items) >= limit:
+                                break
+                    except OSError:
+                        continue
+            out = _bounded_json({"items": items})
+            return out, {"tool": name, "tier": tier, "status": "ok", "summary": f"{len(items)} items"}
+
+        if name == "memory_recall":
+            query = str(args.get("query", "")).strip()
+            limit = max(1, min(int(args.get("limit", 8)), 20))
+            if query:
+                res = memory_store.recall(query, limit=limit, state_root=ctx.state_dir)
+            else:
+                res = memory_store.inspect_entries(limit=limit, state_root=ctx.state_dir)
+            rows = res.get("entries") or []
+            out = _bounded_json({"entries": rows})
+            return out, {"tool": name, "tier": tier, "status": "ok", "summary": f"{len(rows)} entries"}
+
+        if name == "read_workspace_file":
+            rel_path = str(args.get("path", "")).strip()
+            max_lines = max(10, min(int(args.get("max_lines", 120)), 300))
+            target = validate_safe_relative_file(ctx.workspace_root, rel_path)
+            if not target.is_file():
+                out = _bounded_json({"error": f"File not found: {rel_path}"})
+                return out, {"tool": name, "tier": tier, "status": "error", "summary": "not found"}
+            lines = target.read_text(encoding="utf-8", errors="replace").splitlines()
+            excerpt = "\n".join(lines[:max_lines])
+            out = _bounded_json({
+                "path": rel_path,
+                "total_lines": len(lines),
+                "shown_lines": min(len(lines), max_lines),
+                "content": excerpt[:MAX_TOOL_OUTPUT_CHARS - 256],
+            })
+            return out, {"tool": name, "tier": tier, "status": "ok", "summary": f"{rel_path} ({len(lines)}L)"}
+
+        # ---- Tier 2: Safe Isolated state_dir/ ----
+        if name == "viz_generate":
+            fmt = str(args.get("format", "dashboard")).strip().lower()
+            center = str(args.get("center", "")).strip() or None
+            max_nodes = max(10, min(int(args.get("max_nodes", 200)), 400))
+            title = str(args.get("title", "")).strip() or ""
+            res = generate_visualization(
+                ctx.db_path,
+                title,
+                state_root=ctx.state_dir,
+                router=ctx.local_router,
+                offline=True,
+                mode_override=fmt,
+                center_override=center,
+                max_nodes_override=max_nodes,
+            )
+            out = _bounded_json(res)
+            viz_file = res.get("path") or res.get("output_path") or ""
+            return out, {"tool": name, "tier": tier, "status": "ok", "summary": f"{fmt} -> {Path(viz_file).name}"}
+
+        if name == "kg_build":
+            src = Path(str(args.get("source_path", "")).strip())
+            if not src.is_absolute():
+                src = (ctx.workspace_root / src).resolve()
+            kg_name = str(args.get("name", "")).strip() or src.stem
+            res = build_kg_from_source(src, kg_name, state_root=ctx.state_dir, router=ctx.local_router, offline=True)
+            out = _bounded_json(res)
+            return out, {"tool": name, "tier": tier, "status": "ok", "summary": f"{res.get('nodes_count', res.get('nodes', 0))} nodes"}
+
+        if name == "bridge_kgs":
+            ka = ctx.resolve_kg_path(str(args.get("kg_a", "")))
+            kb = ctx.resolve_kg_path(str(args.get("kg_b", "")))
+            if not ka or not kb:
+                out = _bounded_json({"error": "Both kg_a and kg_b must resolve to existing .db files."})
+                return out, {"tool": name, "tier": tier, "status": "error", "summary": "missing kg"}
+            top_k = max(1, min(int(args.get("top_k", 15)), 30))
+            res = discover_cross_kg_bridges(
+                ka, kb, state_root=ctx.state_dir, router=ctx.local_router, offline=True, max_proposals=top_k
+            )
+            out = _bounded_json(res)
+            return out, {"tool": name, "tier": tier, "status": "ok", "summary": f"{len(res.get('proposals', []))} bridges"}
+
+        if name == "enrich_kg":
+            limit = max(1, min(int(args.get("limit", 10)), 25))
+            res = draft_missing_descriptions(
+                ctx.db_path, state_root=ctx.state_dir, limit=limit, router=ctx.local_router, offline=True
+            )
+            out = _bounded_json(res)
+            return out, {"tool": name, "tier": tier, "status": "ok", "summary": f"{len(res.get('proposals', []))} proposals"}
+
+        if name == "memory_record":
+            kind = str(args.get("kind", "note")).strip() or "note"
+            content = str(args.get("content", "")).strip()
+            tags_str = str(args.get("tags", "")).strip()
+            if not content:
+                out = _bounded_json({"error": "content is required"})
+                return out, {"tool": name, "tier": tier, "status": "error", "summary": "empty content"}
+            entry = memory_store.record(kind, content, tags=tags_str, state_root=ctx.state_dir)
+            out = _bounded_json(entry)
+            return out, {"tool": name, "tier": tier, "status": "ok", "summary": f"saved #{entry.get('id', '?')}"}
+
+        # ---- Tier 3: Strict Approval Gate ----
+        if name == "scaffold_write_files":
+            out_dir_raw = str(args.get("output_dir", "")).strip()
+            files = args.get("files") or []
+            if not out_dir_raw or not isinstance(files, list) or not files:
+                out = _bounded_json({"error": "output_dir and non-empty files list are required"})
+                return out, {"tool": name, "tier": tier, "status": "error", "summary": "invalid args"}
+            out_dir = Path(out_dir_raw)
+            if not out_dir.is_absolute():
+                out_dir = (ctx.workspace_root / out_dir).resolve()
+            validated: List[Tuple[Path, str]] = []
+            for item in files:
+                rel_p = str(item.get("path", "")).strip()
+                content = str(item.get("content", ""))
+                target = validate_safe_relative_file(out_dir, rel_p)
+                validated.append((target, content))
+
+            preview = f"Write {len(validated)} file(s) into {out_dir}: " + ", ".join(
+                str(t.relative_to(out_dir.resolve())) for t, _ in validated[:8]
+            )
+            approved = bool(ctx.approval_callback and ctx.approval_callback(name, preview, args))
+            if not approved:
+                out = _bounded_json({"status": "denied", "reason": "User approval required for Tier-3 file write.", "preview": preview})
+                return out, {"tool": name, "tier": tier, "status": "denied", "summary": "approval denied"}
+
+            written = []
+            for target, content in validated:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(content, encoding="utf-8")
+                written.append(str(target))
+            out = _bounded_json({"status": "written", "output_dir": str(out_dir), "files": written})
+            return out, {"tool": name, "tier": tier, "status": "ok", "summary": f"wrote {len(written)} files"}
+
+        if name == "run_shell_command":
+            command = str(args.get("command", "")).strip()
+            timeout = max(1, min(int(args.get("timeout_seconds", MAX_SHELL_TIMEOUT)), MAX_SHELL_TIMEOUT))
+            if not command:
+                out = _bounded_json({"error": "command is required"})
+                return out, {"tool": name, "tier": tier, "status": "error", "summary": "empty command"}
+            preview = f"Run shell command (timeout {timeout}s): {command}"
+            approved = bool(ctx.approval_callback and ctx.approval_callback(name, preview, args))
+            if not approved:
+                out = _bounded_json({"status": "denied", "reason": "User approval required for Tier-3 shell command.", "preview": preview})
+                return out, {"tool": name, "tier": tier, "status": "denied", "summary": "approval denied"}
+            proc = subprocess.run(
+                command,
+                shell=True,
+                cwd=str(ctx.workspace_root),
+                capture_output=True,
+                text=True,
+                timeout=timeout,
+            )
+            out = _bounded_json({
+                "status": "completed",
+                "exit_code": proc.returncode,
+                "stdout": (proc.stdout or "")[:3000],
+                "stderr": (proc.stderr or "")[:1500],
+            })
+            return out, {"tool": name, "tier": tier, "status": "ok", "summary": f"rc={proc.returncode}"}
+
+    except Exception as exc:
+        out = _bounded_json({"error": str(exc)})
+        return out, {"tool": name, "tier": tier, "status": "error", "summary": str(exc)[:60]}
+
+    out = _bounded_json({"error": f"Unhandled tool: {name}"})
+    return out, {"tool": name, "tier": tier, "status": "error", "summary": "unhandled"}
+
+
+OS_SYSTEM_PROMPT = (
+    "You are Node-AI-V2 OS Harness — an intelligent Knowledge-Graph Operating System assistant. "
+    "You operate the user's Knowledge Graphs, visualizations, workflows, memory, and workspace "
+    "via the 20 permission-tiered tools:\n"
+    "- Tier 1 (auto read-only): kg_query, kg_neighbors, kg_path, kg_stats, list_kgs, use_kg, "
+    "search_all_kgs, cluster_kg, audit_kg, codex_query, atlas_context, memory_recall, read_workspace_file.\n"
+    "- Tier 2 (auto safe state_dir/): viz_generate, kg_build, bridge_kgs, enrich_kg, memory_record.\n"
+    "- Tier 3 (approval-gated): scaffold_write_files, run_shell_command.\n"
+    "Always inspect real KG evidence via tools before making claims, cite node IDs and file paths, "
+    "never attempt to mutate source .db files or .env, and keep answers concise and actionable."
+)
+
+
+@dataclass
+class OSHarnessTurnResult:
+    answer: str
+    trace: List[Dict[str, Any]] = field(default_factory=list)
+    backend: str = ""
+    rounds: int = 0
+    response_id: Optional[str] = None
+
+
+class OSHarnessSession:
+    """Multi-turn conversational OS Harness supporting OpenAI Responses API & Local --jinja models."""
+
+    def __init__(
+        self,
+        llm: Any,
+        ctx: OSHarnessContext,
+        *,
+        max_rounds: int = 8,
+        on_trace: Optional[TraceCallback] = None,
+    ):
+        self.llm = llm
+        self.ctx = ctx
+        self.max_rounds = max(1, min(int(max_rounds), MAX_ROUNDS_CAP))
+        self.on_trace = on_trace
+        self.last_response_id: Optional[str] = None
+        self.messages: List[Dict[str, Any]] = [{"role": "system", "content": OS_SYSTEM_PROMPT}]
+        self.history_traces: List[Dict[str, Any]] = []
+
+    def clear(self) -> None:
+        self.last_response_id = None
+        self.messages = [{"role": "system", "content": OS_SYSTEM_PROMPT}]
+        self.history_traces = []
+
+    def _emit_trace(self, entry: Dict[str, Any], turn_trace: List[Dict[str, Any]]) -> None:
+        turn_trace.append(entry)
+        self.history_traces.append(entry)
+        if self.on_trace is not None:
+            self.on_trace(entry)
+
+    def _is_openai(self) -> bool:
+        return getattr(self.llm, "PROVIDER", "") == "openai" and hasattr(self.llm, "_build_responses_payload")
+
+    def _is_local(self) -> bool:
+        return getattr(self.llm, "PROVIDER", "") == "local" and hasattr(self.llm, "_chat_url")
+
+    def run_turn(self, user_request: str) -> OSHarnessTurnResult:
+        """Run one conversational OS Harness turn with autonomous multi-step tool calling."""
+        if not self.llm._ensure_initialized():
+            label = getattr(self.llm, "display_name", getattr(self.llm, "MODEL", "LLM"))
+            return OSHarnessTurnResult(
+                answer=f"Backend {label} is unavailable: {getattr(self.llm, 'last_error', 'not initialized')}.",
+                backend=str(label),
+            )
+
+        if self._is_openai():
+            return self._run_openai_responses_turn(user_request)
+        if self._is_local():
+            return self._run_local_chat_turn(user_request)
+
+        # Graceful fallback for non-tool-calling providers (e.g., Gemini/Claude/Remote)
+        label = getattr(self.llm, "display_name", getattr(self.llm, "MODEL", "LLM"))
+        answer = self.llm.chat(user_request, f"Active KG: {self.ctx.db_path.name}", mode="chat")
+        return OSHarnessTurnResult(answer=answer, backend=str(label), rounds=1)
+
+    def _run_openai_responses_turn(self, user_request: str) -> OSHarnessTurnResult:
+        from repl.assistants.openai_assistant import ORIGIN, RESPONSES_URL, _STATUS_CODE_MAP
+
+        turn_trace: List[Dict[str, Any]] = []
+        tools = responses_tool_schemas()
+        prev_id = self.last_response_id
+        next_input: Any = (
+            f"[Active KG: {self.ctx.db_path.name}]\n{user_request}"
+            if prev_id is None
+            else user_request
+        )
+        headers = {
+            "Accept": "application/json",
+            "Authorization": "Bearer " + str(self.llm._api_key),
+            "Content-Type": "application/json",
+        }
+        provider_common.assert_exact_origin(RESPONSES_URL, ORIGIN)
+
+        rounds_used = 0
+        for round_idx in range(1, self.max_rounds + 1):
+            rounds_used = round_idx
+            body = self.llm._build_responses_payload(
+                next_input,
+                mode="chat",
+                tools=tools,
+                previous_response_id=prev_id,
+            )
+            # Inject OS_SYSTEM_PROMPT as instructions
+            payload_obj = json.loads(body.decode("utf-8"))
+            payload_obj["instructions"] = OS_SYSTEM_PROMPT
+            body = json.dumps(payload_obj, ensure_ascii=True, separators=(",", ":")).encode("utf-8")
+
+            result = provider_common.execute_request(
+                RESPONSES_URL,
+                headers=headers,
+                body=body,
+                timeout_seconds=self.llm.TIMEOUT_SECONDS,
+                status_code_map=_STATUS_CODE_MAP,
+                opener=self.llm._opener,
+            )
+            data = json.loads(result.raw.decode("utf-8"))
+            self.llm._record_responses_usage(data)
+            if isinstance(data.get("id"), str):
+                prev_id = data["id"]
+                self.last_response_id = prev_id
+            text, tool_calls = self.llm._extract_responses_output(data)
+            self.llm.live_verified = True
+            self.llm.last_error = None
+
+            if not tool_calls:
+                return OSHarnessTurnResult(
+                    answer=text or "(No text returned by OpenAI Responses API.)",
+                    trace=turn_trace,
+                    backend=self.llm.display_name,
+                    rounds=rounds_used,
+                    response_id=prev_id,
+                )
+
+            tool_outputs = []
+            for call in tool_calls:
+                call_id = str(call.get("call_id") or call.get("id") or "")
+                fn_name = str(call.get("name") or "")
+                raw_args = call.get("arguments") or "{}"
+                try:
+                    parsed_args = json.loads(raw_args) if isinstance(raw_args, str) else dict(raw_args)
+                except (ValueError, TypeError):
+                    parsed_args = {}
+                output_json, trace_entry = execute_os_tool(fn_name, parsed_args, self.ctx)
+                self._emit_trace(trace_entry, turn_trace)
+                tool_outputs.append({
+                    "type": "function_call_output",
+                    "call_id": call_id,
+                    "output": output_json,
+                })
+            next_input = tool_outputs
+
+        return OSHarnessTurnResult(
+            answer="Reached maximum OS tool rounds without a final response.",
+            trace=turn_trace,
+            backend=self.llm.display_name,
+            rounds=rounds_used,
+            response_id=prev_id,
+        )
+
+    def _run_local_chat_turn(self, user_request: str) -> OSHarnessTurnResult:
+        turn_trace: List[Dict[str, Any]] = []
+        tools = chat_tool_schemas()
+        self.messages.append({"role": "user", "content": f"[Active KG: {self.ctx.db_path.name}]\n{user_request}"})
+        if len(self.messages) > 24:
+            self.messages = [self.messages[0]] + self.messages[-20:]
+
+        rounds_used = 0
+        for round_idx in range(1, self.max_rounds + 1):
+            rounds_used = round_idx
+            payload: Dict[str, Any] = {
+                "model": self.llm.MODEL,
+                "messages": self.messages,
+                "tools": tools,
+                "tool_choice": "auto",
+                "max_tokens": self.llm.MAX_TOKENS,
+                "temperature": 0.15,
+                "stream": False,
+            }
+            req = urllib.request.Request(
+                self.llm._chat_url(),
+                data=json.dumps(payload, ensure_ascii=True, separators=(",", ":")).encode("utf-8"),
+                headers={"Accept": "application/json", "Content-Type": "application/json"},
+                method="POST",
+            )
+            with self.llm._open(req) as resp:
+                raw = resp.read(2_097_152)
+            data = json.loads(raw.decode("utf-8"))
+            usage = data.get("usage") or {}
+            self.llm.total_input_tokens += int(usage.get("prompt_tokens") or 0)
+            self.llm.total_output_tokens += int(usage.get("completion_tokens") or 0)
+            self.llm.live_verified = True
+            self.llm.last_error = None
+
+            msg = data["choices"][0]["message"]
+            tool_calls = msg.get("tool_calls") or []
+            if not tool_calls:
+                answer = (msg.get("content") or "").strip() or "(No text returned by local model.)"
+                self.messages.append({"role": "assistant", "content": answer})
+                return OSHarnessTurnResult(
+                    answer=answer,
+                    trace=turn_trace,
+                    backend=self.llm.display_name,
+                    rounds=rounds_used,
+                )
+
+            self.messages.append(msg)
+            for call in tool_calls:
+                call_id = str(call.get("id") or "call_0")
+                fn = call.get("function") or {}
+                fn_name = str(fn.get("name") or "")
+                raw_args = fn.get("arguments") or "{}"
+                try:
+                    parsed_args = json.loads(raw_args) if isinstance(raw_args, str) else dict(raw_args)
+                except (ValueError, TypeError):
+                    parsed_args = {}
+                output_json, trace_entry = execute_os_tool(fn_name, parsed_args, self.ctx)
+                self._emit_trace(trace_entry, turn_trace)
+                self.messages.append({
+                    "role": "tool",
+                    "tool_call_id": call_id,
+                    "content": output_json,
+                })
+
+        return OSHarnessTurnResult(
+            answer="Reached maximum local OS tool rounds without a final response.",
+            trace=turn_trace,
+            backend=self.llm.display_name,
+            rounds=rounds_used,
+        )
