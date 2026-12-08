@@ -313,17 +313,19 @@ class VisualizationCommandsMixin:
             self.console.print(f"  Edges: {len(edges_data)}")
             self.console.print("[dim]Open in browser to view interactive 3D graph[/dim]")
 
-            # Ask Haiku to explain
-            if self.haiku._ensure_initialized():
-                self.console.print("\n[dim]🤖 Asking Haiku to explain the visualization...[/dim]")
-                explanation = self.haiku.chat(
+            # Ask active LLM (default: GPT-6-Luna) to explain
+            llm = self._active_llm()
+            label = self._llm_label(llm)
+            if llm._ensure_initialized():
+                self.console.print(f"\n[dim]🤖 Asking {label} to explain the visualization...[/dim]")
+                explanation = llm.chat(
                     f"I just generated a 3D visualization of '{query}' from the knowledge graph. "
                     f"It contains {len(nodes_data)} nodes and {len(edges_data)} edges. "
                     f"Briefly explain what patterns or insights users might discover from this visualization.",
                     "",
                     mode="visualize"
                 )
-                self.console.print("\n[bold green]Haiku's Analysis:[/bold green]")
+                self.console.print(f"\n[bold green]{label} Analysis:[/bold green]")
                 self.console.print(Markdown(explanation))
 
         except Exception as e:

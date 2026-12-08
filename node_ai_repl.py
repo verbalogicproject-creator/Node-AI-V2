@@ -37,7 +37,7 @@ if __name__ == "__main__":
 
 from prompt_toolkit import PromptSession  # noqa: E402
 from boot_greeting import display_boot_greeting  # noqa: E402
-from repl.assistants import GeminiAssistant, HaikuAssistant, MCPAssistant  # noqa: E402
+from repl.assistants import GeminiAssistant, HaikuAssistant, MCPAssistant, OpenAIAssistant  # noqa: E402
 from repl.auth import AnthropicOAuth, BaseOAuth2Client, GoogleOAuth  # noqa: E402
 from repl.config import REPLConfig  # noqa: E402
 from repl.context_menu_navigator import ContextMenuNavigator  # noqa: E402
@@ -62,6 +62,7 @@ except ImportError:
 __all__ = [
     "REPLConfig",
     "NodeAIREPL",
+    "OpenAIAssistant",
     "HaikuAssistant",
     "GeminiAssistant",
     "MCPAssistant",

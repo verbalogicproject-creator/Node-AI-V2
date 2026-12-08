@@ -59,6 +59,6 @@ class REPLConfig:
                 'replay', 'export',
                 'errors', 'help', 'exit', 'clear', 'stats', 'benchmark',
                 'list_kgs', 'use', 'current_kg', 'explore',
-                'chat', 'ask', 'codegen', 'viz3d', 'haiku_stats',
+                'chat', 'ask', 'codegen', 'viz3d', 'ai_stats', 'haiku_stats',
                 'auth', 'model',
             ]

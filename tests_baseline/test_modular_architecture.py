@@ -5,7 +5,7 @@ import subprocess
 import sys
 
 import node_ai_repl as facade
-from repl.assistants import GeminiAssistant, HaikuAssistant, MCPAssistant
+from repl.assistants import GeminiAssistant, HaikuAssistant, MCPAssistant, OpenAIAssistant
 from repl.auth import AnthropicOAuth, BaseOAuth2Client, GoogleOAuth
 from repl.config import REPLConfig
 from repl.interview import DomainAnalyzer, IntentParser, MetaMenuGenerator
@@ -22,6 +22,7 @@ def test_facade_stays_thin_and_reexports_canonical_types():
     expected = {
         "REPLConfig": REPLConfig,
         "NodeAIREPL": NodeAIREPL,
+        "OpenAIAssistant": OpenAIAssistant,
         "HaikuAssistant": HaikuAssistant,
         "GeminiAssistant": GeminiAssistant,
         "MCPAssistant": MCPAssistant,

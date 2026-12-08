@@ -120,12 +120,18 @@ def generate(request: GenerationRequest, *, opener: Any | None = None) -> Genera
     request.validate()
     key = common.read_env_secret(*_API_KEY_ENV_VARS)
     common.assert_exact_origin(CHAT_COMPLETIONS_URL, ORIGIN)
-    body = json.dumps({
+    payload: dict[str, Any] = {
         "model": request.model,
         "messages": _map_messages(request.messages),
         "max_completion_tokens": request.max_output_tokens,
-        "temperature": request.temperature,
-    }, ensure_ascii=True, separators=(",", ":")).encode("utf-8")
+    }
+    if request.reasoning_effort is not None:
+        payload["reasoning_effort"] = request.reasoning_effort
+        if request.reasoning_effort == "none":
+            payload["temperature"] = request.temperature
+    else:
+        payload["temperature"] = request.temperature
+    body = json.dumps(payload, ensure_ascii=True, separators=(",", ":")).encode("utf-8")
     result = common.execute_request(
         CHAT_COMPLETIONS_URL,
         headers={

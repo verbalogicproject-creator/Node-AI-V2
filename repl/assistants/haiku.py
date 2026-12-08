@@ -21,8 +21,14 @@ class HaikuAssistant:
     - Session memory for context continuity
     """
 
+    PROVIDER = "anthropic"
     MODEL = "claude-haiku-4-5-20251001"
     MAX_TOKENS = 4096
+
+    @property
+    def display_name(self) -> str:
+        """Human-readable label for banners and prompts."""
+        return self.MODEL
 
     def __init__(self, console: Console = None, silent: bool = True, oauth: "AnthropicOAuth" = None):
         self.console = console or Console()

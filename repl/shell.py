@@ -14,7 +14,7 @@ from prompt_toolkit.output import DummyOutput
 from rich.console import Console
 
 from node_ai_runtime import PROJECT_ROOT
-from repl.assistants import GeminiAssistant, HaikuAssistant, MCPAssistant
+from repl.assistants import GeminiAssistant, HaikuAssistant, MCPAssistant, OpenAIAssistant
 from repl.auth import AnthropicOAuth, GoogleOAuth
 from repl.config import REPLConfig
 from repl.context_menu_navigator import ContextMenuNavigator
@@ -176,7 +176,11 @@ class NodeAIREPL(
                 completer=self.completer,
             )
 
-        # Anthropic OAuth & Claude assistant
+        # Primary LLM: OpenAI GPT-6-Luna (medium reasoning effort by default)
+        self.openai = OpenAIAssistant(self.console)
+        self.llm = self.openai
+
+        # Optional secondary Claude assistant (switchable via 'model claude <name>')
         anthropic_oauth_cls = _resolve_dep("AnthropicOAuth", AnthropicOAuth)
         self.oauth = anthropic_oauth_cls(self.console)
         self.haiku = HaikuAssistant(self.console, oauth=self.oauth)
@@ -207,7 +211,7 @@ class NodeAIREPL(
 
         from multi_ai_planner import MultiAIPlanner
         self.multi_ai_planner = MultiAIPlanner(
-            self.haiku, self.gemini, self.console, mcp_assistant=self.mcp
+            self.llm, self.gemini, self.console, mcp_assistant=self.mcp
         )
 
         # Persistence managers

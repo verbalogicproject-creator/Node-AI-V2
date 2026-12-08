@@ -159,6 +159,9 @@ class GenerationMessage:
             raise ServiceError("INVALID_GENERATION_REQUEST", "Generation messages must contain non-empty text without NUL.", 2)
 
 
+_VALID_REASONING_EFFORTS = frozenset({"none", "minimal", "low", "medium", "high", "xhigh", "max"})
+
+
 @dataclass(frozen=True)
 class GenerationRequest:
     messages: tuple[GenerationMessage, ...]
@@ -167,6 +170,7 @@ class GenerationRequest:
     temperature: float = 0.0
     timeout_seconds: float = 45.0
     structured_output: StructuredOutputSpec | None = None
+    reasoning_effort: str | None = None
 
     @classmethod
     def from_prompt(cls, prompt: str, **kwargs):
@@ -193,6 +197,13 @@ class GenerationRequest:
             if not isinstance(self.structured_output, StructuredOutputSpec):
                 raise ServiceError("INVALID_GENERATION_REQUEST", "Generation structured output must use the versioned contract.", 2)
             self.structured_output.validate()
+        if self.reasoning_effort is not None:
+            if not isinstance(self.reasoning_effort, str) or self.reasoning_effort not in _VALID_REASONING_EFFORTS:
+                raise ServiceError(
+                    "INVALID_GENERATION_REQUEST",
+                    "Reasoning effort must be one of: none, minimal, low, medium, high, xhigh, max.",
+                    2,
+                )
 
 
 @dataclass(frozen=True)

@@ -164,9 +164,21 @@ def doctor_report():
         "provenance": dict(_PROVENANCE),
         "dependencies": {name: importlib.util.find_spec(name) is not None
                          for name in ("anthropic", "numpy", "sklearn", "rich", "dotenv")},
-        "providers": {"anthropic": {
-            "configured": bool(os.environ.get("ANTHROPIC_API_KEY")),
-            "client_initialized": False, "live_request_succeeded": None}},
+        "providers": {
+            "openai": {
+                "configured": bool(os.environ.get("OPENAI_API_KEY")),
+                "default_model": os.environ.get("NODE_AI_OPENAI_MODEL", "gpt-6-luna"),
+                "reasoning_effort": os.environ.get("NODE_AI_REASONING_EFFORT", "medium"),
+                "primary": True,
+                "client_initialized": False,
+                "live_request_succeeded": None,
+            },
+            "anthropic": {
+                "configured": bool(os.environ.get("ANTHROPIC_API_KEY")),
+                "client_initialized": False,
+                "live_request_succeeded": None,
+            },
+        },
         "graphs": [item for item in graphs if item["status"] == "graph-candidate"],
         "support_databases": [item for item in graphs if item["status"] != "graph-candidate"],
         "primary_database": _database_status(paths.node_ai),
@@ -189,6 +201,11 @@ def print_doctor(json_output=False):
                                               for k, v in report["dependencies"].items()))
         print("  primary database:", report["primary_database"]["status"])
         print("  graph candidates:", len(report["graphs"]))
+        openai_info = report["providers"]["openai"]
+        print(
+            f"  OpenAI (primary) configured: {openai_info['configured']} "
+            f"(model={openai_info['default_model']}, effort={openai_info['reasoning_effort']})"
+        )
         print("  Anthropic configured:", report["providers"]["anthropic"]["configured"])
         print("  live provider check: not performed")
     return report

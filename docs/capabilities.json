@@ -228,7 +228,7 @@
     },
     {
       "command": "chat",
-      "summary": "Enter interactive chat mode with Haiku 4.5.",
+      "summary": "Enter interactive chat mode with the active LLM (default: OpenAI GPT-6-Luna at medium reasoning effort).",
       "line": 5146,
       "status": "conditional",
       "proof_limit": "Shares the tested Haiku client; interactive multi-turn behavior has offline-only coverage.",
@@ -236,7 +236,7 @@
     },
     {
       "command": "ask",
-      "summary": "Ask Haiku a one-off question with KG context.",
+      "summary": "Ask the active LLM (default: OpenAI GPT-6-Luna at medium reasoning effort) a one-off question with KG context.",
       "line": 5219,
       "status": "conditional",
       "proof_limit": "Direct Haiku and synthetic cited KG answer live-tested; private data excluded.",
@@ -244,7 +244,7 @@
     },
     {
       "command": "codegen",
-      "summary": "Generate code using Haiku with KG patterns as context.",
+      "summary": "Generate code using the active LLM (default: OpenAI GPT-6-Luna at medium reasoning effort) with KG patterns.",
       "line": 5265,
       "status": "conditional",
       "proof_limit": "Shares the tested Haiku client; generated code is not automatically executed or verified.",
@@ -260,7 +260,7 @@
     },
     {
       "command": "haiku_stats",
-      "summary": "Show Haiku usage statistics for this session.",
+      "summary": "Show active LLM session usage statistics (compatibility alias for ai_stats).",
       "line": 5643,
       "status": "conditional",
       "proof_limit": "Implemented surface; optional dependencies, provider or interaction require separate qualification.",
@@ -276,7 +276,7 @@
     },
     {
       "command": "model",
-      "summary": "Select AI model for multi-AI collaboration.",
+      "summary": "Select active AI model and OpenAI reasoning effort (default: gpt-6-luna, medium).",
       "line": 5983,
       "status": "conditional",
       "proof_limit": "Implemented surface; optional dependencies, provider or interaction require separate qualification.",
@@ -361,6 +361,14 @@
       "status": "working",
       "proof_limit": "Baseline source/fixture coverage; scope depends on configured graph and state.",
       "source": "node_ai_repl.py"
+    },
+    {
+      "command": "ai_stats",
+      "summary": "Show active LLM (default: OpenAI GPT-6-Luna) token and reasoning usage statistics.",
+      "line": 224,
+      "status": "conditional",
+      "proof_limit": "Offline-tested with mocked OpenAI transport; live provider qualification requires explicit API call.",
+      "source": "repl/handlers/ai_cmds.py"
     }
   ],
   "related": [

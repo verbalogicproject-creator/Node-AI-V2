@@ -51,8 +51,9 @@ class MultiAIPlanner:
         Returns:
             Dict with final plan, history, and metadata
         """
+        primary_label = getattr(self.claude, "display_name", getattr(self.claude, "MODEL", "Primary LLM"))
         self.console.print("\n[bold cyan]╔═══ Multi-AI Collaborative Planning ═══╗[/bold cyan]")
-        self.console.print("[dim]Claude Sonnet + Gemini Pro working together...[/dim]\n")
+        self.console.print(f"[dim]{primary_label} + Gemini working together...[/dim]\n")
 
         # Step 1: Synthesize spec from interview answers
         spec = self._synthesize_spec(interview_answers)
@@ -60,13 +61,13 @@ class MultiAIPlanner:
         self.console.print(Panel(spec, title="[cyan]Project Specification[/cyan]", border_style="cyan"))
         self.console.print()
 
-        # Step 2: Claude creates initial plan
-        self.console.print("[bold cyan]Round 1: Claude analyzes specification[/bold cyan]")
+        # Step 2: Primary LLM creates initial plan
+        self.console.print(f"[bold cyan]Round 1: {primary_label} analyzes specification[/bold cyan]")
         claude_plan_v1 = self._claude_analyze(spec)
 
         self.console.print(Panel(
             Markdown(claude_plan_v1[:500] + "..." if len(claude_plan_v1) > 500 else claude_plan_v1),
-            title="[cyan]Claude's Initial Plan[/cyan]",
+            title=f"[cyan]{primary_label}'s Initial Plan[/cyan]",
             border_style="cyan"
         ))
         self.console.print()
@@ -94,14 +95,14 @@ class MultiAIPlanner:
             "output": gemini_feedback_v1
         })
 
-        # Step 4: Claude refines based on feedback
+        # Step 4: Primary LLM refines based on feedback
         if rounds >= 2:
-            self.console.print("[bold cyan]Round 2: Claude refines plan[/bold cyan]")
+            self.console.print(f"[bold cyan]Round 2: {primary_label} refines plan[/bold cyan]")
             claude_plan_v2 = self._claude_refine(claude_plan_v1, gemini_feedback_v1, spec)
 
             self.console.print(Panel(
                 Markdown(claude_plan_v2[:500] + "..." if len(claude_plan_v2) > 500 else claude_plan_v2),
-                title="[cyan]Claude's Refined Plan[/cyan]",
+                title=f"[cyan]{primary_label}'s Refined Plan[/cyan]",
                 border_style="cyan"
             ))
             self.console.print()
@@ -238,13 +239,14 @@ Be concise but thorough."""
 
     def _create_consensus(self, final_plan: str, spec: str) -> str:
         """Create consensus document from collaboration."""
+        primary_label = getattr(self.claude, "display_name", getattr(self.claude, "MODEL", "Primary LLM"))
         consensus = f"""# Multi-AI Collaborative Plan
 
 ## Project Specification
 {spec}
 
 ## Implementation Plan
-*(Collaboratively developed by Claude Sonnet + Gemini Pro)*
+*(Collaboratively developed by {primary_label} + Gemini)*
 
 {final_plan}
 
@@ -252,10 +254,10 @@ Be concise but thorough."""
 
 **Collaboration Summary:**
 - Total rounds: {len(self.collaboration_history)}
-- Claude contributions: {len([h for h in self.collaboration_history if h['agent'] == 'claude'])}
+- {primary_label} contributions: {len([h for h in self.collaboration_history if h['agent'] == 'claude'])}
 - Gemini contributions: {len([h for h in self.collaboration_history if h['agent'] == 'gemini'])}
 
-*This plan represents the consensus between Claude and Gemini after {len(self.collaboration_history)} rounds of collaborative refinement.*
+*This plan represents the consensus between {primary_label} and Gemini after {len(self.collaboration_history)} rounds of collaborative refinement.*
 """
         return consensus
 

@@ -141,14 +141,14 @@ class ReplTests(unittest.TestCase):
 
     def test_ask_initializes_lazily_and_restores_history(self):
         history = [{"role":"user","content":"previous"}]
-        self.repl.haiku.conversation_history = history
-        self.assertFalse(self.repl.haiku.api_available)
-        with patch.object(self.repl.haiku,"_ensure_initialized",return_value=True) as init, \
-             patch.object(self.repl.haiku,"chat",return_value="fixture response") as chat:
+        self.repl.llm.conversation_history = history
+        self.assertFalse(self.repl.llm.api_available)
+        with patch.object(self.repl.llm,"_ensure_initialized",return_value=True) as init, \
+             patch.object(self.repl.llm,"chat",return_value="fixture response") as chat:
             self.repl.do_ask("caching")
         init.assert_called_once()
         self.assertIn("[node:a1]",chat.call_args.args[1])
-        self.assertIs(self.repl.haiku.conversation_history,history)
+        self.assertIs(self.repl.llm.conversation_history,history)
 
 
 class ProviderTests(unittest.TestCase):

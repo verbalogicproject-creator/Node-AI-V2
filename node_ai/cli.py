@@ -16,7 +16,7 @@ PATH_FLAGS = ("--kg-root", "--db", "--env-file", "--state-dir")
 def option_positions(argv):
     """Option tokens before --, excluding values consumed by known options."""
     index = 0
-    values = (*PATH_FLAGS, "--limit", "--intent", "--budget-tokens", "--expected-digest", "--receipt", "--backup", "--expected-sha256", "--input", "--system-input", "--model", "--provider", "--response-schema", "--endpoint", "--api-key-file", "--max-output-tokens", "--temperature", "--timeout-seconds", "--cascade", "--query", "--drop")
+    values = (*PATH_FLAGS, "--limit", "--intent", "--budget-tokens", "--expected-digest", "--receipt", "--backup", "--expected-sha256", "--input", "--system-input", "--model", "--provider", "--response-schema", "--endpoint", "--api-key-file", "--max-output-tokens", "--temperature", "--timeout-seconds", "--reasoning-effort", "--cascade", "--query", "--drop")
     while index < len(argv):
         arg = argv[index]
         if arg == "--":
@@ -107,6 +107,10 @@ def build_parser():
                            help="0–2; default 0")
     providers.add_argument("--timeout-seconds", type=float, default=argparse.SUPPRESS,
                            help="1–120; default 45")
+    providers.add_argument("--reasoning-effort",
+                           choices=("none", "minimal", "low", "medium", "high", "xhigh", "max"),
+                           default=argparse.SUPPRESS,
+                           help="Reasoning effort for --provider openai (omits temperature when active)")
     playground = commands.add_parser("playground", help="Inspect declared local model-serving lanes and run the deterministic expert cascade")
     _common(playground)
     playground.add_argument("action", nargs="?", choices=("runtime", "experts", "explain", "run", "ablate"), default="runtime")
@@ -262,7 +266,8 @@ def dispatch(opts):
             return services.playground_ablate(opts.cascade, opts.query, opts.drop)
     if opts.command == "providers":
         generation_options = ("input", "system_input", "model", "provider", "response_schema", "endpoint",
-                              "api_key_file", "max_output_tokens", "temperature", "timeout_seconds")
+                              "api_key_file", "max_output_tokens", "temperature", "timeout_seconds",
+                              "reasoning_effort")
         if opts.action == "status":
             if any(hasattr(opts, name) for name in generation_options):
                 raise ServiceError("INVALID_ARGUMENT", "Generation options require providers generate.", 2)
@@ -272,6 +277,8 @@ def dispatch(opts):
             raise ServiceError("INVALID_ARGUMENT", "--endpoint and --api-key-file apply only to --provider local.", 2)
         if provider != "local" and hasattr(opts, "response_schema"):
             raise ServiceError("INVALID_ARGUMENT", f"--response-schema applies only to --provider local; '{provider}' has no schema support.", 2)
+        if provider != "openai" and hasattr(opts, "reasoning_effort"):
+            raise ServiceError("INVALID_ARGUMENT", f"--reasoning-effort applies only to --provider openai; '{provider}' does not support it.", 2)
         # Resolved before any input is read so a bad schema never consumes the prompt on stdin.
         structured_output = None
         if hasattr(opts, "response_schema"):
@@ -294,6 +301,7 @@ def dispatch(opts):
             getattr(opts, "temperature", 0.0),
             getattr(opts, "timeout_seconds", 45.0),
             structured_output=structured_output,
+            reasoning_effort=getattr(opts, "reasoning_effort", None),
         )
         if provider == "local":
             return services.generate_text(

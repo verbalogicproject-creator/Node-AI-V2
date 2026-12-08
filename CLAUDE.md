@@ -11,7 +11,7 @@ Standalone, modularized Node AI REPL and governed `node_ai` workspace refactored
   - `repl/config.py` — `REPLConfig`
   - `repl/shell.py` — Core `NodeAIREPL` shell (lifecycle, read-only DB binding/switching, state-path safety, autocomplete, `cmdloop`)
   - `repl/auth/` — Shared `BaseOAuth2Client` + `AnthropicOAuth` (port 8765) & `GoogleOAuth` (port 8766)
-  - `repl/assistants/` — `HaikuAssistant`, `GeminiAssistant`, `MCPAssistant`
+  - `repl/assistants/` — `OpenAIAssistant` (primary default: `gpt-6-luna`, `reasoning_effort="medium"`), `HaikuAssistant` (optional Claude fallback), `GeminiAssistant`, `MCPAssistant`
   - `repl/persistence/` — `InterviewPersistenceManager`, `PlanPersistenceManager`
   - `repl/interview/` — `IntentParser`, `DomainAnalyzer`, `MetaMenuGenerator`
   - `repl/handlers/` — 14 focused command handler mixins (`workspace_cmds`, `graph_cmds`, `viz_cmds`, `ml_cmds`, `pattern_cmds`, `perceptual_cmds`, `kg_mgmt_cmds`, `ai_cmds`, `auth_cmds`, `interview_cmds`, `collab_cmds`, `session_cmds`, `system_cmds`, `dispatch_mixin`)

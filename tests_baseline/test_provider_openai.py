@@ -207,3 +207,31 @@ def test_capabilities_reports_not_configured_without_touching_network(monkeypatc
     monkeypatch.setattr(socket, "socket", _forbidden)
     caps = openai.capabilities().to_dict()
     assert caps["authentication_configured"] is False
+
+
+def test_generate_with_reasoning_effort_omits_temperature(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", SENTINEL_KEY)
+    opener = FakeOpener(FakeResponse(success_payload(model="gpt-6-luna")))
+    req = request(model="gpt-6-luna", reasoning_effort="medium")
+    result = openai.generate(req, opener=opener)
+
+    payload = json.loads(opener.request.data)
+    assert payload == {
+        "model": "gpt-6-luna",
+        "messages": [{"role": "developer", "content": "Be precise."}, {"role": "user", "content": "Return OK."}],
+        "max_completion_tokens": 32,
+        "reasoning_effort": "medium",
+    }
+    assert "temperature" not in payload
+    assert result.model == "gpt-6-luna"
+
+
+def test_generate_with_reasoning_effort_none_keeps_temperature(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", SENTINEL_KEY)
+    opener = FakeOpener(FakeResponse(success_payload(model="gpt-6-luna")))
+    req = request(model="gpt-6-luna", reasoning_effort="none", temperature=0.2)
+    openai.generate(req, opener=opener)
+
+    payload = json.loads(opener.request.data)
+    assert payload["reasoning_effort"] == "none"
+    assert payload["temperature"] == 0.2
