@@ -290,9 +290,12 @@ class ThreeJSGraphRenderer:
 <body>
     <div id="info">
         <h2>{title}</h2>
-        <p><strong>Nodes:</strong> {len(self.nodes)}</p>
-        <p><strong>Edges:</strong> {len(self.edges)}</p>
-        <p id="selected-node">Click a node to view details</p>
+        <p><strong>Nodes:</strong> {len(self.nodes)} &middot; <strong>Edges:</strong> {len(self.edges)}</p>
+        <div style="display:flex;gap:6px;margin:8px 0;">
+            <input id="search3d" type="search" placeholder="Search node (Enter)..." style="flex:1;background:#070b14;color:#e2e8f0;border:1px solid #2a9fd6;border-radius:6px;padding:4px 8px;font-size:12px;">
+            <button id="resetCam" style="background:#162447;color:#e2e8f0;border:1px solid #2a9fd6;border-radius:6px;padding:4px 8px;font-size:12px;cursor:pointer;">Reset</button>
+        </div>
+        <p id="selected-node">Click a node to spotlight its 3D neighborhood</p>
     </div>
 
     <div id="legend">
@@ -348,6 +351,7 @@ class ThreeJSGraphRenderer:
         let edgeSegments = null;
         let validEdges = [];
         let selectedNode = null;
+        let selectedSprite = null;
         let raycaster, mouse;
 
         window.addEventListener('load', () => {{
@@ -423,50 +427,140 @@ class ThreeJSGraphRenderer:
             // Create graph
             createGraph();
 
-            // Handle window resize
+            // Handle window resize & search/reset UI
             window.addEventListener('resize', onWindowResize);
+            const searchEl = document.getElementById('search3d');
+            if (searchEl) {{
+                searchEl.addEventListener('keydown', (ev) => {{
+                    if (ev.key === 'Enter') {{
+                        const q = searchEl.value.trim().toLowerCase();
+                        if (!q) {{ deselectNode(); return; }}
+                        const hit = Object.values(nodeObjects).find(m =>
+                            (m.userData.name || '').toLowerCase().includes(q) ||
+                            (m.userData.id || '').toLowerCase().includes(q)
+                        );
+                        if (hit) {{
+                            selectNode(hit);
+                            camera.position.set(hit.position.x, hit.position.y + 30, hit.position.z + 110);
+                            camera.lookAt(hit.position);
+                        }}
+                    }}
+                }});
+            }}
+            const resetBtn = document.getElementById('resetCam');
+            if (resetBtn) {{
+                resetBtn.addEventListener('click', () => {{
+                    camera.position.set(0, 0, 300);
+                    camera.lookAt(0, 0, 0);
+                    deselectNode();
+                }});
+            }}
+        }}
+
+        function createLabelSprite(text, accent) {{
+            const c = document.createElement('canvas');
+            const ctx2 = c.getContext('2d');
+            const label = text.length > 26 ? text.slice(0, 25) + '…' : text;
+            ctx2.font = '600 22px Segoe UI, sans-serif';
+            const tw = Math.ceil(ctx2.measureText(label).width);
+            c.width = tw + 24;
+            c.height = 38;
+            ctx2.fillStyle = accent ? 'rgba(15, 23, 42, 0.94)' : 'rgba(7, 11, 20, 0.78)';
+            ctx2.fillRect(0, 0, c.width, c.height);
+            ctx2.strokeStyle = accent ? '#38bdf8' : 'rgba(148,163,184,0.35)';
+            ctx2.lineWidth = 2;
+            ctx2.strokeRect(1, 1, c.width - 2, c.height - 2);
+            ctx2.font = '600 22px Segoe UI, sans-serif';
+            ctx2.fillStyle = accent ? '#ffffff' : '#cbd5e1';
+            ctx2.textAlign = 'center';
+            ctx2.textBaseline = 'middle';
+            ctx2.fillText(label, c.width / 2, c.height / 2);
+            const tex = new THREE.CanvasTexture(c);
+            const mat = new THREE.SpriteMaterial({{ map: tex, transparent: true, depthTest: false }});
+            const sprite = new THREE.Sprite(mat);
+            sprite.scale.set(c.width * 0.14, c.height * 0.14, 1);
+            return sprite;
         }}
 
         function createGraph() {{
-            // Create nodes
-            graphData.nodes.forEach(node => {{
-                const geometry = new THREE.SphereGeometry(3, 16, 16);
-                const color = colors[node.type] || '#888888';
+            const maxDeg = Math.max(1, ...graphData.nodes.map(n => n.degree || 1));
+            // Create degree-scaled nodes
+            graphData.nodes.forEach((node, idx) => {{
+                const radius = 2.6 + Math.sqrt((node.degree || 1) / maxDeg) * 5.2;
+                const geometry = new THREE.SphereGeometry(radius, 18, 18);
+                const color = colors[node.type] || '#38bdf8';
                 const material = new THREE.MeshPhongMaterial({{
                     color: color,
                     emissive: color,
-                    emissiveIntensity: 0.2
+                    emissiveIntensity: 0.25,
+                    transparent: true,
+                    opacity: 0.95
                 }});
 
                 const sphere = new THREE.Mesh(geometry, material);
-
-                // Random initial position (will be adjusted by force-directed layout)
+                const phi = Math.acos(1 - 2 * (idx + 0.5) / Math.max(1, graphData.nodes.length));
+                const theta = Math.PI * (1 + Math.sqrt(5)) * idx;
+                const rad = 110 + (idx % 5) * 18;
                 sphere.position.set(
-                    (Math.random() - 0.5) * 200,
-                    (Math.random() - 0.5) * 200,
-                    (Math.random() - 0.5) * 200
+                    rad * Math.sin(phi) * Math.cos(theta),
+                    rad * Math.sin(phi) * Math.sin(theta),
+                    rad * Math.cos(phi)
                 );
 
-                sphere.userData = node;
+                sphere.userData = {{ ...node, radius }};
                 nodeObjects[node.id] = sphere;
                 scene.add(sphere);
             }});
 
-            // Create single batched LineSegments geometry for all edges (60 FPS WebGL)
+            // Create single batched vertex-colored LineSegments geometry (60 FPS WebGL + neighbor spotlight)
             validEdges = graphData.edges.filter(e => nodeObjects[e.source] && nodeObjects[e.target]);
             const edgePositions = new Float32Array(validEdges.length * 6);
+            const edgeColors = new Float32Array(validEdges.length * 6);
             const edgeGeo = new THREE.BufferGeometry();
             edgeGeo.setAttribute('position', new THREE.BufferAttribute(edgePositions, 3));
+            edgeGeo.setAttribute('color', new THREE.BufferAttribute(edgeColors, 3));
             const edgeMat = new THREE.LineBasicMaterial({{
-                color: 0x4b6380,
+                vertexColors: true,
                 transparent: true,
-                opacity: 0.35
+                opacity: 0.55
             }});
             edgeSegments = new THREE.LineSegments(edgeGeo, edgeMat);
             scene.add(edgeSegments);
 
             // Simple force-directed layout (10 iterations)
             forceDirectedLayout(10);
+            paintEdgeColors(null);
+
+            // Add crisp floating 3D labels to top 16 hub nodes
+            [...graphData.nodes]
+                .sort((a, b) => (b.degree || 0) - (a.degree || 0))
+                .slice(0, 16)
+                .forEach(n => {{
+                    const mesh = nodeObjects[n.id];
+                    if (mesh) {{
+                        const sp = createLabelSprite(n.name, false);
+                        sp.position.set(mesh.position.x, mesh.position.y + (mesh.userData.radius || 4) + 5, mesh.position.z);
+                        scene.add(sp);
+                    }}
+                }});
+        }}
+
+        function paintEdgeColors(focusId) {{
+            if (!edgeSegments) return;
+            const colArr = edgeSegments.geometry.attributes.color.array;
+            for (let i = 0; i < validEdges.length; i++) {{
+                const e = validEdges[i];
+                const isHit = focusId && (e.source === focusId || e.target === focusId);
+                let r = 0.25, g = 0.34, b = 0.46;
+                if (focusId) {{
+                    if (isHit) {{ r = 0.22; g = 0.74; b = 0.97; }}
+                    else {{ r = 0.08; g = 0.11; b = 0.18; }}
+                }}
+                const off = i * 6;
+                colArr[off] = r; colArr[off + 1] = g; colArr[off + 2] = b;
+                colArr[off + 3] = r; colArr[off + 4] = g; colArr[off + 5] = b;
+            }}
+            edgeSegments.geometry.attributes.color.needsUpdate = true;
         }}
 
         function forceDirectedLayout(iterations) {{
@@ -555,46 +649,55 @@ class ThreeJSGraphRenderer:
         }}
 
         function selectNode(node) {{
-            // Deselect previous
             if (selectedNode) {{
-                selectedNode.material.emissiveIntensity = 0.2;
+                selectedNode.material.emissiveIntensity = 0.25;
                 selectedNode.scale.set(1, 1, 1);
             }}
+            if (selectedSprite) {{
+                scene.remove(selectedSprite);
+                selectedSprite = null;
+            }}
 
-            // Select new
             selectedNode = node;
-            selectedNode.material.emissiveIntensity = 0.8;
+            selectedNode.material.emissiveIntensity = 0.9;
             selectedNode.scale.set(1.5, 1.5, 1.5);
 
-            // Update info panel
             const info = selectedNode.userData;
+            const nbIds = new Set([info.id]);
+            validEdges.forEach(e => {{
+                if (e.source === info.id) nbIds.add(e.target);
+                if (e.target === info.id) nbIds.add(e.source);
+            }});
+
+            Object.values(nodeObjects).forEach(m => {{
+                m.material.opacity = nbIds.has(m.userData.id) ? 1.0 : 0.18;
+            }});
+            paintEdgeColors(info.id);
+
+            selectedSprite = createLabelSprite(info.name, true);
+            selectedSprite.position.set(node.position.x, node.position.y + (info.radius || 4) * 1.6 + 6, node.position.z);
+            scene.add(selectedSprite);
+
             document.getElementById('selected-node').innerHTML = `
                 <strong>${{info.name}}</strong><br>
-                Type: ${{info.type}}<br>
-                ${{info.description ? info.description.substring(0, 100) + '...' : 'No description'}}
+                Type: ${{info.type}} &middot; Neighbors: ${{nbIds.size - 1}}<br>
+                ${{info.description ? info.description.substring(0, 140) + '...' : 'No description'}}
             `;
-
-            // Update batched edge highlight opacity
-            if (edgeSegments) {{
-                edgeSegments.material.opacity = 0.25;
-                edgeSegments.material.color.setHex(0x2a9fd6);
-            }}
         }}
 
         function deselectNode() {{
             if (selectedNode) {{
-                selectedNode.material.emissiveIntensity = 0.2;
+                selectedNode.material.emissiveIntensity = 0.25;
                 selectedNode.scale.set(1, 1, 1);
                 selectedNode = null;
             }}
-
-            document.getElementById('selected-node').textContent = 'Click a node to view details';
-
-            // Reset edge style
-            if (edgeSegments) {{
-                edgeSegments.material.opacity = 0.35;
-                edgeSegments.material.color.setHex(0x4b6380);
+            if (selectedSprite) {{
+                scene.remove(selectedSprite);
+                selectedSprite = null;
             }}
+            Object.values(nodeObjects).forEach(m => {{ m.material.opacity = 0.95; }});
+            paintEdgeColors(null);
+            document.getElementById('selected-node').textContent = 'Click a node to spotlight its 3D neighborhood';
         }}
 
         function onWindowResize() {{

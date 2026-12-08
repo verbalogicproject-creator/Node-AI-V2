@@ -445,99 +445,118 @@ def _render_dot(spec: VizSpec, nodes: List[Dict[str, Any]], edges: List[Dict[str
     return "\n".join(lines) + "\n"
 
 
+def _enrich_topology_metrics(nodes: List[Dict[str, Any]], edges: List[Dict[str, Any]]) -> None:
+    """Attach Louvain community IDs, PageRank, and spring-clustered seed coordinates using NetworkX."""
+    if not nodes:
+        return
+    try:
+        import networkx as nx
+    except ImportError:
+        for i, n in enumerate(nodes):
+            n.setdefault("metrics", {})["community"] = 0
+            n["metrics"]["pagerank"] = round(1.0 / len(nodes), 5)
+        return
+
+    g = nx.Graph()
+    for n in nodes:
+        g.add_node(n["id"])
+    for e in edges:
+        if e["source"] != e["target"]:
+            g.add_edge(e["source"], e["target"])
+
+    if g.number_of_edges() > 0:
+        comms = sorted(nx.algorithms.community.louvain_communities(g, seed=42), key=len, reverse=True)
+        pr = nx.pagerank(g)
+    else:
+        comms = [{n["id"]} for n in nodes]
+        pr = {n["id"]: 1.0 / len(nodes) for n in nodes}
+
+    comm_of: Dict[str, int] = {}
+    for cid, members in enumerate(comms):
+        for nid in members:
+            comm_of[nid] = cid
+
+    pos = nx.spring_layout(g, k=1.6 / math.sqrt(max(len(nodes), 1)), iterations=40, seed=42)
+    scale = max(260.0, math.sqrt(len(nodes)) * 55.0)
+    for n in nodes:
+        nid = n["id"]
+        n.setdefault("metrics", {})["community"] = comm_of.get(nid, 0)
+        n["metrics"]["pagerank"] = round(float(pr.get(nid, 0.0)), 6)
+        xy = pos.get(nid, (0.0, 0.0))
+        n["x"] = round(float(xy[0]) * scale, 2)
+        n["y"] = round(float(xy[1]) * scale, 2)
+
+
 def _render_svg(spec: VizSpec, nodes: List[Dict[str, Any]], edges: List[Dict[str, Any]]) -> str:
-    width, height = 1000, 700
-    cx, cy = width / 2.0, height / 2.0
+    width, height = 1200, 820
+    pad_x, pad_y = 95.0, 95.0
+    xs = [float(n.get("x", 0.0)) for n in nodes] or [0.0]
+    ys = [float(n.get("y", 0.0)) for n in nodes] or [0.0]
+    min_x, max_x = min(xs), max(xs)
+    min_y, max_y = min(ys), max(ys)
+    span_x = max(max_x - min_x, 1.0)
+    span_y = max(max_y - min_y, 1.0)
+
+    comms = sorted({int((n.get("metrics") or {}).get("community", 0)) for n in nodes})
+    use_comm = len(comms) > 1
     types = sorted({n["type"] for n in nodes})
-    color_of = {t: _PALETTE[i % len(_PALETTE)] for i, t in enumerate(types)}
+
+    def node_color(n: Dict[str, Any]) -> str:
+        if use_comm:
+            ci = comms.index(int((n.get("metrics") or {}).get("community", 0)))
+            return _PALETTE[ci % len(_PALETTE)]
+        return _PALETTE[types.index(n["type"]) % len(_PALETTE)]
+
     pos: Dict[str, Tuple[float, float]] = {}
-    count = max(len(nodes), 1)
-    for i, n in enumerate(nodes):
-        ring = 0.0 if (i == 0 and count > 3) else (150.0 + 140.0 * ((i % 3) / 2.0))
-        angle = (2.0 * math.pi * i) / count
-        pos[n["id"]] = (cx + ring * math.cos(angle), cy + ring * math.sin(angle))
+    for n in nodes:
+        px = pad_x + ((float(n.get("x", 0.0)) - min_x) / span_x) * (width - 2 * pad_x)
+        py = pad_y + 20.0 + ((float(n.get("y", 0.0)) - min_y) / span_y) * (height - 2 * pad_y - 30.0)
+        pos[n["id"]] = (px, py)
 
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}" '
-        'style="background:#0d1117;font-family:Segoe UI,sans-serif">',
-        f'<text x="24" y="34" fill="#e6edf3" font-size="18" font-weight="600">{html.escape(spec.title)}</text>',
-        f'<text x="24" y="54" fill="#8b949e" font-size="12">{len(nodes)} nodes · {len(edges)} edges</text>',
+        'style="background:#070b14;font-family:Segoe UI,Inter,sans-serif">',
+        f'<text x="28" y="38" fill="#f8fafc" font-size="18" font-weight="600">{html.escape(spec.title)}</text>',
+        f'<text x="28" y="58" fill="#94a3b8" font-size="12">{len(nodes)} nodes · {len(edges)} edges · {len(comms)} Louvain clusters</text>',
     ]
-    for e in edges[:200]:
+    for e in edges[:260]:
         if e["source"] in pos and e["target"] in pos:
             x1, y1 = pos[e["source"]]
             x2, y2 = pos[e["target"]]
-            parts.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="#30363d" stroke-width="1.2"/>')
+            dx, dy = x2 - x1, y2 - y1
+            dist = max(math.hypot(dx, dy), 1.0)
+            curve = min(24.0, dist * 0.12)
+            mx, my = (x1 + x2) / 2.0 - (dy / dist) * curve, (y1 + y2) / 2.0 + (dx / dist) * curve
+            parts.append(
+                f'<path d="M {x1:.1f} {y1:.1f} Q {mx:.1f} {my:.1f} {x2:.1f} {y2:.1f}" '
+                'fill="none" stroke="#475569" stroke-opacity="0.35" stroke-width="1.2"/>'
+            )
+    max_deg = max([int((n.get("metrics") or {}).get("degree", 0)) for n in nodes] or [1]) or 1
     for n in nodes:
         x, y = pos[n["id"]]
         deg = int((n.get("metrics") or {}).get("degree", 0))
-        r = max(8.0, min(22.0, 8.0 + deg * 0.9))
-        col = "#f0883e" if n.get("highlighted") else color_of[n["type"]]
-        parts.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}" fill="{col}" stroke="#e6edf3" stroke-width="1.2"/>')
+        r = 6.5 + math.sqrt(max(0, deg) / max_deg) * 14.0
+        col = node_color(n)
+        stroke = "#fbbf24" if n.get("highlighted") else "#e2e8f0"
+        sw = "2.2" if n.get("highlighted") else "1.1"
+        parts.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}" fill="{col}" stroke="{stroke}" stroke-width="{sw}"/>')
+        raw_name = n["name"]
+        label = (raw_name[:22].rsplit(" ", 1)[0] + "…") if len(raw_name) > 24 else raw_name
+        tw = len(label) * 6.2 + 10
         parts.append(
-            f'<text x="{x:.1f}" y="{y + r + 13:.1f}" text-anchor="middle" fill="#c9d1d9" font-size="11">'
-            f'{html.escape(n["name"][:24])}</text>'
+            f'<rect x="{x - tw / 2:.1f}" y="{y + r + 4:.1f}" width="{tw:.1f}" height="16" rx="4" fill="#070b14" fill-opacity="0.82"/>'
+        )
+        parts.append(
+            f'<text x="{x:.1f}" y="{y + r + 15.5:.1f}" text-anchor="middle" fill="#e2e8f0" font-size="10.5">'
+            f'{html.escape(label)}</text>'
         )
     parts.append("</svg>")
     return "\n".join(parts) + "\n"
 
 
 def _render_dashboard_html(spec: VizSpec, nodes: List[Dict[str, Any]], edges: List[Dict[str, Any]]) -> str:
-    payload = json.dumps({"title": spec.title, "nodes": nodes, "edges": edges}, ensure_ascii=False).replace("</", "<\\/")
-    return f"""<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{html.escape(spec.title)}</title>
-<style>
-:root{{--bg:#0d1117;--panel:#161b22;--line:#30363d;--fg:#e6edf3;--muted:#8b949e;--accent:#58a6ff}}
-*{{box-sizing:border-box}}body{{margin:0;background:var(--bg);color:var(--fg);font:13px/1.45 "Segoe UI",system-ui,sans-serif;display:grid;grid-template-rows:auto 1fr;height:100vh}}
-header{{display:flex;gap:12px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}}
-header h1{{font-size:15px;margin:0;flex:1}}header input{{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px 10px;width:260px}}
-main{{display:grid;grid-template-columns:1fr 330px;min-height:0}}
-#canvas{{width:100%;height:100%;display:block;cursor:grab}}
-aside{{border-left:1px solid var(--line);background:var(--panel);padding:14px;overflow:auto}}
-.pill{{display:inline-block;padding:2px 8px;border-radius:12px;border:1px solid var(--line);margin:2px;font-size:11px;cursor:pointer}}
-.pill.active{{background:var(--accent);color:#000;border-color:var(--accent)}}
-.card{{margin-top:12px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}}
-.muted{{color:var(--muted);font-size:12px}}
-</style></head><body>
-<header><h1>{html.escape(spec.title)}</h1><span class="muted" id="stats"></span>
-<input id="q" type="search" placeholder="Filter nodes by name/type..."></header>
-<main><canvas id="canvas"></canvas><aside>
-<div id="filters"></div><div class="card" id="detail"><strong>Click any node</strong><p class="muted">Interactive zero-CDN KG dashboard generated by Node-AI-V2.</p></div>
-<div class="card"><strong>Top Hubs</strong><ol id="hubs"></ol></div></aside></main>
-<script id="kg-data" type="application/json">{payload}</script>
-<script>
-const data=JSON.parse(document.getElementById('kg-data').textContent);
-const colors={json.dumps(list(_PALETTE))};
-const types=[...new Set(data.nodes.map(n=>n.type))].sort();
-const colorOf=t=>colors[Math.max(0,types.indexOf(t))%colors.length];
-const canvas=document.getElementById('canvas'),ctx=canvas.getContext('2d');
-let activeType='',term='',selected=null;
-const pos=new Map();
-function layout(){{
-  const w=canvas.width=canvas.clientWidth,h=canvas.height=canvas.clientHeight,cx=w/2,cy=h/2;
-  const n=Math.max(data.nodes.length,1),rad=Math.min(w,h)*0.38;
-  data.nodes.forEach((node,i)=>{{const a=2*Math.PI*i/n,r=i===0&&n>4?0:rad*(0.45+0.55*((i%4)/3));pos.set(node.id,{{x:cx+r*Math.cos(a),y:cy+r*Math.sin(a),r:Math.max(6,Math.min(18,6+(node.metrics?.degree||0)*0.7))}})}});
-}}
-function visibleNodes(){{return data.nodes.filter(n=>(!activeType||n.type===activeType)&&(!term||(n.name+' '+n.description+' '+n.type).toLowerCase().includes(term)))}}
-function draw(){{
-  ctx.clearRect(0,0,canvas.width,canvas.height);
-  const vis=visibleNodes(),visSet=new Set(vis.map(n=>n.id));
-  document.getElementById('stats').textContent=vis.length+' / '+data.nodes.length+' nodes · '+data.edges.length+' edges';
-  ctx.strokeStyle='#30363d';ctx.lineWidth=1;
-  data.edges.forEach(e=>{{if(visSet.has(e.source)&&visSet.has(e.target)){{const a=pos.get(e.source),b=pos.get(e.target);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}}}});
-  vis.forEach(n=>{{const p=pos.get(n.id);ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle=n.highlighted?'#f0883e':colorOf(n.type);ctx.fill();if(selected&&selected.id===n.id){{ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.stroke()}}ctx.fillStyle='#c9d1d9';ctx.font='11px Segoe UI';ctx.textAlign='center';ctx.fillText(n.name.slice(0,22),p.x,p.y+p.r+12)}});
-}}
-const fEl=document.getElementById('filters');
-['',...types].forEach(t=>{{const s=document.createElement('span');s.className='pill'+(t===''?' active':'');s.textContent=t||'All';s.onclick=()=>{{activeType=t;document.querySelectorAll('.pill').forEach(p=>p.classList.remove('active'));s.classList.add('active');draw()}};fEl.appendChild(s)}});
-const hubsEl=document.getElementById('hubs');
-[...data.nodes].sort((a,b)=>(b.metrics?.degree||0)-(a.metrics?.degree||0)).slice(0,8).forEach(n=>{{const li=document.createElement('li');li.textContent=n.name+' ('+(n.metrics?.degree||0)+')';li.style.cursor='pointer';li.onclick=()=>{{selected=n;showDetail(n);draw()}};hubsEl.appendChild(li)}});
-function showDetail(n){{document.getElementById('detail').innerHTML='<strong>'+n.name+'</strong><div class="muted">'+n.id+' · '+n.type+' · degree '+(n.metrics?.degree||0)+'</div><p>'+(n.description||'No description.')+'</p>'}}
-canvas.onclick=ev=>{{const r=canvas.getBoundingClientRect(),x=ev.clientX-r.left,y=ev.clientY-r.top;const hit=visibleNodes().find(n=>{{const p=pos.get(n.id);return Math.hypot(p.x-x,p.y-y)<=p.r+4}});if(hit){{selected=hit;showDetail(hit);draw()}}}};
-document.getElementById('q').oninput=ev=>{{term=ev.target.value.trim().toLowerCase();draw()}};
-window.onresize=()=>{{layout();draw()}};layout();draw();
-</script></body></html>
-"""
+    from .viz_dashboard_template import render_dashboard_html
+    return render_dashboard_html(spec.title, nodes, edges)
 
 
 def generate_visualization(
@@ -562,6 +581,7 @@ def generate_visualization(
         max_nodes_override=max_nodes_override,
     )
     nodes, edges, total_nodes, total_edges = _extract_subgraph(source_db, spec)
+    _enrich_topology_metrics(nodes, edges)
 
     base = Path(state_root).expanduser().resolve() if state_root else default_state_dir()
     out_dir = base / "visualizations"

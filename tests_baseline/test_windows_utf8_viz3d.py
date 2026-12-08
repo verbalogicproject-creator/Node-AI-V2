@@ -45,7 +45,25 @@ def test_threejs_renderer_writes_utf8_caps_edges_batches_lines_and_defers_init(t
     assert "Unicode Test 🚀" in html_text
     assert "THREE.LineSegments" in html_text
     assert "startVisualization()" in html_text
+    assert "createLabelSprite" in html_text
+    assert "paintEdgeColors" in html_text
+    assert "search3d" in html_text
     assert db.read_bytes() == before
+
+    # Verify upgraded interactive Dashboard & SVG include Louvain communities, force layout, curved edges & PNG export
+    from node_ai.workflows.viz_generator import generate_visualization
+
+    dash = generate_visualization(db, "show nodes as dashboard", state_root=tmp_path / "viz_state", offline=True, mode_override="dashboard")
+    dash_html = Path(dash["path"]).read_text(encoding="utf-8")
+    assert "Layout: Force Clusters" in dash_html
+    assert "Louvain Communities" in dash_html
+    assert "drawCurvedEdge" in dash_html
+    assert "placedBoxes" in dash_html
+    assert "btnPng" in dash_html
+
+    svg_res = generate_visualization(db, "show nodes as svg", state_root=tmp_path / "viz_state", offline=True, mode_override="svg")
+    svg_text = Path(svg_res["path"]).read_text(encoding="utf-8")
+    assert "<path d=" in svg_text and "Louvain clusters" in svg_text
 
 
 def test_repl_visualize_3d_and_viz3d_succeed_with_utf8_and_readonly_kg(tmp_path):
