@@ -40,6 +40,12 @@ CAPABILITIES = (
     Capability("codex", ("status", "query", "show", "ask", "sources", "conflicts", "coverage", "indexes", "visualize", "publish", "rollback", "update"),
                ("dense-index", "rerank", "generated-answer"),
                "Deterministic local Codex retrieval plus digest-locked publication/rollback; model-backed stages remain gated."),
+    Capability("profiles", ("list", "show"), (),
+               "Inspect owner-governed inference profiles and sampling/token policy bounds."),
+    Capability("miners", ("list", "status"), (),
+               "Inspect the 15-miner KG enrichment catalog and isolated state_dir/miner_results.db runs (read-only)."),
+    Capability("tools", ("list", "categories"), (),
+               "Inspect the categorized catalog of standalone analyzers, embedders, miners, and gates in tools/."),
 )
 
 
@@ -205,6 +211,84 @@ def playground_ablate(cascade_id, query, drop):
     """Execute a cascade with one stage's contribution removed, for marginal-gain inspection."""
     from .cascade import ablate
     return ablate(cascade_id, query, drop=drop).to_dict()
+
+
+def profiles_list():
+    """List all owner-governed inference profiles."""
+    from .inference_profiles import inference_profiles
+    return {
+        "schema_version": "node-ai-inference-profiles-v1",
+        "profiles": [item.to_dict() for item in inference_profiles()],
+    }
+
+
+def profile_show(profile_id):
+    """Show one owner-governed inference profile and its resolved default settings."""
+    from .inference_profiles import get_inference_profile, resolve_inference_settings
+    profile = get_inference_profile(profile_id)
+    return {
+        "schema_version": "node-ai-inference-profile-v1",
+        "profile": profile.to_dict(),
+        "defaults": resolve_inference_settings(profile.id).to_dict(),
+    }
+
+
+def miners_list():
+    """List registered KG enrichment miners (no DB writes)."""
+    from tools.catalog import MINERS
+    return {
+        "schema_version": "node-ai-miners-catalog-v1",
+        "miners": [m.to_dict() for m in MINERS],
+    }
+
+
+def miners_status():
+    """Inspect completed miner runs inside state_dir/miner_results.db (read-only)."""
+    from node_ai_runtime import state_dir
+    results_db = state_dir() / "miner_results.db"
+    if not results_db.is_file():
+        return {
+            "schema_version": "node-ai-miners-status-v1",
+            "results_db": str(results_db),
+            "exists": False,
+            "runs": [],
+        }
+    runs = []
+    try:
+        with closing(sqlite3.connect(results_db.as_uri() + "?mode=ro", uri=True)) as conn:
+            for row in conn.execute(
+                "SELECT run_id, miner_name, source_kg, node_count, edge_count, completed_at "
+                "FROM miner_runs ORDER BY completed_at DESC LIMIT 50"
+            ):
+                runs.append({
+                    "run_id": row[0],
+                    "miner_name": row[1],
+                    "source_kg": row[2],
+                    "node_count": row[3],
+                    "edge_count": row[4],
+                    "completed_at": row[5],
+                })
+    except sqlite3.Error as exc:
+        raise ServiceError("MINER_DB_UNREADABLE", f"Cannot read miner results database: {type(exc).__name__}") from None
+    return {
+        "schema_version": "node-ai-miners-status-v1",
+        "results_db": str(results_db),
+        "exists": True,
+        "runs": runs,
+    }
+
+
+def tools_catalog(category=None):
+    """Return categorized standalone tools catalog."""
+    from tools.catalog import categories as _cats, catalog_summary, list_by_category
+    if category:
+        return {
+            "schema_version": "node-ai-tools-catalog-v1",
+            "category": category,
+            "tools": [item.to_dict() for item in list_by_category(category)],
+            "available_categories": list(_cats()),
+        }
+    return catalog_summary()
 
 
 def generate_text(request, *, endpoint=None, api_key_file=None):

@@ -53,10 +53,13 @@ def _digest(path: str) -> str:
 def _embedding_snapshot(
     results_db: str, kg_path: str, current_digest: str
 ) -> dict[str, Any] | None:
+    from contextlib import closing
+    from pathlib import Path
     import sqlite3
 
     try:
-        with sqlite3.connect(f"file:{results_db}?mode=ro", uri=True) as connection:
+        uri = Path(results_db).expanduser().resolve().as_uri() + "?mode=ro"
+        with closing(sqlite3.connect(uri, uri=True)) as connection:
             columns = {
                 row[1]
                 for row in connection.execute(

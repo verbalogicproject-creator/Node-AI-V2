@@ -51,7 +51,7 @@ DEFAULT_LOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logs", "
 
 TASK_PRESETS: Dict[str, Dict[str, Any]] = {
     "answer": {
-        "model": "lfm-8b",
+        "model": os.environ.get("NODE_AI_RAG_ANSWER_MODEL", "lfm25-8b"),
         "max_tokens": 800,
         "temperature": 0.2,
         "system": (
@@ -63,7 +63,7 @@ TASK_PRESETS: Dict[str, Dict[str, Any]] = {
         ),
     },
     "synthesis": {
-        "model": "lfm-8b",
+        "model": os.environ.get("NODE_AI_RAG_SYNTHESIS_MODEL", "qwen25-1m"),
         "max_tokens": 1500,
         "temperature": 0.3,
         "system": (
@@ -75,7 +75,7 @@ TASK_PRESETS: Dict[str, Dict[str, Any]] = {
         ),
     },
     "routing": {
-        "model": "phi4-mini",
+        "model": os.environ.get("NODE_AI_RAG_ROUTER_MODEL", "qwen35-router"),
         "max_tokens": 200,
         "temperature": 0.0,
         "system": (

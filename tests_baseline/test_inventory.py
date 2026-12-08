@@ -63,9 +63,11 @@ class InventoryTests(unittest.TestCase):
         self.assertEqual(report['indexes'][1]['namespace'], str(self.root))
 
     def test_output_is_private_and_never_overwrites_inputs(self):
+        import os
         output = self.root / 'report.json'
         self.assertEqual(main(['--kg-root', str(self.new), '--results-db', str(self.index), '--output', str(output)]), 0)
-        self.assertEqual(output.stat().st_mode & 0o777, 0o600)
+        if os.name != 'nt':
+            self.assertEqual(output.stat().st_mode & 0o777, 0o600)
         self.assertEqual(json.loads(output.read_text())['schema_version'], 1)
         with self.assertRaises(FileExistsError):
             main(['--kg-root', str(self.new), '--output', str(output)])

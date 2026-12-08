@@ -45,7 +45,8 @@ def test_publish_is_atomic_validated_and_idempotent(tmp_path, candidate):
     assert result["published"] is True and result["changed"] is True
     assert result["rollback_path"] is None
     assert _sha(target) == _sha(candidate)
-    assert target.stat().st_mode & 0o777 == 0o600
+    if os.name != "nt":
+        assert target.stat().st_mode & 0o777 == 0o600
     assert json.loads(receipt.read_text())["target"]["logical_digest"] == logical
     again = codex_publication.publish(candidate, root, logical, _sha(candidate))
     assert again["changed"] is False and again["target"]["file_sha256"] == result["target"]["file_sha256"]
@@ -81,11 +82,16 @@ def test_publication_refuses_unapproved_or_unsafe_inputs(tmp_path, candidate):
     with pytest.raises(ServiceError, match="already exists"):
         codex_publication.publish(variant, root, "b" * 64, _sha(variant))
     linked = tmp_path / "linked.db"
-    linked.symlink_to(candidate)
     other_root = tmp_path / "other-root"
     other_root.mkdir()
-    with pytest.raises(ServiceError, match="singly linked"):
-        codex_publication.publish(linked, other_root, logical, _sha(candidate))
+    try:
+        linked.symlink_to(candidate)
+    except OSError:
+        if os.name != "nt":
+            raise
+    else:
+        with pytest.raises(ServiceError, match="singly linked"):
+            codex_publication.publish(linked, other_root, logical, _sha(candidate))
 
 
 def test_rollback_rejects_wrong_location_and_digest(tmp_path, candidate):

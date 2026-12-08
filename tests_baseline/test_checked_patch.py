@@ -73,7 +73,12 @@ def test_links_refuse(repository, kind):
     root, file = repository
     link = root / "alias.txt"
     if kind == "symlink":
-        link.symlink_to(file)
+        try:
+            link.symlink_to(file)
+        except OSError:
+            if os.name == "nt":
+                pytest.skip("Windows symlink privilege unavailable")
+            raise
     else:
         os.link(file, link)
     with pytest.raises(PatchError):

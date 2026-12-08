@@ -136,6 +136,12 @@ _POLICIES = {
     "codex.publish": _Policy("database-change", False, "Database publication is never model-routable."),
     "codex.rollback": _Policy("database-change", False, "Database rollback is never model-routable."),
     "codex.update": _Policy("source-update", False, "Source update is never model-routable."),
+    "profiles.list": _Policy(_READ, True, "List all owner-governed inference profiles."),
+    "profiles.show": _Policy(_READ, True, "Show policy bounds for one inference profile.", ("profile_id",), ("profile_id",)),
+    "miners.list": _Policy(_READ, True, "List registered KG enrichment miners."),
+    "miners.status": _Policy(_READ, True, "Inspect completed miner runs in state_dir/miner_results.db."),
+    "tools.list": _Policy(_READ, True, "List cataloged standalone tools in tools/.", ("category",)),
+    "tools.categories": _Policy(_READ, True, "List standalone tool categories."),
 }
 
 _LIMITS = {

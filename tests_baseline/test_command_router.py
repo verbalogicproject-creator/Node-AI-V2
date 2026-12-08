@@ -30,6 +30,9 @@ EXPECTED_ROUTES = {
     "codex.status", "codex.query", "codex.show", "codex.ask",
     "codex.sources", "codex.conflicts", "codex.coverage", "codex.indexes",
     "codex.visualize", "codex.publish", "codex.rollback", "codex.update",
+    "profiles.list", "profiles.show",
+    "miners.list", "miners.status",
+    "tools.list", "tools.categories",
 }
 
 
@@ -46,7 +49,7 @@ def assert_code(code, call, *args):
 def test_registry_is_generated_from_all_current_cli_routes_and_classifies_effects():
     registry = build_command_registry()
     assert {item.id for item in registry.commands} == EXPECTED_ROUTES
-    assert len(registry.commands) == 30
+    assert len(registry.commands) == len(EXPECTED_ROUTES)
     disabled = {item.id: item.effect for item in registry.commands if not item.enabled}
     assert disabled == {
         "providers.generate": "provider-request",

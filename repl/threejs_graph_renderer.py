@@ -660,9 +660,11 @@ def main():
         help='Maximum nodes to load (default: 500)')
     parser.add_argument('--output',
         help='Output HTML file path (default: auto-generated unique filename)')
+    from shared_config import get_kg_paths
+    from node_ai_runtime import state_dir as _state_dir
     parser.add_argument('--db',
-        default='/storage/emulated/0/Download/synthesis-rules/flags/unified-kg.db',
-        help='Database path')
+        default=str(get_kg_paths().node_ai),
+        help='Database path (defaults to configured NLKE_NODE_AI_DB)')
 
     args = parser.parse_args()
 
@@ -675,7 +677,9 @@ def main():
             filename = f"graph_3d_{safe_name}_{timestamp}.html"
         else:
             filename = f"graph_3d_{timestamp}.html"
-        args.output = f"/storage/emulated/0/Download/synthesis-rules/{filename}"
+        out_dir = _state_dir()
+        out_dir.mkdir(parents=True, exist_ok=True)
+        args.output = str(out_dir / filename)
 
     # Initialize renderer
     renderer = ThreeJSGraphRenderer(args.db)

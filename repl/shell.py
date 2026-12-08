@@ -14,7 +14,14 @@ from prompt_toolkit.output import DummyOutput
 from rich.console import Console
 
 from node_ai_runtime import PROJECT_ROOT
-from repl.assistants import GeminiAssistant, HaikuAssistant, MCPAssistant, OpenAIAssistant
+from repl.assistants import (
+    GeminiAssistant,
+    HaikuAssistant,
+    LocalAssistant,
+    MCPAssistant,
+    OpenAIAssistant,
+    RemoteProviderAssistant,
+)
 from repl.auth import AnthropicOAuth, GoogleOAuth
 from repl.config import REPLConfig
 from repl.context_menu_navigator import ContextMenuNavigator
@@ -24,6 +31,7 @@ from repl.handlers import (
     AICommandsMixin,
     AuthCommandsMixin,
     CollabCommandsMixin,
+    GovernanceCommandsMixin,
     GraphCommandsMixin,
     InputDispatchMixin,
     InterviewCommandsMixin,
@@ -33,6 +41,7 @@ from repl.handlers import (
     PerceptualCommandsMixin,
     SessionCommandsMixin,
     SystemCommandsMixin,
+    ToolsCommandsMixin,
     VisualizationCommandsMixin,
     WorkspaceCommandsMixin,
 )
@@ -67,6 +76,8 @@ class NodeAIREPL(
     InterviewCommandsMixin,
     CollabCommandsMixin,
     SessionCommandsMixin,
+    ToolsCommandsMixin,
+    GovernanceCommandsMixin,
     SystemCommandsMixin,
     InputDispatchMixin,
     cmd.Cmd,
@@ -133,15 +144,21 @@ class NodeAIREPL(
         self.last_query_results = []
         self.last_query_text = ""
 
-        # StarCoder2 REPL integration
+        # StarCoder2 REPL integration & Wave 2/3 state
         self.starcoder_repl = None
+        self.active_inference_profile = None
+        self.smart_router_enabled = False
 
         # Autocomplete vocabulary
         autocomplete_words = self.config.commands + [
             "--semantic", "--keyword", "--hybrid", "--top", "--type",
-            "--via", "--depth",
-            "--all", "--max",
+            "--via", "--depth", "--ascii", "--2d", "--offline", "--live",
+            "--all", "--max", "--save", "--labels", "--tfidf", "--miners",
+            "--task", "--k", "--no-llm", "--agentic", "--json", "--rounds",
             "--algorithm", "dijkstra", "bfs",
+            "router-strict", "extract-structured", "answer-grounded", "plan", "creative", "chat",
+            "lfm25-8b", "llama31-8b", "qwen25-1m", "gemma4-e4b", "qwen35-router",
+            "openai", "effort", "local", "nvidia", "openrouter", "claude", "gemini",
             "requires", "enables", "optimizes", "implements", "uses",
             "claude_api_feature", "pattern", "category", "atomic_capability",
             "caching", "thinking", "batching", "streaming", "prompt",
@@ -179,6 +196,12 @@ class NodeAIREPL(
         # Primary LLM: OpenAI GPT-6-Luna (medium reasoning effort by default)
         self.openai = OpenAIAssistant(self.console)
         self.llm = self.openai
+
+        # Local GGUF & stdlib remote provider assistants (switchable via 'model local|nvidia|openrouter')
+        self.local_llm = LocalAssistant(self.console, silent=True)
+        self.nvidia = RemoteProviderAssistant("nvidia", self.console, silent=True)
+        self.openrouter = RemoteProviderAssistant("openrouter", self.console, silent=True)
+        self.stream_responses = sys.stdout.isatty()
 
         # Optional secondary Claude assistant (switchable via 'model claude <name>')
         anthropic_oauth_cls = _resolve_dep("AnthropicOAuth", AnthropicOAuth)

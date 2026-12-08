@@ -324,10 +324,168 @@ class HelpSystem:
 
             "exit": {
                 "category": "Utility",
-                "usage": "exit",
-                "description": "Exit the REPL (saves session if --interactive mode)",
-                "examples": ["exit"],
+                "usage": "exit [--force]",
+                "description": "Exit current mode or the REPL (saves session if --interactive mode)",
+                "examples": ["exit", "exit --force"],
                 "notes": "In interactive mode, automatically saves session state before exiting."
+            },
+
+            # AI & Multi-Provider
+            "chat": {
+                "category": "AI & Models",
+                "usage": "chat [clear | stats]",
+                "description": "Interactive KG-grounded chat with active LLM (default: GPT-6-Luna medium)",
+                "examples": ["chat", "chat clear", "chat stats"]
+            },
+            "ask": {
+                "category": "AI & Models",
+                "usage": "ask [--agentic] <question>",
+                "description": "One-off KG-grounded question (use --agentic for Responses API multi-hop KG tools)",
+                "examples": ["ask what is prompt caching?", "ask --agentic trace cost optimization hubs"]
+            },
+            "codegen": {
+                "category": "AI & Models",
+                "usage": "codegen <description>",
+                "description": "Generate code grounded in active KG patterns",
+                "examples": ["codegen python batch API helper"]
+            },
+            "collab": {
+                "category": "AI & Models",
+                "usage": "collab <goal>",
+                "description": "Multi-AI collaborative planning (primary LLM + stdlib Gemini reviewer)",
+                "examples": ["collab design a KG retrieval benchmark"]
+            },
+            "model": {
+                "category": "AI & Models",
+                "usage": "model [openai|effort|local|nvidia|openrouter|claude|gemini|api|stream] <value>",
+                "description": "Inspect or switch active provider, model, reasoning effort, API mode, or streaming",
+                "examples": ["model", "model openai luna", "model effort high", "model local lfm25-8b", "model api responses"]
+            },
+            "ai_stats": {
+                "category": "AI & Models",
+                "usage": "ai_stats",
+                "description": "Show session token, reasoning-token, and cost statistics for the active LLM",
+                "examples": ["ai_stats"]
+            },
+            "auth": {
+                "category": "AI & Models",
+                "usage": "auth [openai|anthropic|google|logout <provider>]",
+                "description": "Check or configure provider API keys and OAuth credentials",
+                "examples": ["auth", "auth openai"]
+            },
+
+            # Mining, RAG & Analyzers
+            "mine": {
+                "category": "Mining & RAG",
+                "usage": "mine [list | status | run <miner_id|core|all>]",
+                "description": "Run the 15-miner KG enrichment suite into state_dir/miner_results.db (read-only source KG)",
+                "examples": ["mine list", "mine run core", "mine status"]
+            },
+            "index_kg": {
+                "category": "Mining & RAG",
+                "usage": "index_kg [--tfidf] [--miners core|all]",
+                "description": "One-command isolated TF-IDF + miner indexing into state_dir/",
+                "examples": ["index_kg", "index_kg --tfidf"]
+            },
+            "rag": {
+                "category": "Mining & RAG",
+                "usage": "rag <question> [--task answer|synthesis|routing] [--k N] [--no-llm]",
+                "description": "5-leg hybrid retrieval (MinerRetriever / BM25) + citation-backed LLM synthesis",
+                "examples": ["rag compare caching and batching --task synthesis", "rag caching --no-llm"]
+            },
+            "analyze": {
+                "category": "Mining & RAG",
+                "usage": "analyze [list [category] | <tool_id> [args]]",
+                "description": "Run standalone AI cost, thinking-budget, workflow, code-review & ingestion analyzers",
+                "examples": ["analyze list", "analyze list all", "analyze task-classify --help"]
+            },
+            "audit_kg": {
+                "category": "Mining & RAG",
+                "usage": "audit_kg [--offline] [--json]",
+                "description": "Whole-KG structural anomaly audit + bridge/cleanup proposals (ideal with qwen25-1m or luna)",
+                "examples": ["audit_kg --offline", "audit_kg"]
+            },
+            "cluster": {
+                "category": "Analysis",
+                "usage": "cluster [show] [--labels] [--top N] [--save]",
+                "description": "Run NetworkX Louvain community detection on the active read-only KG",
+                "examples": ["cluster", "cluster --top 15 --save"]
+            },
+
+            # Governed Workspace, Profiles, Router, Memory & Lab
+            "workspace": {
+                "category": "Governed Workspace",
+                "usage": "workspace <query|studio|providers|playground|codex|atlas|profiles|miners|tools|memory|lab|doctor> ...",
+                "description": "Invoke the governed read-only/policy-checked node_ai CLI bridge",
+                "examples": ["workspace providers status", "workspace playground runtime", "workspace codex status"]
+            },
+            "profile": {
+                "category": "Governed Workspace",
+                "usage": "profile [list | show <id> | set <id|off>]",
+                "description": "Inspect or bind owner-governed inference profiles (router-strict, answer-grounded, etc.)",
+                "examples": ["profile list", "profile set answer-grounded"]
+            },
+            "router": {
+                "category": "Governed Workspace",
+                "usage": "router [status | on | off | routes | route <text>]",
+                "description": "Control the fail-closed natural-language command router",
+                "examples": ["router status", "router on", "router routes"]
+            },
+            "atlas": {
+                "category": "Governed Workspace",
+                "usage": "atlas [status | check | context --intent \"<topic>\"]",
+                "description": "Freshness-checked Project Atlas context packets (shortcut for workspace atlas)",
+                "examples": ["atlas status", "atlas check"]
+            },
+            "codex": {
+                "category": "Governed Workspace",
+                "usage": "codex [status | query | ask | show | sources | conflicts | coverage | visualize]",
+                "description": "Deterministic Codex knowledge database queries & offline 2D/3D explorer",
+                "examples": ["codex status", "codex query \"approval policy\""]
+            },
+            "cascade": {
+                "category": "Governed Workspace",
+                "usage": "cascade [experts | explain | ablate --drop <id> <q> | <question>]",
+                "description": "Enter interactive cascade> mode or run one-shot expert cascade commands",
+                "examples": ["cascade", "cascade experts", "cascade explain"]
+            },
+
+            # KG Management & MCP
+            "list_kgs": {
+                "category": "KG Management",
+                "usage": "list_kgs [--ml] [--large]",
+                "description": "List all Knowledge Graphs in NLKE_KG_ROOT with schema and ML indicators",
+                "examples": ["list_kgs", "list_kgs --large"]
+            },
+            "use": {
+                "category": "KG Management",
+                "usage": "use <kg_name_or_number>",
+                "description": "Switch the active read-only Knowledge Graph",
+                "examples": ["use unified-kg.db", "use 1"]
+            },
+            "current_kg": {
+                "category": "KG Management",
+                "usage": "current_kg",
+                "description": "Show details and schema capabilities of the active KG",
+                "examples": ["current_kg"]
+            },
+            "mcp": {
+                "category": "KG Management",
+                "usage": "mcp [status | servers | tools <server> | call <server> <tool> [json_args]]",
+                "description": "Inspect or call external MCP servers over JSON-RPC 2.0 stdio",
+                "examples": ["mcp status", "mcp servers"]
+            },
+            "benchmark": {
+                "category": "Utility",
+                "usage": "benchmark [--rounds N] [--json]",
+                "description": "Run bounded read-only query & traversal latency benchmarks on the active KG",
+                "examples": ["benchmark", "benchmark --rounds 10 --json"]
+            },
+            "cap": {
+                "category": "Utility",
+                "usage": "cap [\"<goal>\" | --list | --status | --workflows]",
+                "description": "Self-documenting capability & workflow discovery",
+                "examples": ["cap", "cap --list", "cap --workflows"]
             }
         }
 
@@ -343,11 +501,14 @@ class HelpSystem:
 
     def show_overview(self):
         """Show help overview with all categories"""
-        self.console.print("\n[bold cyan]Node AI REPL - Command Reference[/bold cyan]")
-        self.console.print("[dim]Day 2: Enhanced with NL queries, code generation, shell access, and session persistence[/dim]\n")
+        self.console.print("\n[bold cyan]Node AI V2 - Command Reference[/bold cyan]")
+        self.console.print("[dim]Primary LLM: GPT-6-Luna (medium) | Local GGUFs | 15-Miner Hybrid RAG | Governed Workspace[/dim]\n")
 
         # Categories
-        category_order = ["Core", "Perceptual", "Analysis", "Code Generation", "Session", "Utility"]
+        category_order = [
+            "Core", "AI & Models", "Mining & RAG", "Governed Workspace",
+            "KG Management", "Perceptual", "Analysis", "Code Generation", "Session", "Utility"
+        ]
 
         for cat in category_order:
             if cat not in self.categories:
@@ -370,16 +531,19 @@ class HelpSystem:
             self.console.print(table)
             self.console.print()
 
-        # Day 2 special features
-        self.console.print("[bold yellow]Day 2 Special Features:[/bold yellow]")
+        # Power features & hidden modes
+        self.console.print("[bold yellow]Interactive Modes & Shortcuts:[/bold yellow]")
 
         special_table = Table(show_header=False, box=None, padding=(0, 2))
-        special_table.add_column("Feature", style="green", width=20)
+        special_table.add_column("Feature", style="green", width=22)
         special_table.add_column("Description", style="white")
 
-        special_table.add_row("!<command>", "Run shell commands (e.g., !ls, !python3 script.py)")
-        special_table.add_row("Natural Language", "Use plain English (e.g., 'show me everything about caching')")
-        special_table.add_row("--interactive mode", "Session persistence and continuity")
+        special_table.add_row("!<command>", "Run shell commands inline (e.g., !dir, !git status)")
+        special_table.add_row("run cascade / cascade", "Enter cascade> prompt for deterministic expert cascades & ablation")
+        special_table.add_row("visualize --ascii/--2d", "Zero-dep ASCII trees or offline AntV G6 2D HTML explorer")
+        special_table.add_row("router on / NL input", "Fail-closed CommandRouter or offline NL intent dispatch")
+        special_table.add_row("--interactive", "Persistent session state & focus restoration across restarts")
+        special_table.add_row("--doctor --live", "CLI diagnostics (--live opts in to cloud/loopback probes)")
 
         self.console.print(special_table)
         self.console.print()

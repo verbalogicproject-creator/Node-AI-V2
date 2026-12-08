@@ -223,6 +223,34 @@ LANES = (
                           "fastrpc_mmap ceiling that larger models fail to load against."),
         ),
     ),
+    Lane(
+        id="windows-llama-swap",
+        policy="ram-exclusive",
+        source=str((Path(__file__).resolve().parents[1] / "llama-swap.yaml")),
+        declared_sha256="e1c2e98f81b5cdf1de3ffcb432d6a20abf2da3bd731de55945d15c87a31d1ed4",
+        multiplexed=True,
+        note=(
+            "Node-AI-V2 Windows desktop llama-swap lane serving the 5 verified local GGUF models "
+            "over loopback :8090 in an exclusive swap group."
+        ),
+        endpoints=(
+            Endpoint("chat", 8090, "DesktopGPU", "LFM2.5-8B-A1B-Q8_0.gguf", "lfm25-8b",
+                     ServingContract(32768, 1, 1024, 1024),
+                     note="Fast MoE (~1B active params) default local chat & RAG generator."),
+            Endpoint("code", 8090, "DesktopGPU", "Meta-Llama-3.1-8B-Instruct-Q8_0.gguf", "llama31-8b",
+                     ServingContract(32768, 1, 1024, 1024),
+                     note="Dense 8B Q8_0 model for codegen and tool calling (--jinja)."),
+            Endpoint("synthesis", 8090, "DesktopGPU", "Qwen2.5-7B-Instruct-1M-Q8_0.gguf", "qwen25-1m",
+                     ServingContract(131072, 1, 2048, 2048),
+                     note="1M-capable context model for whole-KG auditing (-ctk/-ctv q8_0)."),
+            Endpoint("chat-alt", 8090, "DesktopGPU", "gemma-4-E4B-it-UD-Q4_K_XL.gguf", "gemma4-e4b",
+                     ServingContract(32768, 1, 1024, 1024),
+                     note="Low-KV-cache 4B-effective PLE model."),
+            Endpoint("router", 8090, "DesktopGPU", "Qwen3.5-4B-UD-Q4_K_XL.gguf", "qwen35-router",
+                     ServingContract(16384, 1, 1024, 1024),
+                     note="2.71 GB strict JSON command router with --reasoning-budget 0."),
+        ),
+    ),
 )
 
 

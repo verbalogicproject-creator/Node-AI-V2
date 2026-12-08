@@ -32,12 +32,19 @@ if __name__ == "__main__":
     from node_ai_runtime import bootstrap, print_doctor
     _RUNTIME_OPTIONS = bootstrap()
     if _RUNTIME_OPTIONS.doctor:
-        print_doctor(json_output=_RUNTIME_OPTIONS.json)
+        print_doctor(json_output=_RUNTIME_OPTIONS.json, live=getattr(_RUNTIME_OPTIONS, "live", False))
         raise SystemExit(0)
 
 from prompt_toolkit import PromptSession  # noqa: E402
 from boot_greeting import display_boot_greeting  # noqa: E402
-from repl.assistants import GeminiAssistant, HaikuAssistant, MCPAssistant, OpenAIAssistant  # noqa: E402
+from repl.assistants import (  # noqa: E402
+    GeminiAssistant,
+    HaikuAssistant,
+    LocalAssistant,
+    MCPAssistant,
+    OpenAIAssistant,
+    RemoteProviderAssistant,
+)
 from repl.auth import AnthropicOAuth, BaseOAuth2Client, GoogleOAuth  # noqa: E402
 from repl.config import REPLConfig  # noqa: E402
 from repl.context_menu_navigator import ContextMenuNavigator  # noqa: E402
@@ -63,6 +70,8 @@ __all__ = [
     "REPLConfig",
     "NodeAIREPL",
     "OpenAIAssistant",
+    "LocalAssistant",
+    "RemoteProviderAssistant",
     "HaikuAssistant",
     "GeminiAssistant",
     "MCPAssistant",

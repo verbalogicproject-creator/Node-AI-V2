@@ -135,6 +135,54 @@ NODE_AI_DB = str(KG_PATHS.node_ai)
 CODE_KG_DB = str(KG_PATHS.code_kg)
 
 
+def get_models_dir() -> Path:
+    """Resolve local GGUF models directory (env-overridable, Windows/POSIX safe)."""
+    env_val = os.environ.get("NLKE_MODELS_DIR")
+    if env_val:
+        return Path(env_val).expanduser().resolve()
+    here = Path(__file__).resolve()
+    for candidate in (here.parent.parent / "models", _safe_home() / "models"):
+        if candidate.is_dir():
+            return candidate.resolve()
+    return (_safe_home() / "models").resolve()
+
+
+def get_miner_results_db() -> Path:
+    """Resolve miner_results.db path (prefers env var, then writable state_dir)."""
+    env_val = os.environ.get("NLKE_MINER_RESULTS_DB")
+    if env_val:
+        return Path(env_val).expanduser().resolve()
+    from node_ai_runtime import state_dir
+    state_candidate = state_dir() / "miner_results.db"
+    if state_candidate.is_file():
+        return state_candidate
+    here = Path(__file__).resolve()
+    for candidate in (
+        get_kg_paths().kg_root / "miner_results.db",
+        here.parent.parent / "graph" / "reasoning-graph" / "systems" / "eco-system" / "extra" / "kgs" / "miner_results.db",
+    ):
+        if candidate.is_file():
+            return candidate.resolve()
+    return state_candidate
+
+
+def get_research_ledger_root() -> Path:
+    """Resolve external research-evidence ledger root (env-overridable)."""
+    env_val = os.environ.get("NODE_AI_RESEARCH_LEDGER_ROOT")
+    if env_val:
+        return Path(env_val).expanduser().resolve()
+    from node_ai_runtime import state_dir
+    return (state_dir() / "research-ledger").resolve()
+
+
+def get_llama_swap_config() -> Path:
+    """Resolve local llama-swap.yaml path (env-overridable, defaults to project root)."""
+    env_val = os.environ.get("NODE_AI_LLAMA_SWAP_CONFIG")
+    if env_val:
+        return Path(env_val).expanduser().resolve()
+    return (Path(__file__).resolve().parent / "llama-swap.yaml").resolve()
+
+
 # =============================================================================
 # Generation Thresholds Configuration
 # =============================================================================

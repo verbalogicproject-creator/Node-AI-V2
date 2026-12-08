@@ -31,11 +31,29 @@ should not assume the two describe the same graph.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import os
+from pathlib import Path
 from typing import Any, Callable
 
 SCHEMA_VERSION = "node-ai-miner-hit-v1"
 
-KG_PATH = "/root/reasoning-graph/systems/eco-system/extra/kgs/unified-kg.db"
+
+def default_kg_path() -> str:
+    """Resolve the miner retrieval KG path from env or shared_config without hardcoded Linux paths."""
+    override = os.environ.get("NLKE_MINER_KG_PATH")
+    if override:
+        return str(Path(override).expanduser().resolve())
+    try:
+        import warnings
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            from shared_config import get_kg_paths
+            return str(get_kg_paths().node_ai)
+    except Exception:
+        return str(Path.cwd() / "unified-kg.db")
+
+
+KG_PATH = default_kg_path()
 
 _MAX_QUERY_CHARS = 500
 

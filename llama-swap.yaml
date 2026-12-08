@@ -1,0 +1,67 @@
+# Node-AI-V2 Windows Desktop llama-swap configuration
+# Serves 5 verified local GGUF models on loopback http://127.0.0.1:8090
+# Policy: ram-exclusive swap group (one active GGUF resident at a time)
+# Start: llama-swap --config D:\RAG-pipeline\Node-AI-V2\llama-swap.yaml --listen 127.0.0.1:8090
+
+healthCheckTimeout: 90
+
+groups:
+  chat:
+    swap: true
+    exclusive: true
+    members:
+      - lfm25-8b
+      - llama31-8b
+      - qwen25-1m
+      - gemma4-e4b
+      - qwen35-router
+
+models:
+  lfm25-8b:
+    cmd: >
+      llama-server
+      --model D:/RAG-pipeline/models/LFM2.5-8B-A1B-Q8_0.gguf
+      --port ${PORT}
+      --host 127.0.0.1
+      -c 32768 -np 1 -b 1024 -ub 1024
+      -ngl 99 --flash-attn on
+    aliases:
+      - lfm-8b
+
+  llama31-8b:
+    cmd: >
+      llama-server
+      --model D:/RAG-pipeline/models/Meta-Llama-3.1-8B-Instruct-Q8_0.gguf
+      --port ${PORT}
+      --host 127.0.0.1
+      -c 32768 -np 1 -b 1024 -ub 1024
+      -ngl 99 --flash-attn on --jinja
+
+  qwen25-1m:
+    cmd: >
+      llama-server
+      --model D:/RAG-pipeline/models/qwen2.5-7b-instruct/Qwen2.5-7B-Instruct-1M-Q8_0.gguf
+      --port ${PORT}
+      --host 127.0.0.1
+      -c 131072 -np 1 -b 2048 -ub 2048
+      -ngl 99 --flash-attn on -ctk q8_0 -ctv q8_0
+
+  gemma4-e4b:
+    cmd: >
+      llama-server
+      --model D:/RAG-pipeline/models/models2/gemma-4-E4B-it-UD-Q4_K_XL.gguf
+      --port ${PORT}
+      --host 127.0.0.1
+      -c 32768 -np 1 -b 1024 -ub 1024
+      -ngl 99 --flash-attn on
+
+  qwen35-router:
+    cmd: >
+      llama-server
+      --model D:/RAG-pipeline/models/Qwen3.5-4B-UD-Q4_K_XL.gguf
+      --port ${PORT}
+      --host 127.0.0.1
+      -c 16384 -np 1 -b 1024 -ub 1024
+      -ngl 99 --flash-attn on --reasoning-budget 0
+    aliases:
+      - qwen-4b

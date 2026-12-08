@@ -16,7 +16,7 @@ PATH_FLAGS = ("--kg-root", "--db", "--env-file", "--state-dir")
 def option_positions(argv):
     """Option tokens before --, excluding values consumed by known options."""
     index = 0
-    values = (*PATH_FLAGS, "--limit", "--intent", "--budget-tokens", "--expected-digest", "--receipt", "--backup", "--expected-sha256", "--input", "--system-input", "--model", "--provider", "--response-schema", "--endpoint", "--api-key-file", "--max-output-tokens", "--temperature", "--timeout-seconds", "--reasoning-effort", "--cascade", "--query", "--drop")
+    values = (*PATH_FLAGS, "--limit", "--intent", "--budget-tokens", "--expected-digest", "--receipt", "--backup", "--expected-sha256", "--input", "--system-input", "--model", "--provider", "--profile", "--response-schema", "--endpoint", "--api-key-file", "--max-output-tokens", "--temperature", "--timeout-seconds", "--reasoning-effort", "--cascade", "--query", "--drop", "--id", "--category")
     while index < len(argv):
         arg = argv[index]
         if arg == "--":
@@ -111,6 +111,10 @@ def build_parser():
                            choices=("none", "minimal", "low", "medium", "high", "xhigh", "max"),
                            default=argparse.SUPPRESS,
                            help="Reasoning effort for --provider openai (omits temperature when active)")
+    providers.add_argument("--profile",
+                           choices=("router-strict", "extract-structured", "answer-grounded", "plan", "creative", "chat"),
+                           default=argparse.SUPPRESS,
+                           help="Owner-governed inference profile enforcing sampling/token/timeout policy bounds")
     playground = commands.add_parser("playground", help="Inspect declared local model-serving lanes and run the deterministic expert cascade")
     _common(playground)
     playground.add_argument("action", nargs="?", choices=("runtime", "experts", "explain", "run", "ablate"), default="runtime")
@@ -120,7 +124,23 @@ def build_parser():
                             help="Query text for run/ablate; required by both, unused elsewhere")
     playground.add_argument("--drop", default=argparse.SUPPRESS,
                             help="Expert id to remove for ablate; required by ablate, unused elsewhere")
-    _common(commands.add_parser("doctor", help="Configuration and resource diagnostics"))
+    doctor = commands.add_parser("doctor", help="Configuration and resource diagnostics")
+    _common(doctor)
+    doctor.add_argument("--live", action="store_true", default=False,
+                        help="Opt-in live reachability probe for configured cloud keys and loopback llama-swap")
+    profiles_cmd = commands.add_parser("profiles", help="Inspect owner-governed inference profiles")
+    _common(profiles_cmd)
+    profiles_cmd.add_argument("action", nargs="?", choices=("list", "show"), default="list")
+    profiles_cmd.add_argument("--id", dest="profile_id", default=argparse.SUPPRESS,
+                              help="Profile ID for profiles show")
+    miners_cmd = commands.add_parser("miners", help="Inspect the 15-miner KG enrichment catalog and run status")
+    _common(miners_cmd)
+    miners_cmd.add_argument("action", nargs="?", choices=("list", "status"), default="list")
+    tools_cmd = commands.add_parser("tools", help="Inspect the categorized catalog of standalone scripts in tools/")
+    _common(tools_cmd)
+    tools_cmd.add_argument("action", nargs="?", choices=("list", "categories"), default="list")
+    tools_cmd.add_argument("--category", default=argparse.SUPPRESS,
+                           help="Filter tools by category (miners, analyzers, retrieval, viz, codex, embedders, gates, ingestion)")
     atlas = commands.add_parser("atlas", help="Inspect or query the official freshness-checking Atlas")
     _common(atlas)
     atlas.add_argument("action", nargs="?", choices=("status", "check", "context"), default="status")
@@ -246,7 +266,23 @@ def dispatch(opts):
         return services.query_graph(services.configured_paths().node_ai, QueryRequest(opts.text, opts.limit))
     if opts.command == "doctor":
         from node_ai_runtime import doctor_report
-        return doctor_report()
+        return doctor_report(live=bool(getattr(opts, "live", False)))
+    if opts.command == "profiles":
+        if opts.action == "show":
+            profile_id = getattr(opts, "profile_id", None)
+            if not profile_id:
+                raise ServiceError("INVALID_ARGUMENT", "profiles show requires --id PROFILE_ID.", 2)
+            return services.profile_show(profile_id)
+        return services.profiles_list()
+    if opts.command == "miners":
+        if opts.action == "status":
+            return services.miners_status()
+        return services.miners_list()
+    if opts.command == "tools":
+        if opts.action == "categories":
+            from tools.catalog import categories as _cats
+            return {"schema_version": "node-ai-tools-categories-v1", "categories": list(_cats())}
+        return services.tools_catalog(getattr(opts, "category", None))
     if opts.command == "playground":
         if opts.action == "runtime":
             return services.playground_runtime()
@@ -265,7 +301,7 @@ def dispatch(opts):
                 raise ServiceError("INVALID_ARGUMENT", "playground ablate requires --drop EXPERT_ID.", 2)
             return services.playground_ablate(opts.cascade, opts.query, opts.drop)
     if opts.command == "providers":
-        generation_options = ("input", "system_input", "model", "provider", "response_schema", "endpoint",
+        generation_options = ("input", "system_input", "model", "provider", "profile", "response_schema", "endpoint",
                               "api_key_file", "max_output_tokens", "temperature", "timeout_seconds",
                               "reasoning_effort")
         if opts.action == "status":
@@ -295,11 +331,26 @@ def dispatch(opts):
             model = getattr(opts, "model", None)
             if not model:
                 raise ServiceError("PROVIDER_NOT_CONFIGURED", f"--model is required for --provider {provider}.", 2)
+        if hasattr(opts, "profile"):
+            from .inference_profiles import resolve_inference_settings
+            settings = resolve_inference_settings(
+                opts.profile,
+                temperature=getattr(opts, "temperature", None),
+                max_output_tokens=getattr(opts, "max_output_tokens", None),
+                timeout_seconds=getattr(opts, "timeout_seconds", None),
+            )
+            max_out = settings.max_output_tokens
+            temp = settings.temperature
+            timeout = settings.timeout_seconds
+        else:
+            max_out = getattr(opts, "max_output_tokens", 256)
+            temp = getattr(opts, "temperature", 0.0)
+            timeout = getattr(opts, "timeout_seconds", 45.0)
         request = GenerationRequest(
             tuple(messages), model,
-            getattr(opts, "max_output_tokens", 256),
-            getattr(opts, "temperature", 0.0),
-            getattr(opts, "timeout_seconds", 45.0),
+            max_out,
+            temp,
+            timeout,
             structured_output=structured_output,
             reasoning_effort=getattr(opts, "reasoning_effort", None),
         )

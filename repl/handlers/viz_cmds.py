@@ -7,37 +7,85 @@ from rich.markdown import Markdown
 class VisualizationCommandsMixin:
     """2D Textual TUI and 3D Three.js graph visualization commands."""
 
+    def _build_active_graph_view(self, center: str = None, max_nodes: int = 300, max_edges: int = 1200) -> dict:
+        """Build a renderer-neutral node-ai-graph-view-v1 payload from the active read-only KG."""
+        from repl.utils.graph_view_builder import build_active_graph_view
+        return build_active_graph_view(
+            self.db_conn, self.config.db_path, center=center, max_nodes=max_nodes, max_edges=max_edges
+        )
+
+    def _render_ascii_viz(self, focus: str = None, depth: int = 2):
+        """Render terminal ASCII graph diagram using stdlib tools/ascii_graph_viz.py."""
+        from repl.utils.graph_view_builder import render_ascii_graph
+
+        root_id, tree_text = render_ascii_graph(
+            self.db_conn, self.config.db_path, self.last_query_results, focus=focus, depth=depth
+        )
+        if not root_id:
+            self.console.print("[yellow]No nodes available to visualize.[/yellow]")
+            return
+        self.console.print(f"\n[bold cyan]ASCII Graph View[/bold cyan] [dim](root: {root_id}, depth: {depth})[/dim]\n")
+        self.console.print(tree_text)
+
     def do_visualize(self, args):
-        """
-        Visualize last query results in Textual TUI (Week 9 Evidence-Based Viz).
+        """Visualize KG results (Textual TUI, zero-dep --ascii tree, or offline AntV G6 --2d HTML)."""
+        parts = args.strip().split() if args else []
+        if "--2d" in parts:
+            from datetime import datetime
+            from node_ai.graph_visualization import export_graph_html
+            from repl.state_safety import assert_safe_state_target
 
-        Usage:
-            visualize
+            max_nodes, center, i = 300, None, 0
+            while i < len(parts):
+                if parts[i] == "--max" and i + 1 < len(parts):
+                    try:
+                        max_nodes = max(10, min(int(parts[i + 1]), 2000))
+                    except ValueError:
+                        pass
+                    i += 2
+                elif parts[i] != "--2d" and not parts[i].startswith("--"):
+                    center, i = parts[i], i + 1
+                else:
+                    i += 1
+            try:
+                view = self._build_active_graph_view(center=center, max_nodes=max_nodes)
+                out_file = Path(self.config.state_dir) / f"graph_2d_{datetime.now().strftime('%Y%m%d_%H%M%S')}.html"
+                assert_safe_state_target(out_file, [self.config.db_path, self._default_db_path])
+                receipt = export_graph_html(view, out_file)
+                self.console.print(
+                    f"[green]✓[/green] Offline AntV G6 2D explorer: {receipt['path']} "
+                    f"({receipt['nodes']} nodes, {receipt['edges']} edges)"
+                )
+            except Exception as e:
+                self.console.print(f"[red]Error generating offline 2D visualization: {e}[/red]")
+            return
 
-        Note: Run a query command first to have results to visualize.
+        if "--ascii" in parts:
+            depth, focus, i = 2, None, 0
+            while i < len(parts):
+                if parts[i] == "--depth" and i + 1 < len(parts):
+                    try:
+                        depth = int(parts[i + 1])
+                    except ValueError:
+                        pass
+                    i += 2
+                elif parts[i] != "--ascii" and not parts[i].startswith("--"):
+                    focus, i = parts[i], i + 1
+                else:
+                    i += 1
+            try:
+                self._render_ascii_viz(focus=focus, depth=depth)
+            except Exception as e:
+                self.console.print(f"[red]Error rendering ASCII graph: {e}[/red]")
+            return
 
-        Evidence-based design: Visualizes queries (99% of usage).
-        Week 9 Priority 1 feature - Focus on actual usage patterns.
-
-        Example workflow:
-            nai> query caching --semantic
-            # Shows text table
-
-            nai> visualize
-            # Launches Textual TUI with query results
-            # Navigate with arrow keys, Enter to expand details
-            # Press Q to return to REPL
-        """
         if not self.last_query_results:
-            self.console.print("[yellow]No query results to visualize[/yellow]")
-            self.console.print("[dim]Run a query command first (e.g., 'query caching')[/dim]")
+            self.console.print("[yellow]No query results to visualize (tip: run 'query <term>', 'visualize --ascii', or 'visualize --2d')[/yellow]")
             return
 
         try:
             from tools.textual_viewer import run_viewer
 
-            # Convert results to format expected by viewer
-            # Ensure all results have node_id
             viewer_results = []
             for result in self.last_query_results:
                 if 'id' in result:
@@ -48,22 +96,18 @@ class VisualizationCommandsMixin:
                     viewer_results.append(result)
 
             self.console.print(f"[cyan]Launching Textual visualization for: {self.last_query_text}[/cyan]")
-            self.console.print(f"[dim]Results: {len(viewer_results)} nodes[/dim]")
-            self.console.print(f"[dim]Controls: ↑/↓ navigate, Enter select, Q quit[/dim]\n")
-
-            # Launch Textual viewer
+            self.console.print(f"[dim]Results: {len(viewer_results)} nodes | Controls: ↑/↓ navigate, Enter select, Q quit[/dim]\n")
             run_viewer(viewer_results, self.last_query_text, Path(self.config.db_path))
+            self.console.print("\n[green]✓[/green] Returned to REPL")
 
-            # Back from Textual
-            self.console.print(f"\n[green]✓[/green] Returned to REPL")
-
-        except ImportError as e:
-            self.console.print(f"[red]Textual not installed: {e}[/red]")
-            self.console.print("[dim]Install with: pip install textual[/dim]")
+        except ImportError:
+            self.console.print("[dim]Textual TUI not installed — falling back to built-in terminal ASCII visualizer (use 'visualize --2d' for AntV G6 HTML).[/dim]")
+            try:
+                self._render_ascii_viz(depth=2)
+            except Exception as e:
+                self.console.print(f"[red]Error rendering ASCII fallback: {e}[/red]")
         except Exception as e:
             self.console.print(f"[red]Error launching visualizer: {e}[/red]")
-            import traceback
-            self.console.print(f"[dim]{traceback.format_exc()}[/dim]")
 
     def do_visualize_3d(self, args):
         """

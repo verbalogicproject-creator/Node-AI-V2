@@ -515,8 +515,8 @@ def main():
     """Test context menu navigator."""
     import sys
 
-    # Use unified-complete.db (unified_nodes table)
-    db_path = "/storage/emulated/0/Download/77/KGs/unified-complete.db"
+    from shared_config import get_kg_paths
+    db_path = sys.argv[1] if len(sys.argv) > 1 else str(get_kg_paths().node_ai)
     navigator = ContextMenuNavigator(db_path)
 
     # Test ambiguity detection

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import closing
 import hashlib
 import json
 import os
@@ -31,7 +32,7 @@ class ProjectGraphBoundaryTests(unittest.TestCase):
         self.addCleanup(self.tempdir.cleanup)
         self.root = Path(self.tempdir.name)
         self.graph = self.root / "graph.db"
-        with sqlite3.connect(self.graph) as connection:
+        with closing(sqlite3.connect(self.graph)) as connection, connection:
             connection.executescript(
                 """
                 CREATE TABLE nodes (
@@ -47,12 +48,12 @@ class ProjectGraphBoundaryTests(unittest.TestCase):
                 """
             )
         self.results = self.root / "results.db"
-        with sqlite3.connect(self.results) as connection:
+        with closing(sqlite3.connect(self.results)) as connection, connection:
             connection.execute("CREATE TABLE marker (value TEXT)")
 
     def _snapshot(self, *, lineage_status: str | None) -> None:
         graph_digest = "sha256:" + hashlib.sha256(self.graph.read_bytes()).hexdigest()
-        with sqlite3.connect(self.results) as connection:
+        with closing(sqlite3.connect(self.results)) as connection, connection:
             if lineage_status is None:
                 connection.execute(
                     "CREATE TABLE project_embedding_snapshots ("
@@ -195,7 +196,7 @@ class ProjectGraphBoundaryTests(unittest.TestCase):
         source = self.root / "combined.db"
         destination = self.root / "derived.db"
         ledger = self.root / "ledger.db"
-        with sqlite3.connect(source) as connection:
+        with closing(sqlite3.connect(source)) as connection, connection:
             connection.executescript(
                 """
                 CREATE TABLE miner_runs (
@@ -228,7 +229,7 @@ class ProjectGraphBoundaryTests(unittest.TestCase):
         )
         self.assertEqual(process.returncode, 0, process.stderr)
         self.assertEqual(source.read_bytes(), before)
-        with sqlite3.connect(destination) as connection:
+        with closing(sqlite3.connect(destination)) as connection:
             snapshot = connection.execute(
                 "SELECT graph_digest, lineage_status "
                 "FROM project_embedding_snapshots"
@@ -242,7 +243,7 @@ class ProjectGraphBoundaryTests(unittest.TestCase):
             "sha256:" + hashlib.sha256(self.graph.read_bytes()).hexdigest(),
         )
         self.assertEqual(runs, [("embed",)])
-        with sqlite3.connect(ledger) as connection:
+        with closing(sqlite3.connect(ledger)) as connection:
             self.assertEqual(
                 connection.execute("SELECT run_id FROM miner_runs").fetchall(),
                 [("topo",)],
@@ -307,7 +308,7 @@ class MinerSuiteQualificationTests(unittest.TestCase):
         self.addCleanup(lambda: __import__("shutil").rmtree(root))
         graph = root / "tools.db"
         results = root / "results.db"
-        with sqlite3.connect(graph) as connection:
+        with closing(sqlite3.connect(graph)) as connection, connection:
             connection.executescript(
                 """
                 CREATE TABLE nodes (
@@ -331,7 +332,7 @@ class MinerSuiteQualificationTests(unittest.TestCase):
             miner.close()
         self.assertEqual(summary["tools"], 1)
         self.assertEqual(graph.read_bytes(), before)
-        with sqlite3.connect(results) as connection:
+        with closing(sqlite3.connect(results)) as connection:
             row = connection.execute(
                 "SELECT node_id, field_count FROM tool_signature_embed_24d"
             ).fetchone()

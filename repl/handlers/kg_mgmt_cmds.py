@@ -140,10 +140,10 @@ class KGManagementCommandsMixin:
 
     def do_list_kgs(self, args):
         """
-        List all available Knowledge Graphs in /77/KGs/.
+        List all available Knowledge Graphs in NLKE_KG_ROOT.
 
         Usage:
-            list_kgs              List all 65 KGs with stats
+            list_kgs              List all KGs in NLKE_KG_ROOT with stats
             list_kgs --ml         Show only KGs with ML features
             list_kgs --large      Show only KGs > 1MB
         """

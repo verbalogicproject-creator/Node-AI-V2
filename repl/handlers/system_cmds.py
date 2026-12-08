@@ -216,12 +216,86 @@ class SystemCommandsMixin:
 
     def do_benchmark(self, args):
         """
-        Run performance benchmarks.
+        Run bounded read-only performance benchmarks against the active KG.
 
         Usage:
-            benchmark
+            benchmark [--rounds N] [--json]
+
+        Measures:
+            - Keyword query latency (avg / p95 ms)
+            - 2-hop graph traversal latency
+            - Schema/node-count read latency
         """
-        self.console.print("[yellow]Benchmark not yet implemented[/yellow]")
+        import time as _time
+        from repl.commands.query import execute_query
+        from repl.commands.traverse import execute_traverse
+
+        parts = args.split()
+        rounds = 5
+        as_json = "--json" in parts
+        for i, tok in enumerate(parts):
+            if tok == "--rounds" and i + 1 < len(parts):
+                try:
+                    rounds = max(1, min(int(parts[i + 1]), 50))
+                except ValueError:
+                    pass
+
+        sample_rows = self.db_conn.execute(
+            "SELECT CAST(name AS TEXT) FROM nodes WHERE name IS NOT NULL LIMIT 5"
+        ).fetchall()
+        terms = [row[0].split()[0] for row in sample_rows if row[0] and row[0].split()] or ["caching"]
+
+        query_ms = []
+        for idx in range(rounds):
+            term = terms[idx % len(terms)]
+            t0 = _time.perf_counter()
+            execute_query(self.config.db_path, term, mode="keyword", top_n=10)
+            query_ms.append((_time.perf_counter() - t0) * 1000.0)
+
+        traverse_ms = []
+        start_name = sample_rows[0][0] if sample_rows else None
+        if start_name:
+            for _ in range(min(rounds, 3)):
+                t0 = _time.perf_counter()
+                execute_traverse(self.config.db_path, start_name, depth=2, direction="both")
+                traverse_ms.append((_time.perf_counter() - t0) * 1000.0)
+
+        def _summary(values):
+            if not values:
+                return {"runs": 0, "avg_ms": 0.0, "max_ms": 0.0}
+            return {
+                "runs": len(values),
+                "avg_ms": round(sum(values) / len(values), 2),
+                "max_ms": round(max(values), 2),
+            }
+
+        report = {
+            "db": Path(self.config.db_path).name,
+            "query_keyword": _summary(query_ms),
+            "traverse_depth2": _summary(traverse_ms),
+        }
+        if as_json:
+            self.console.print(json.dumps(report, indent=2))
+            return
+
+        table = Table(title=f"Read-Only Benchmark ({report['db']})")
+        table.add_column("Operation", style="cyan")
+        table.add_column("Runs", justify="right")
+        table.add_column("Avg (ms)", style="green", justify="right")
+        table.add_column("Max (ms)", style="yellow", justify="right")
+        table.add_row(
+            "query --keyword",
+            str(report["query_keyword"]["runs"]),
+            f"{report['query_keyword']['avg_ms']:.2f}",
+            f"{report['query_keyword']['max_ms']:.2f}",
+        )
+        table.add_row(
+            "traverse --depth 2",
+            str(report["traverse_depth2"]["runs"]),
+            f"{report['traverse_depth2']['avg_ms']:.2f}",
+            f"{report['traverse_depth2']['max_ms']:.2f}",
+        )
+        self.console.print(table)
 
     def do_clear(self, args):
         """Clear the screen."""

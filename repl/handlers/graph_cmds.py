@@ -414,17 +414,113 @@ class GraphCommandsMixin:
 
     def do_cluster(self, args):
         """
-        Display UMAP clusters (2D visualization).
+        Detect and display Louvain communities / clusters in the active KG.
 
         Usage:
-            cluster show [--labels]
+            cluster [show] [--labels] [--top N] [--save]
 
         Examples:
-            cluster show
+            cluster
             cluster show --labels
+            cluster --top 15 --save
 
         Flags:
-            --labels    Show node labels in visualization
+            --labels    Show representative node labels for each community
+            --top N     Maximum communities to display (default: 10)
+            --save      Persist community partition into state_dir/miner_results.db
         """
-        self.console.print("[yellow]Command 'cluster' not yet implemented[/yellow]")
-        self.console.print(f"[dim]Args: {args}[/dim]")
+        parsed = self._parse_args(args)
+        show_labels = "--labels" in args or "show" in args or not args.strip()
+        save_results = "--save" in args
+        try:
+            top_n = max(1, min(int(parsed.get("top", 10)), 100))
+        except (TypeError, ValueError):
+            self.console.print("[red]--top must be an integer between 1 and 100[/red]")
+            return
+
+        start_time = time.time()
+        try:
+            import networkx as nx
+        except ImportError:
+            self.console.print("[red]NetworkX is required for community clustering (pip install networkx).[/red]")
+            return
+
+        try:
+            nodes_rows = self.db_conn.execute(
+                "SELECT CAST(id AS TEXT), CAST(name AS TEXT), CAST(type AS TEXT) FROM nodes"
+            ).fetchall()
+            edges_rows = self.db_conn.execute(
+                "SELECT CAST(from_node AS TEXT), CAST(to_node AS TEXT) FROM edges"
+            ).fetchall()
+
+            if not nodes_rows:
+                self.console.print("[yellow]Graph has no nodes to cluster.[/yellow]")
+                return
+
+            graph = nx.Graph()
+            name_map = {}
+            type_map = {}
+            for node_id, name, ntype in nodes_rows:
+                graph.add_node(node_id)
+                name_map[node_id] = name or node_id
+                type_map[node_id] = ntype or "unknown"
+            for src, dst in edges_rows:
+                if src in name_map and dst in name_map and src != dst:
+                    if graph.has_edge(src, dst):
+                        graph[src][dst]["weight"] += 1.0
+                    else:
+                        graph.add_edge(src, dst, weight=1.0)
+
+            if graph.number_of_edges() == 0:
+                communities = [{n} for n in graph.nodes()]
+                modularity = 0.0
+            else:
+                communities = list(nx.algorithms.community.louvain_communities(graph, seed=42))
+                modularity = nx.algorithms.community.modularity(graph, communities)
+
+            communities.sort(key=len, reverse=True)
+            latency_ms = int((time.time() - start_time) * 1000)
+
+            self.console.print(
+                f"\n[bold cyan]Louvain Communities[/bold cyan] "
+                f"({len(communities)} clusters across {graph.number_of_nodes():,} nodes, "
+                f"modularity={modularity:.4f}, {latency_ms}ms)"
+            )
+
+            table = Table(show_header=True)
+            table.add_column("#", style="dim", justify="right", width=4)
+            table.add_column("Size", style="green", justify="right", width=7)
+            table.add_column("Top Type", style="yellow", width=22)
+            if show_labels:
+                table.add_column("Representative Nodes", style="white")
+
+            for idx, comm in enumerate(communities[:top_n], 1):
+                type_counts = {}
+                for nid in comm:
+                    t = type_map.get(nid, "unknown")
+                    type_counts[t] = type_counts.get(t, 0) + 1
+                dom_type = max(type_counts.items(), key=lambda kv: kv[1])[0]
+                if show_labels:
+                    ranked = sorted(comm, key=lambda nid: graph.degree(nid), reverse=True)[:4]
+                    reps = ", ".join(name_map.get(nid, nid)[:28] for nid in ranked)
+                    table.add_row(str(idx), str(len(comm)), dom_type[:22], reps)
+                else:
+                    table.add_row(str(idx), str(len(comm)), dom_type[:22])
+
+            self.console.print(table)
+            if len(communities) > top_n:
+                self.console.print(f"[dim]... and {len(communities) - top_n} more communities (use --top N)[/dim]")
+
+            if save_results:
+                from pathlib import Path
+                from repl.state_safety import assert_safe_state_target
+                from tools.community_miner import CommunityMiner
+
+                results_db = Path(self.config.state_dir) / "miner_results.db"
+                assert_safe_state_target(results_db, [self.config.db_path, self._default_db_path])
+                miner = CommunityMiner(str(self.config.db_path), results_db=str(results_db))
+                miner.run()
+                self.console.print(f"[green]✓[/green] Persisted community partition to {results_db}")
+
+        except Exception as e:
+            self.console.print(f"[red]Error clustering graph: {e}[/red]")

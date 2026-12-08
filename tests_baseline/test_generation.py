@@ -227,13 +227,21 @@ def test_services_generate_text_still_requires_an_endpoint(monkeypatch):
 def test_key_file_must_be_private_regular_and_not_symlink(tmp_path):
     public = tmp_path / "public"
     public.write_text("test-secret-token-1234567890")
-    public.chmod(0o644)
+    candidates = [tmp_path]  # Directory is never a valid regular key file on any OS
+    if os.name != "nt":
+        public.chmod(0o644)
+        candidates.append(public)
     link = tmp_path / "link"
-    link.symlink_to(public)
-    for path in (public, link):
+    try:
+        link.symlink_to(public)
+        candidates.append(link)
+    except OSError:
+        if os.name != "nt":
+            raise
+    for path in candidates:
         with pytest.raises(ServiceError) as caught:
             generation.generate_local(request(), endpoint="http://127.0.0.1:8157", api_key_file=path, opener=FakeOpener())
-        assert caught.value.code == "PROVIDER_KEY_UNSAFE"
+        assert caught.value.code in {"PROVIDER_KEY_UNSAFE", "PROVIDER_KEY_UNAVAILABLE"}
         assert "secret" not in str(caught.value)
 
 

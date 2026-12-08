@@ -78,13 +78,20 @@ def _validated_endpoint(endpoint: str) -> tuple[str, str]:
 def _read_api_key(path: str | os.PathLike[str]) -> str:
     key_path = Path(path).expanduser()
     try:
-        if stat.S_ISLNK(key_path.lstat().st_mode):
+        lstat_info = key_path.lstat()
+        if stat.S_ISLNK(lstat_info.st_mode):
             raise ServiceError("PROVIDER_KEY_UNSAFE", "The provider key file must not be a symbolic link.", 2)
+        if os.name == "nt":
+            file_attrs = getattr(lstat_info, "st_file_attributes", 0)
+            if file_attrs & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400):
+                raise ServiceError("PROVIDER_KEY_UNSAFE", "The provider key file must not be a symbolic link.", 2)
         flags = os.O_RDONLY | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NOFOLLOW", 0)
         descriptor = os.open(key_path, flags)
         try:
             info = os.fstat(descriptor)
-            if not stat.S_ISREG(info.st_mode) or stat.S_IMODE(info.st_mode) != 0o600:
+            if not stat.S_ISREG(info.st_mode):
+                raise ServiceError("PROVIDER_KEY_UNSAFE", "The provider key file must be a private regular file (mode 0600).", 2)
+            if os.name != "nt" and stat.S_IMODE(info.st_mode) != 0o600:
                 raise ServiceError("PROVIDER_KEY_UNSAFE", "The provider key file must be a private regular file (mode 0600).", 2)
             raw = os.read(descriptor, 513)
             if os.read(descriptor, 1):

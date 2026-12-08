@@ -23,11 +23,18 @@ class StateSafetyTests(unittest.TestCase):
         self.assertEqual(self.graph.read_bytes(), self.before)
 
     def test_direct_symlink_and_hardlink_are_rejected(self):
+        candidates = [self.graph]
         symlink = self.root / 'state-link'
-        symlink.symlink_to(self.graph)
+        try:
+            symlink.symlink_to(self.graph)
+            candidates.append(symlink)
+        except OSError:
+            if os.name != 'nt':
+                raise
         hardlink = self.root / 'state-hardlink'
         os.link(self.graph, hardlink)
-        for candidate in (self.graph, symlink, hardlink):
+        candidates.append(hardlink)
+        for candidate in candidates:
             with self.subTest(candidate=candidate), self.assertRaisesRegex(ValueError, 'aliases'):
                 assert_safe_state_target(candidate, [self.graph])
 

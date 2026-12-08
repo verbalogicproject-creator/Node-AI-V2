@@ -25,13 +25,23 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import json
+import os
+from pathlib import Path
 import subprocess
+import sys
 from typing import Any, Callable
 
 SCHEMA_VERSION = "node-ai-graph-hit-v1"
 
 _TIMEOUT_SECONDS = 15
 _MAX_OUTPUT_BYTES = 1_048_576
+
+
+def _pack_root(env_var: str, fallback_rel: tuple[str, ...]) -> str:
+    override = os.environ.get(env_var)
+    if override:
+        return str(Path(override).expanduser().resolve())
+    return str(Path(__file__).resolve().parents[1].joinpath(*fallback_rel))
 
 
 @dataclass(frozen=True)
@@ -50,21 +60,21 @@ class DomainPack:
     cwd: str
     argv_template: tuple[str, ...]  # "{term}" is replaced with the query text, verbatim, as one argv element
     output_contract: str  # "query-result-v1" | "bare-node-array"
-    python_executable: str = "python3"
+    python_executable: str = sys.executable
 
 
 _PACKS = (
     DomainPack(
         "full_original_system",
         "Audit-derived subsystem/entry-point/discrepancy catalog for this repo.",
-        "/storage/emulated/0/Download/claude-projects/full-original-system",
+        _pack_root("NODE_AI_FULL_SYSTEM_PACK_ROOT", ("external", "full-original-system")),
         ("query-full-original-system.py", "--json", "--find", "--term", "{term}", "--limit", "5"),
         "query-result-v1",
     ),
     DomainPack(
         "eco_corpus_kg",
         "The eco-system's own Phase D corpus KG (.ctx/.pb/code corpus), via eco-query.py --want-to.",
-        "/root/reasoning-graph/systems/eco-system",
+        _pack_root("NODE_AI_ECO_CORPUS_PACK_ROOT", ("external", "eco-system")),
         ("eco-query.py", "--want-to", "{term}", "--json"),
         "bare-node-array",
     ),

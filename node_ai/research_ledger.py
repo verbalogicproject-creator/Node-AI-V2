@@ -85,7 +85,13 @@ class ResearchLedger:
 
 def default_root() -> Path | None:
     configured = os.environ.get("NODE_AI_RESEARCH_LEDGER_ROOT")
-    return Path(configured).expanduser() if configured else Path("/root/micro-moe")
+    if configured:
+        return Path(configured).expanduser()
+    try:
+        from node_ai_runtime import state_dir
+        return state_dir() / "research-ledger"
+    except Exception:
+        return Path.cwd() / "research-ledger"
 
 
 def _read_jsonl(path: Path):

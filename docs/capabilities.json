@@ -20,11 +20,11 @@
     },
     {
       "command": "visualize",
-      "summary": "Visualize last query results in Textual TUI (Week 9 Evidence-Based Viz).",
+      "summary": "Visualize KG results in Textual TUI, zero-dep terminal ASCII tree, or offline AntV G6 2D HTML.",
       "line": 2690,
-      "status": "conditional",
-      "proof_limit": "Optional terminal visualization dependencies; no visual qualification in this stage.",
-      "source": "node_ai_repl.py"
+      "status": "working",
+      "proof_limit": "Terminal ASCII and offline AntV G6 2D HTML work with zero extra dependencies; Textual TUI optional.",
+      "source": "repl/handlers/viz_cmds.py"
     },
     {
       "command": "visualize_3d",
@@ -68,11 +68,11 @@
     },
     {
       "command": "cluster",
-      "summary": "Display UMAP clusters (2D visualization).",
+      "summary": "Detect and display Louvain communities / clusters in the active read-only KG.",
       "line": 3456,
-      "status": "unimplemented",
-      "proof_limit": "Handler is unimplemented.",
-      "source": "node_ai_repl.py"
+      "status": "working",
+      "proof_limit": "NetworkX Louvain community detection over read-only active KG; optional persistence to state_dir/miner_results.db.",
+      "source": "repl/handlers/graph_cmds.py"
     },
     {
       "command": "generate",
@@ -92,11 +92,11 @@
     },
     {
       "command": "code",
-      "summary": "Generate code using StarCoder2-3B with code_kg context (Day 2 feature).",
+      "summary": "Generate code using active LLM (GPT-6-Luna or local GGUF) grounded in code_kg.db or active KG.",
       "line": 3601,
-      "status": "conditional",
-      "proof_limit": "Legacy StarCoder integration depends on external assets/runtime and has not been qualified.",
-      "source": "node_ai_repl.py"
+      "status": "working",
+      "proof_limit": "Uses active LLM provider with read-only code_kg.db/active KG grounding; no live network call unless explicitly invoked.",
+      "source": "repl/handlers/ml_cmds.py"
     },
     {
       "command": "predict",
@@ -332,11 +332,11 @@
     },
     {
       "command": "benchmark",
-      "summary": "Run performance benchmarks.",
+      "summary": "Run bounded read-only query and traversal latency benchmarks against the active KG.",
       "line": 6930,
-      "status": "conditional",
-      "proof_limit": "Performance values require a named runtime, graph and measured run; legacy benchmark harness remains conditional.",
-      "source": "node_ai_repl.py"
+      "status": "working",
+      "proof_limit": "Read-only timing of keyword query and depth-2 traversal against active KG.",
+      "source": "repl/handlers/system_cmds.py"
     },
     {
       "command": "clear",
@@ -369,6 +369,86 @@
       "status": "conditional",
       "proof_limit": "Offline-tested with mocked OpenAI transport; live provider qualification requires explicit API call.",
       "source": "repl/handlers/ai_cmds.py"
+    },
+    {
+      "command": "analyze",
+      "summary": "Discover and run standalone AI engineering, cost, thinking, and code analyzers in tools/.",
+      "line": 1,
+      "status": "working",
+      "proof_limit": "Curated subprocess dispatcher over tools/catalog.py.",
+      "source": "repl/handlers/tools_cmds.py"
+    },
+    {
+      "command": "atlas",
+      "summary": "Inspect or query the freshness-checked Project Atlas (shortcut for workspace atlas).",
+      "line": 1,
+      "status": "working",
+      "proof_limit": "Delegates to governed node_ai workspace atlas.",
+      "source": "repl/handlers/tools_cmds.py"
+    },
+    {
+      "command": "audit_kg",
+      "summary": "Whole-KG structural anomaly audit + optional LLM bridge/cleanup proposals.",
+      "line": 1,
+      "status": "working",
+      "proof_limit": "Supports --offline / --json for deterministic read-only structural diagnostics.",
+      "source": "repl/handlers/tools_cmds.py"
+    },
+    {
+      "command": "cascade",
+      "summary": "Enter interactive cascade> mode or run one-shot expert cascade commands.",
+      "line": 1,
+      "status": "working",
+      "proof_limit": "Delegates to governed node_ai playground cascade runner.",
+      "source": "repl/handlers/tools_cmds.py"
+    },
+    {
+      "command": "codex",
+      "summary": "Query, inspect, or visualize codex.db (shortcut for workspace codex).",
+      "line": 1,
+      "status": "working",
+      "proof_limit": "Delegates to governed node_ai workspace codex.",
+      "source": "repl/handlers/tools_cmds.py"
+    },
+    {
+      "command": "index_kg",
+      "summary": "Build isolated TF-IDF and core-miner indexes under state_dir/ without mutating source KG.",
+      "line": 1,
+      "status": "working",
+      "proof_limit": "Writes exclusively under state_dir/indexes/ and state_dir/miner_results.db.",
+      "source": "repl/handlers/tools_cmds.py"
+    },
+    {
+      "command": "mine",
+      "summary": "Run the 15-miner KG enrichment suite into state_dir/miner_results.db (read-only source KG).",
+      "line": 1,
+      "status": "working",
+      "proof_limit": "Writes exclusively to state_dir/miner_results.db; source KG remains read-only.",
+      "source": "repl/handlers/tools_cmds.py"
+    },
+    {
+      "command": "profile",
+      "summary": "Inspect or bind owner-governed inference profiles (node_ai/inference_profiles.py).",
+      "line": 1,
+      "status": "working",
+      "proof_limit": "Offline policy resolution over 6 owner-governed profiles.",
+      "source": "repl/handlers/tools_cmds.py"
+    },
+    {
+      "command": "rag",
+      "summary": "Run tiered 5-leg MinerRetriever / BM25 retrieval + grounded citation-backed LLM synthesis.",
+      "line": 1,
+      "status": "working",
+      "proof_limit": "Supports --no-llm for deterministic evidence-pack inspection; LLM synthesis uses active provider.",
+      "source": "repl/handlers/tools_cmds.py"
+    },
+    {
+      "command": "router",
+      "summary": "Control the fail-closed natural-language command router (node_ai/command_router.py).",
+      "line": 1,
+      "status": "working",
+      "proof_limit": "Deterministic shortcuts + fail-closed approval gating for non-read-only proposals.",
+      "source": "repl/handlers/tools_cmds.py"
     }
   ],
   "related": [

@@ -39,10 +39,13 @@ def display_boot_greeting(session_state=None):
     greeting_text.append("co-creators learning together", style="bold yellow")
     greeting_text.append(".\n\n", style="white")
 
-    # What it is + code generation capability
-    greeting_text.append("Node AI enables graph-based reasoning over unified knowledge (2,500+ nodes) ", style="dim white")
-    greeting_text.append("with ML-powered search, code generation (StarCoder2-3B), ", style="dim white")
-    greeting_text.append("terminal access, and session continuity.\n\n", style="dim white")
+    # What it is + capabilities
+    greeting_text.append("Primary LLM: ", style="dim white")
+    greeting_text.append("GPT-6-Luna (medium)", style="bold green")
+    greeting_text.append(" | Local GGUFs | 15-Miner Hybrid RAG | Governed Workspace\n", style="dim white")
+    greeting_text.append("Explore KGs with ", style="dim white")
+    greeting_text.append("query, rag, mine, index_kg, cluster, cascade, codex, atlas, analyze", style="cyan")
+    greeting_text.append(".\n\n", style="dim white")
 
     # Session context (if available)
     if session_state and session_state.get('last_session'):
@@ -80,8 +83,8 @@ def display_boot_greeting(session_state=None):
     # Display in panel
     panel = Panel(
         greeting_text,
-        title="[bold cyan]Node AI REPL v1.0[/bold cyan]",
-        subtitle="[dim]Graph-Based Collaborative Intelligence[/dim]",
+        title="[bold cyan]Node AI V2[/bold cyan]",
+        subtitle="[dim]Modular Graph Reasoning & Multi-Model Intelligence[/dim]",
         border_style="cyan",
         padding=(1, 2)
     )

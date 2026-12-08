@@ -21,12 +21,18 @@ from collections import defaultdict, deque
 
 
 class ASCIIGraphVisualizer:
-    """Render graphs as ASCII art in terminal."""
+    """Render graphs as ASCII art in terminal (strictly read-only)."""
 
     def __init__(self, db_path: str):
-        """Initialize with database path."""
+        """Initialize with database path (read-only normalized connection)."""
         self.db_path = db_path
-        self.conn = sqlite3.connect(db_path)
+        try:
+            from repl.graph_access import open_graph_connection
+            self.conn = open_graph_connection(db_path)
+        except Exception:
+            uri = Path(db_path).expanduser().resolve().as_uri() + "?mode=ro"
+            self.conn = sqlite3.connect(uri, uri=True)
+            self.conn.execute("PRAGMA query_only=ON")
         self.cursor = self.conn.cursor()
 
     def get_node_label(self, node_id: str, max_length: int = 20) -> str:

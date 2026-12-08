@@ -93,6 +93,8 @@ def _validate_root(root: Path) -> Path:
 
 
 def _fsync_directory(directory: Path) -> None:
+    if os.name == "nt":
+        return
     descriptor = os.open(directory, os.O_RDONLY)
     try:
         os.fsync(descriptor)
@@ -112,7 +114,8 @@ def _copy_atomic(source: Path, destination: Path, expected_sha256: str) -> None:
             shutil.copyfileobj(incoming, outgoing, length=1024 * 1024)
             outgoing.flush()
             os.fsync(outgoing.fileno())
-        os.chmod(temporary, 0o600)
+        if os.name != "nt":
+            os.chmod(temporary, 0o600)
         if _sha256(temporary) != expected_sha256:
             raise ServiceError("CODEX_PUBLISH_COPY_MISMATCH", "Atomic copy digest differs from the approved source.", 2)
         os.replace(temporary, destination)
@@ -140,7 +143,8 @@ def _write_receipt(receipt_path: Path | None, receipt: dict[str, Any]) -> None:
             stream.write(payload)
             stream.flush()
             os.fsync(stream.fileno())
-        os.chmod(temporary, 0o600)
+        if os.name != "nt":
+            os.chmod(temporary, 0o600)
         os.replace(temporary, receipt_path)
         _fsync_directory(receipt_path.parent)
     finally:

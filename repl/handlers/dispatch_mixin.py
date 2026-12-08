@@ -218,6 +218,38 @@ class InputDispatchMixin:
                 self.console.print(summary)
                 return
 
+        # Wave 3: Fail-closed CommandRouter shortcut & smart routing
+        if getattr(self, "smart_router_enabled", False):
+            try:
+                from node_ai.command_router import deterministic_shortcut
+
+                decision = deterministic_shortcut(line)
+                if decision is not None:
+                    if decision.action == "refuse":
+                        self.console.print(f"[yellow]Router refused ({decision.reason_code}): {decision.message}[/yellow]")
+                        return
+                    if decision.action == "clarify":
+                        self.console.print(f"[yellow]Router clarification needed: {decision.message}[/yellow]")
+                        return
+                    if decision.action == "invoke" and decision.argv:
+                        argv_str = " ".join(
+                            shlex.quote(tok) for tok in decision.argv if tok != "--json"
+                        )
+                        if decision.requires_approval:
+                            self.console.print(
+                                f"[yellow]Router proposed ({decision.effect}):[/yellow] workspace {argv_str}"
+                            )
+                            self.console.print(
+                                "[dim]Approval required for non-read-only command. "
+                                f"Run explicitly: workspace {argv_str}[/dim]"
+                            )
+                            return
+                        self.console.print(f"[dim]→ [router:{decision.command}] workspace {argv_str}[/dim]")
+                        self.do_workspace(argv_str)
+                        return
+            except Exception:
+                pass
+
         # Day 2 Feature 3: Natural language parsing
         parsed_command = self.nl_parser.parse(line)
 

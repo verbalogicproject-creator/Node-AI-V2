@@ -13,6 +13,8 @@ from .interview_cmds import InterviewCommandsMixin
 from .collab_cmds import CollabCommandsMixin
 from .session_cmds import SessionCommandsMixin
 from .system_cmds import SystemCommandsMixin
+from .tools_cmds import ToolsCommandsMixin
+from .governance_cmds import GovernanceCommandsMixin
 
 __all__ = [
     "InputDispatchMixin",
@@ -29,4 +31,6 @@ __all__ = [
     "CollabCommandsMixin",
     "SessionCommandsMixin",
     "SystemCommandsMixin",
+    "ToolsCommandsMixin",
+    "GovernanceCommandsMixin",
 ]

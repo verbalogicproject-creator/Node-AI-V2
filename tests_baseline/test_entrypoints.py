@@ -54,7 +54,7 @@ class EntrypointTests(unittest.TestCase):
                   "s=importlib.util.spec_from_file_location('legacy_node_ai', "+repr(str(DONOR))+"); "
                   "m=importlib.util.module_from_spec(s); s.loader.exec_module(m); "
                   "print(inspect.getfile(m.NodeAIREPL))")
-        result = subprocess.run([sys.executable,"-c",script],cwd="/tmp",
+        result = subprocess.run([sys.executable,"-c",script],cwd=tempfile.gettempdir(),
                                  capture_output=True,text=True,timeout=30)
         self.assertEqual(result.returncode,0,result.stderr)
         self.assertEqual(Path(result.stdout.strip()), ROOT/"node_ai_repl.py")
