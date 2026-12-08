@@ -422,7 +422,7 @@ class OpenAIAssistant:
             },
             method="POST",
         )
-        opener = self._opener or urllib.request.build_opener(common._NoRedirect())
+        opener = self._opener or common.default_opener()
         chunks: List[str] = []
         try:
             with opener.open(req, timeout=self.TIMEOUT_SECONDS) as resp:

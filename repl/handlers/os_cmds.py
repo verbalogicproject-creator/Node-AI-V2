@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from pathlib import Path
 import shlex
+import sys
+import time
 from typing import Any, Dict, Optional
 
 from rich.markdown import Markdown
@@ -64,19 +66,24 @@ class OSCommandsMixin:
         force_local: bool = False,
         local_alias: Optional[str] = None,
         auto_approve: bool = False,
+        effort: Optional[str] = None,
     ) -> OSHarnessSession:
         if force_local and hasattr(self, "local_router"):
             llm = self.local_router.for_role("os_agent", model_override=local_alias)
         else:
             llm = self._active_llm()
 
+        chosen_effort = effort if effort is not None else getattr(self, "_os_effort", "low")
         existing = getattr(self, "_os_session", None)
         if existing is not None and existing.llm is llm and not auto_approve:
             existing.ctx.db_path = Path(self.config.db_path)
+            existing.tool_reasoning_effort = chosen_effort
             return existing
 
         ctx = self._build_os_context(auto_approve=auto_approve)
-        session = OSHarnessSession(llm, ctx, on_trace=self._print_os_trace)
+        session = OSHarnessSession(
+            llm, ctx, on_trace=self._print_os_trace, tool_reasoning_effort=chosen_effort
+        )
         if not auto_approve:
             self._os_session = session
         return session
@@ -99,19 +106,42 @@ class OSCommandsMixin:
         force_local: bool = False,
         local_alias: Optional[str] = None,
         auto_approve: bool = False,
+        effort: Optional[str] = None,
     ) -> None:
         session = self._get_or_create_os_session(
             force_local=force_local,
             local_alias=local_alias,
             auto_approve=auto_approve,
+            effort=effort,
         )
         label = self._llm_label(session.llm)
-        self.console.print(f"[cyan]OS Harness ({label})[/cyan] [dim]| KG: {Path(self.config.db_path).name}[/dim]")
-        result = session.run_turn(request_text)
-        self.console.print()
-        self.console.print(Markdown(result.answer))
+        eff_label = session.tool_reasoning_effort or "model-default"
         self.console.print(
-            f"\n[dim]Backend: {result.backend} | Rounds: {result.rounds} | Tool calls: {len(result.trace)}[/dim]"
+            f"[cyan]OS Harness ({label}, effort={eff_label})[/cyan] "
+            f"[dim]| KG: {Path(self.config.db_path).name}[/dim]"
+        )
+        t0 = time.perf_counter()
+        streamed = {"any": False}
+
+        def _on_token(delta: str) -> None:
+            if not streamed["any"]:
+                sys.stdout.write("\n")
+                streamed["any"] = True
+            sys.stdout.write(delta)
+            sys.stdout.flush()
+
+        use_stream = bool(getattr(self, "stream_responses", True)) and session._is_openai()
+        result = session.run_turn(request_text, on_token=_on_token if use_stream else None)
+        elapsed_ms = int((time.perf_counter() - t0) * 1000)
+        if streamed["any"]:
+            sys.stdout.write("\n")
+            sys.stdout.flush()
+        else:
+            self.console.print()
+            self.console.print(Markdown(result.answer))
+        self.console.print(
+            f"\n[dim]Backend: {result.backend} | Effort: {eff_label} | Rounds: {result.rounds} "
+            f"| Tools: {len(result.trace)} | {elapsed_ms}ms[/dim]"
         )
 
     def _dispatch_os_mode_line(self, line: str) -> None:
@@ -147,9 +177,22 @@ class OSCommandsMixin:
             self.do_model(rest)
             self._os_session = None
             return
+        if low.startswith("/effort"):
+            val = cmd[len("/effort"):].strip().lower()
+            if val in {"none", "low", "medium", "high"}:
+                self._os_effort = val
+                if getattr(self, "_os_session", None):
+                    self._os_session.tool_reasoning_effort = val
+                self.console.print(f"[green]✓ OS Harness reasoning effort set to '{val}'.[/green]")
+            else:
+                self.console.print(
+                    f"[yellow]Current OS effort: {getattr(self, '_os_effort', 'low')} | "
+                    "Usage: /effort none|low|medium|high[/yellow]"
+                )
+            return
         if low in {"/help", "help", "?"}:
             self.console.print(
-                "[cyan]os> inline commands:[/cyan] /tools | /trace | /clear | /model <args> | exit\n"
+                "[cyan]os> inline commands:[/cyan] /tools | /trace | /effort <lvl> | /clear | /model <args> | exit\n"
                 "[dim]Or type any natural-language request for the OS Harness to execute.[/dim]"
             )
             return
@@ -186,6 +229,7 @@ class OSCommandsMixin:
         force_local = False
         local_alias = None
         auto_approve = False
+        effort = None
         try:
             tokens = shlex.split(raw)
         except ValueError:
@@ -203,6 +247,12 @@ class OSCommandsMixin:
                     local_alias = tokens[idx + 1].lower()
                     idx += 2
                     continue
+            elif tok == "--effort" and idx + 1 < len(tokens):
+                val = tokens[idx + 1].lower()
+                if val in {"none", "low", "medium", "high"}:
+                    effort = val
+                idx += 2
+                continue
             elif tok == "--approve":
                 auto_approve = True
             else:
@@ -218,6 +268,7 @@ class OSCommandsMixin:
             force_local=force_local,
             local_alias=local_alias,
             auto_approve=auto_approve,
+            effort=effort,
         )
 
     def do_agent(self, args):

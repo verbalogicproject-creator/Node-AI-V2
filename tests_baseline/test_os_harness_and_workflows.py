@@ -353,3 +353,96 @@ def test_expanded_rtx3060_roster_and_llama_swap_sha256():
     state = runtime_registry.source_state(win_lane)
     assert state["source_present"] is True
     assert state["digest_matches"] is True
+
+
+class _FakeSSEResp(io.BytesIO):
+    def __init__(self, events: list[dict]):
+        lines = "".join(f"data: {json.dumps(ev)}\n\n" for ev in events) + "data: [DONE]\n\n"
+        super().__init__(lines.encode("utf-8"))
+        self.status = 200
+        self.headers = {"Content-Type": "text/event-stream"}
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        self.close()
+        return False
+
+
+class _SSESeqOpener:
+    def __init__(self, batches: list[list[dict]]):
+        self._batches = list(batches)
+        self.requests: list[tuple[str, dict]] = []
+
+    def open(self, req, timeout=None):
+        body = json.loads(req.data.decode("utf-8")) if getattr(req, "data", None) else {}
+        self.requests.append((req.full_url, body))
+        return _FakeSSEResp(self._batches.pop(0))
+
+
+def test_os_harness_openai_sse_streaming_effort_and_cache_key(tmp_path):
+    from node_ai.os_harness import PROMPT_CACHE_KEY
+    from node_ai.providers import common as provider_common
+
+    assert isinstance(provider_common.default_opener(), provider_common.KeepAliveOpener)
+
+    kg_root = tmp_path / "kgs"
+    db_path = _make_sample_kg(kg_root / "sample_kg.db")
+    state_dir = tmp_path / "state"
+    ws_dir = tmp_path / "ws"
+    ws_dir.mkdir()
+
+    opener = _SSESeqOpener([
+        [
+            {
+                "type": "response.output_item.done",
+                "item": {
+                    "type": "function_call",
+                    "call_id": "s1",
+                    "name": "kg_stats",
+                    "arguments": "{}",
+                },
+            },
+            {
+                "type": "response.output_item.done",
+                "item": {
+                    "type": "function_call",
+                    "call_id": "s2",
+                    "name": "cluster_kg",
+                    "arguments": json.dumps({"limit": 50}),
+                },
+            },
+            {
+                "type": "response.completed",
+                "response": {"id": "resp_sse_1", "output": [], "usage": {"input_tokens": 90, "output_tokens": 20}},
+            },
+        ],
+        [
+            {"type": "response.output_text.delta", "delta": "Fast "},
+            {"type": "response.output_text.delta", "delta": "streamed answer!"},
+            {
+                "type": "response.completed",
+                "response": {"id": "resp_sse_2", "output": [], "usage": {"input_tokens": 110, "output_tokens": 10}},
+            },
+        ],
+    ])
+    llm = OpenAIAssistant(opener=opener)
+    llm.api_available = True
+    llm._api_key = "sk-test-offline"
+    llm._initialized = True
+
+    ctx = OSHarnessContext(db_path=db_path, state_dir=state_dir, kg_root=kg_root, workspace_root=ws_dir)
+    session = OSHarnessSession(llm, ctx, tool_reasoning_effort="low")
+    streamed_chunks: list[str] = []
+    res = session.run_turn("Give me stats and clusters fast.", on_token=streamed_chunks.append)
+
+    assert res.rounds == 2
+    assert res.answer == "Fast streamed answer!"
+    assert streamed_chunks == ["Fast ", "streamed answer!"]
+    assert [t["tool"] for t in res.trace] == ["kg_stats", "cluster_kg"]
+    req0 = opener.requests[0][1]
+    assert req0["stream"] is True
+    assert req0["prompt_cache_key"] == PROMPT_CACHE_KEY
+    assert req0["reasoning"] == {"effort": "low"}
+    assert opener.requests[1][1]["previous_response_id"] == "resp_sse_1"

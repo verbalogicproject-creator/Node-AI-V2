@@ -13,6 +13,7 @@ operate Node-AI-V2 autonomously through a 20-tool, 3-tier permissioned tool bus:
 """
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from dataclasses import dataclass, field
 import json
@@ -40,6 +41,10 @@ FORBIDDEN_BASENAMES = {".env"}
 
 ApprovalCallback = Callable[[str, str, Dict[str, Any]], bool]
 TraceCallback = Callable[[Dict[str, Any]], None]
+TokenCallback = Callable[[str], None]
+
+PROMPT_CACHE_KEY = "node-ai-v2-os-harness-v1"
+_SEQUENTIAL_ONLY_TOOLS = frozenset({"use_kg", "scaffold_write_files", "run_shell_command"})
 
 
 def _tool(
@@ -64,183 +69,55 @@ def _tool(
 
 OS_TOOL_SPECS: List[Dict[str, Any]] = [
     # ---- Tier 1: Auto Read-Only (13 tools) ----
-    _tool(
-        "kg_query", 1,
-        "Search nodes in the active read-only Knowledge Graph by keyword/topic.",
-        {
-            "term": {"type": "string", "description": "Search term or concept name"},
-            "limit": {"type": "integer", "minimum": 1, "maximum": 15, "description": "Max nodes"},
-        },
-        ["term"],
-    ),
-    _tool(
-        "kg_neighbors", 1,
-        "Inspect 1-hop incoming and outgoing relationships around a node ID or name.",
-        {
-            "node": {"type": "string", "description": "Node ID or name"},
-            "limit": {"type": "integer", "minimum": 1, "maximum": 25, "description": "Max edges"},
-        },
-        ["node"],
-    ),
-    _tool(
-        "kg_path", 1,
-        "Find shortest relationship path between two nodes in the active Knowledge Graph.",
-        {
-            "from_node": {"type": "string", "description": "Start node ID or name"},
-            "to_node": {"type": "string", "description": "End node ID or name"},
-        },
-        ["from_node", "to_node"],
-    ),
-    _tool(
-        "kg_stats", 1,
-        "Return node count, edge count, and top node types for the active Knowledge Graph.",
-        {},
-    ),
-    _tool(
-        "list_kgs", 1,
-        "List available read-only Knowledge Graph .db files in the configured KG root.",
-        {},
-    ),
-    _tool(
-        "use_kg", 1,
-        "Switch the active read-only Knowledge Graph by filename or stem.",
-        {"name": {"type": "string", "description": "KG filename or stem (e.g. claude_cookbook_kg.db)"}},
-        ["name"],
-    ),
-    _tool(
-        "search_all_kgs", 1,
-        "Search across all available Knowledge Graphs in the KG root for a topic or query.",
-        {
-            "query": {"type": "string", "description": "Topic or keyword query"},
-            "top_kgs": {"type": "integer", "minimum": 1, "maximum": 12, "description": "Max KGs to search"},
-            "limit": {"type": "integer", "minimum": 1, "maximum": 25, "description": "Max hits"},
-        },
-        ["query"],
-    ),
-    _tool(
-        "cluster_kg", 1,
-        "Detect Louvain communities and top hub nodes in the active Knowledge Graph.",
-        {"limit": {"type": "integer", "minimum": 20, "maximum": 500, "description": "Max nodes to cluster"}},
-    ),
-    _tool(
-        "audit_kg", 1,
-        "Audit the active Knowledge Graph for orphans, duplicates, schema issues, and density.",
-        {"full": {"type": "boolean", "description": "Include deeper anomaly metrics"}},
-    ),
-    _tool(
-        "codex_query", 1,
-        "Search published Codex synthesis entries under state_dir.",
-        {
-            "term": {"type": "string", "description": "Keyword to match in codex entries"},
-            "limit": {"type": "integer", "minimum": 1, "maximum": 15},
-        },
-        ["term"],
-    ),
-    _tool(
-        "atlas_context", 1,
-        "List or filter curated Atlas context records in the workspace.",
-        {
-            "query": {"type": "string", "description": "Optional filter keyword"},
-            "limit": {"type": "integer", "minimum": 1, "maximum": 15},
-        },
-    ),
-    _tool(
-        "memory_recall", 1,
-        "Recall saved notes, decisions, and insights from isolated Stage-2 memory.",
-        {
-            "query": {"type": "string", "description": "Optional search keyword"},
-            "limit": {"type": "integer", "minimum": 1, "maximum": 20},
-        },
-    ),
-    _tool(
-        "read_workspace_file", 1,
-        "Read a text file inside the workspace root (refuses .env and .db files).",
-        {
-            "path": {"type": "string", "description": "Relative path inside workspace"},
-            "max_lines": {"type": "integer", "minimum": 10, "maximum": 300},
-        },
-        ["path"],
-    ),
+    _tool("kg_query", 1, "Search active KG nodes by keyword.",
+          {"term": {"type": "string"}, "limit": {"type": "integer", "minimum": 1, "maximum": 15}}, ["term"]),
+    _tool("kg_neighbors", 1, "1-hop edges around a node ID or name.",
+          {"node": {"type": "string"}, "limit": {"type": "integer", "minimum": 1, "maximum": 25}}, ["node"]),
+    _tool("kg_path", 1, "Shortest path between two nodes.",
+          {"from_node": {"type": "string"}, "to_node": {"type": "string"}}, ["from_node", "to_node"]),
+    _tool("kg_stats", 1, "Active KG node/edge counts and top types.", {}),
+    _tool("list_kgs", 1, "List available KG .db files.", {}),
+    _tool("use_kg", 1, "Switch active KG by filename or stem.",
+          {"name": {"type": "string"}}, ["name"]),
+    _tool("search_all_kgs", 1, "Search across all KGs in KG root.",
+          {"query": {"type": "string"}, "top_kgs": {"type": "integer", "minimum": 1, "maximum": 12},
+           "limit": {"type": "integer", "minimum": 1, "maximum": 25}}, ["query"]),
+    _tool("cluster_kg", 1, "Louvain communities & hubs in active KG.",
+          {"limit": {"type": "integer", "minimum": 20, "maximum": 500}}),
+    _tool("audit_kg", 1, "Audit active KG orphans, missing descriptions, types.",
+          {"full": {"type": "boolean"}}),
+    _tool("codex_query", 1, "Search published Codex JSON entries.",
+          {"term": {"type": "string"}, "limit": {"type": "integer", "minimum": 1, "maximum": 15}}, ["term"]),
+    _tool("atlas_context", 1, "Filter curated Atlas markdown context.",
+          {"query": {"type": "string"}, "limit": {"type": "integer", "minimum": 1, "maximum": 15}}),
+    _tool("memory_recall", 1, "Recall saved notes from state_dir/memory.db.",
+          {"query": {"type": "string"}, "limit": {"type": "integer", "minimum": 1, "maximum": 20}}),
+    _tool("read_workspace_file", 1, "Read workspace text file (refuses .env/.db).",
+          {"path": {"type": "string"}, "max_lines": {"type": "integer", "minimum": 10, "maximum": 300}}, ["path"]),
     # ---- Tier 2: Auto Isolated state_dir/ (5 tools) ----
-    _tool(
-        "viz_generate", 2,
-        "Generate an interactive KG visualization (dashboard, 3d, 2d, svg, mermaid, dot) into state_dir/visualizations/.",
-        {
-            "format": {
-                "type": "string",
-                "enum": ["dashboard", "3d", "2d", "svg", "mermaid", "dot"],
-                "description": "Output format (default: dashboard)",
-            },
-            "center": {"type": "string", "description": "Optional center node/topic"},
-            "max_nodes": {"type": "integer", "minimum": 10, "maximum": 400},
-            "title": {"type": "string", "description": "Optional title"},
-        },
-    ),
-    _tool(
-        "kg_build", 2,
-        "Build a new Knowledge Graph .db from a local folder or file into state_dir/built_kgs/.",
-        {
-            "source_path": {"type": "string", "description": "Source file or directory path"},
-            "name": {"type": "string", "description": "Optional output KG name"},
-        },
-        ["source_path"],
-    ),
-    _tool(
-        "bridge_kgs", 2,
-        "Discover cross-KG conceptual bridge proposals between two Knowledge Graphs into state_dir/proposals/.",
-        {
-            "kg_a": {"type": "string", "description": "First KG name or path"},
-            "kg_b": {"type": "string", "description": "Second KG name or path"},
-            "top_k": {"type": "integer", "minimum": 1, "maximum": 30},
-        },
-        ["kg_a", "kg_b"],
-    ),
-    _tool(
-        "enrich_kg", 2,
-        "Generate non-destructive enrichment proposals (missing descriptions/edges) for the active KG into state_dir/proposals/.",
-        {"limit": {"type": "integer", "minimum": 1, "maximum": 25}},
-    ),
-    _tool(
-        "memory_record", 2,
-        "Store a note, insight, or decision into isolated Stage-2 memory under state_dir/memory.db.",
-        {
-            "kind": {"type": "string", "description": "Entry kind (note, decision, insight, todo)"},
-            "content": {"type": "string", "description": "Memory text to save"},
-            "tags": {"type": "string", "description": "Optional comma-separated tags"},
-        },
-        ["kind", "content"],
-    ),
+    _tool("viz_generate", 2, "Generate KG viz into state_dir/visualizations/.",
+          {"format": {"type": "string", "enum": ["dashboard", "3d", "2d", "svg", "mermaid", "dot"]},
+           "center": {"type": "string"}, "max_nodes": {"type": "integer", "minimum": 10, "maximum": 400},
+           "title": {"type": "string"}}),
+    _tool("kg_build", 2, "Build new SQLite KG from file/dir into state_dir/built_kgs/.",
+          {"source_path": {"type": "string"}, "name": {"type": "string"}}, ["source_path"]),
+    _tool("bridge_kgs", 2, "Find cross-KG bridge proposals into state_dir/proposals/.",
+          {"kg_a": {"type": "string"}, "kg_b": {"type": "string"},
+           "top_k": {"type": "integer", "minimum": 1, "maximum": 30}}, ["kg_a", "kg_b"]),
+    _tool("enrich_kg", 2, "Draft missing KG descriptions into state_dir/proposals/.",
+          {"limit": {"type": "integer", "minimum": 1, "maximum": 25}}),
+    _tool("memory_record", 2, "Save note/insight to state_dir/memory.db.",
+          {"kind": {"type": "string"}, "content": {"type": "string"}, "tags": {"type": "string"}}, ["kind", "content"]),
     # ---- Tier 3: Strict Approval Gate (2 tools) ----
-    _tool(
-        "scaffold_write_files", 3,
-        "Write scaffolded source files into a target directory (REQUIRES user approval; refuses .db and .env paths).",
-        {
-            "output_dir": {"type": "string", "description": "Destination directory for generated files"},
-            "files": {
-                "type": "array",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "path": {"type": "string", "description": "Relative file path inside output_dir"},
-                        "content": {"type": "string", "description": "UTF-8 file content"},
-                    },
-                    "required": ["path", "content"],
-                    "additionalProperties": False,
-                },
-                "description": "List of files to create",
-            },
-        },
-        ["output_dir", "files"],
-    ),
-    _tool(
-        "run_shell_command", 3,
-        "Execute a bounded shell command (REQUIRES user approval; 30s timeout).",
-        {
-            "command": {"type": "string", "description": "Shell command to execute"},
-            "timeout_seconds": {"type": "integer", "minimum": 1, "maximum": 30},
-        },
-        ["command"],
-    ),
+    _tool("scaffold_write_files", 3, "Write files to output_dir (requires approval; refuses .db/.env).",
+          {"output_dir": {"type": "string"},
+           "files": {"type": "array", "items": {"type": "object",
+                     "properties": {"path": {"type": "string"}, "content": {"type": "string"}},
+                     "required": ["path", "content"], "additionalProperties": False}}},
+          ["output_dir", "files"]),
+    _tool("run_shell_command", 3, "Run bounded shell command (requires approval; <=30s).",
+          {"command": {"type": "string"}, "timeout_seconds": {"type": "integer", "minimum": 1, "maximum": 30}},
+          ["command"]),
 ]
 
 OS_TOOL_BY_NAME: Dict[str, Dict[str, Any]] = {spec["name"]: spec for spec in OS_TOOL_SPECS}
@@ -439,7 +316,7 @@ def execute_os_tool(
                 state_root=ctx.state_dir,
                 top_kgs=top_kgs,
                 limit=limit,
-                router=ctx.local_router,
+                router=None,
                 no_llm=True,
             )
             out = _bounded_json(res)
@@ -711,11 +588,15 @@ class OSHarnessSession:
         *,
         max_rounds: int = 8,
         on_trace: Optional[TraceCallback] = None,
+        on_token: Optional[TokenCallback] = None,
+        tool_reasoning_effort: Optional[str] = "low",
     ):
         self.llm = llm
         self.ctx = ctx
         self.max_rounds = max(1, min(int(max_rounds), MAX_ROUNDS_CAP))
         self.on_trace = on_trace
+        self.on_token = on_token
+        self.tool_reasoning_effort = tool_reasoning_effort
         self.last_response_id: Optional[str] = None
         self.messages: List[Dict[str, Any]] = [{"role": "system", "content": OS_SYSTEM_PROMPT}]
         self.history_traces: List[Dict[str, Any]] = []
@@ -731,13 +612,41 @@ class OSHarnessSession:
         if self.on_trace is not None:
             self.on_trace(entry)
 
+    def _execute_tool_batch(
+        self,
+        calls: List[Tuple[str, str, Dict[str, Any]]],
+        turn_trace: List[Dict[str, Any]],
+    ) -> List[Tuple[str, str]]:
+        """Execute independent Tier-1/Tier-2 tool calls in parallel; keep Tier-3/use_kg sequential."""
+        can_parallel = (
+            len(calls) > 1
+            and all(fn_name not in _SEQUENTIAL_ONLY_TOOLS for _cid, fn_name, _args in calls)
+        )
+        if can_parallel:
+            with ThreadPoolExecutor(max_workers=min(4, len(calls))) as pool:
+                results = list(
+                    pool.map(lambda item: execute_os_tool(item[1], item[2], self.ctx), calls)
+                )
+            outputs: List[Tuple[str, str]] = []
+            for (call_id, _fn, _args), (output_json, trace_entry) in zip(calls, results):
+                self._emit_trace(trace_entry, turn_trace)
+                outputs.append((call_id, output_json))
+            return outputs
+
+        outputs = []
+        for call_id, fn_name, parsed_args in calls:
+            output_json, trace_entry = execute_os_tool(fn_name, parsed_args, self.ctx)
+            self._emit_trace(trace_entry, turn_trace)
+            outputs.append((call_id, output_json))
+        return outputs
+
     def _is_openai(self) -> bool:
         return getattr(self.llm, "PROVIDER", "") == "openai" and hasattr(self.llm, "_build_responses_payload")
 
     def _is_local(self) -> bool:
         return getattr(self.llm, "PROVIDER", "") == "local" and hasattr(self.llm, "_chat_url")
 
-    def run_turn(self, user_request: str) -> OSHarnessTurnResult:
+    def run_turn(self, user_request: str, *, on_token: Optional[TokenCallback] = None) -> OSHarnessTurnResult:
         """Run one conversational OS Harness turn with autonomous multi-step tool calling."""
         if not self.llm._ensure_initialized():
             label = getattr(self.llm, "display_name", getattr(self.llm, "MODEL", "LLM"))
@@ -746,17 +655,85 @@ class OSHarnessSession:
                 backend=str(label),
             )
 
+        token_cb = on_token if on_token is not None else self.on_token
         if self._is_openai():
-            return self._run_openai_responses_turn(user_request)
+            return self._run_openai_responses_turn(user_request, token_cb=token_cb)
         if self._is_local():
             return self._run_local_chat_turn(user_request)
 
         # Graceful fallback for non-tool-calling providers (e.g., Gemini/Claude/Remote)
         label = getattr(self.llm, "display_name", getattr(self.llm, "MODEL", "LLM"))
         answer = self.llm.chat(user_request, f"Active KG: {self.ctx.db_path.name}", mode="chat")
+        if token_cb is not None:
+            token_cb(answer)
         return OSHarnessTurnResult(answer=answer, backend=str(label), rounds=1)
 
-    def _run_openai_responses_turn(self, user_request: str) -> OSHarnessTurnResult:
+    def _stream_openai_round(
+        self,
+        url: str,
+        headers: Dict[str, str],
+        body: bytes,
+        token_cb: TokenCallback,
+    ) -> Tuple[Optional[str], str, List[Dict[str, Any]]]:
+        """Execute one streaming `/v1/responses` round over the warm keep-alive pool."""
+        req = urllib.request.Request(
+            url,
+            data=body,
+            headers={**headers, "Accept": "text/event-stream"},
+            method="POST",
+        )
+        opener = self.llm._opener or provider_common.default_opener()
+        text_parts: List[str] = []
+        tool_calls: List[Dict[str, Any]] = []
+        resp_id: Optional[str] = None
+        seen_call_ids: set[str] = set()
+
+        with opener.open(req, timeout=self.llm.TIMEOUT_SECONDS) as resp:
+            for raw_line in resp:
+                line = raw_line.decode("utf-8", errors="replace").strip()
+                if not line.startswith("data:"):
+                    continue
+                data_str = line[5:].strip()
+                if data_str == "[DONE]":
+                    break
+                try:
+                    event = json.loads(data_str)
+                except ValueError:
+                    continue
+                etype = event.get("type")
+                if etype == "response.output_text.delta" and isinstance(event.get("delta"), str):
+                    delta = event["delta"]
+                    text_parts.append(delta)
+                    token_cb(delta)
+                elif etype == "response.output_item.done" and isinstance(event.get("item"), dict):
+                    item = event["item"]
+                    if item.get("type") == "function_call":
+                        cid = str(item.get("call_id") or item.get("id") or "")
+                        if cid not in seen_call_ids:
+                            seen_call_ids.add(cid)
+                            tool_calls.append(item)
+                elif etype == "response.completed" and isinstance(event.get("response"), dict):
+                    resp_obj = event["response"]
+                    self.llm._record_responses_usage(resp_obj)
+                    if isinstance(resp_obj.get("id"), str):
+                        resp_id = resp_obj["id"]
+                    final_text, final_calls = self.llm._extract_responses_output(resp_obj)
+                    for fc in final_calls:
+                        cid = str(fc.get("call_id") or fc.get("id") or "")
+                        if cid not in seen_call_ids:
+                            seen_call_ids.add(cid)
+                            tool_calls.append(fc)
+                    if not text_parts and final_text:
+                        text_parts.append(final_text)
+                        token_cb(final_text)
+        return resp_id, "".join(text_parts), tool_calls
+
+    def _run_openai_responses_turn(
+        self,
+        user_request: str,
+        *,
+        token_cb: Optional[TokenCallback] = None,
+    ) -> OSHarnessTurnResult:
         from repl.assistants.openai_assistant import ORIGIN, RESPONSES_URL, _STATUS_CODE_MAP
 
         turn_trace: List[Dict[str, Any]] = []
@@ -773,6 +750,7 @@ class OSHarnessSession:
             "Content-Type": "application/json",
         }
         provider_common.assert_exact_origin(RESPONSES_URL, ORIGIN)
+        use_stream = token_cb is not None
 
         rounds_used = 0
         for round_idx in range(1, self.max_rounds + 1):
@@ -782,26 +760,39 @@ class OSHarnessSession:
                 mode="chat",
                 tools=tools,
                 previous_response_id=prev_id,
+                stream=use_stream,
             )
-            # Inject OS_SYSTEM_PROMPT as instructions
             payload_obj = json.loads(body.decode("utf-8"))
             payload_obj["instructions"] = OS_SYSTEM_PROMPT
+            payload_obj["prompt_cache_key"] = PROMPT_CACHE_KEY
+            if self.tool_reasoning_effort is not None:
+                if self.tool_reasoning_effort == "none":
+                    payload_obj.pop("reasoning", None)
+                else:
+                    payload_obj["reasoning"] = {"effort": self.tool_reasoning_effort}
             body = json.dumps(payload_obj, ensure_ascii=True, separators=(",", ":")).encode("utf-8")
 
-            result = provider_common.execute_request(
-                RESPONSES_URL,
-                headers=headers,
-                body=body,
-                timeout_seconds=self.llm.TIMEOUT_SECONDS,
-                status_code_map=_STATUS_CODE_MAP,
-                opener=self.llm._opener,
-            )
-            data = json.loads(result.raw.decode("utf-8"))
-            self.llm._record_responses_usage(data)
-            if isinstance(data.get("id"), str):
-                prev_id = data["id"]
-                self.last_response_id = prev_id
-            text, tool_calls = self.llm._extract_responses_output(data)
+            if use_stream and token_cb is not None:
+                new_id, text, tool_calls = self._stream_openai_round(RESPONSES_URL, headers, body, token_cb)
+                if new_id:
+                    prev_id = new_id
+                    self.last_response_id = prev_id
+            else:
+                result = provider_common.execute_request(
+                    RESPONSES_URL,
+                    headers=headers,
+                    body=body,
+                    timeout_seconds=self.llm.TIMEOUT_SECONDS,
+                    status_code_map=_STATUS_CODE_MAP,
+                    opener=self.llm._opener,
+                )
+                data = json.loads(result.raw.decode("utf-8"))
+                self.llm._record_responses_usage(data)
+                if isinstance(data.get("id"), str):
+                    prev_id = data["id"]
+                    self.last_response_id = prev_id
+                text, tool_calls = self.llm._extract_responses_output(data)
+
             self.llm.live_verified = True
             self.llm.last_error = None
 
@@ -814,7 +805,7 @@ class OSHarnessSession:
                     response_id=prev_id,
                 )
 
-            tool_outputs = []
+            parsed_calls: List[Tuple[str, str, Dict[str, Any]]] = []
             for call in tool_calls:
                 call_id = str(call.get("call_id") or call.get("id") or "")
                 fn_name = str(call.get("name") or "")
@@ -823,14 +814,13 @@ class OSHarnessSession:
                     parsed_args = json.loads(raw_args) if isinstance(raw_args, str) else dict(raw_args)
                 except (ValueError, TypeError):
                     parsed_args = {}
-                output_json, trace_entry = execute_os_tool(fn_name, parsed_args, self.ctx)
-                self._emit_trace(trace_entry, turn_trace)
-                tool_outputs.append({
-                    "type": "function_call_output",
-                    "call_id": call_id,
-                    "output": output_json,
-                })
-            next_input = tool_outputs
+                parsed_calls.append((call_id, fn_name, parsed_args))
+
+            batch_out = self._execute_tool_batch(parsed_calls, turn_trace)
+            next_input = [
+                {"type": "function_call_output", "call_id": cid, "output": out_json}
+                for cid, out_json in batch_out
+            ]
 
         return OSHarnessTurnResult(
             answer="Reached maximum OS tool rounds without a final response.",
@@ -887,6 +877,7 @@ class OSHarnessSession:
                 )
 
             self.messages.append(msg)
+            parsed_calls: List[Tuple[str, str, Dict[str, Any]]] = []
             for call in tool_calls:
                 call_id = str(call.get("id") or "call_0")
                 fn = call.get("function") or {}
@@ -896,13 +887,10 @@ class OSHarnessSession:
                     parsed_args = json.loads(raw_args) if isinstance(raw_args, str) else dict(raw_args)
                 except (ValueError, TypeError):
                     parsed_args = {}
-                output_json, trace_entry = execute_os_tool(fn_name, parsed_args, self.ctx)
-                self._emit_trace(trace_entry, turn_trace)
-                self.messages.append({
-                    "role": "tool",
-                    "tool_call_id": call_id,
-                    "content": output_json,
-                })
+                parsed_calls.append((call_id, fn_name, parsed_args))
+
+            for cid, out_json in self._execute_tool_batch(parsed_calls, turn_trace):
+                self.messages.append({"role": "tool", "tool_call_id": cid, "content": out_json})
 
         return OSHarnessTurnResult(
             answer="Reached maximum local OS tool rounds without a final response.",
