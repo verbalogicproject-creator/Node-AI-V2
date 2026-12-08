@@ -48,7 +48,7 @@ class DocumentationSearcher:
 
     def _index_file(self, file_path: Path):
         """Index a single markdown file."""
-        content = file_path.read_text()
+        content = file_path.read_text(encoding="utf-8", errors="replace")
         filename = file_path.name
 
         # Store full content

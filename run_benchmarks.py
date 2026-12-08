@@ -179,7 +179,7 @@ class NodeAIBenchmark:
         """Save results to JSON"""
         rprint(f"\n[bold]Saving results to {output_path}...[/bold]")
 
-        with open(output_path, 'w') as f:
+        with open(output_path, 'w', encoding='utf-8') as f:
             json.dump(self.results, f, indent=2)
 
         rprint("[green]✓ Results saved[/green]")
@@ -226,7 +226,7 @@ class NodeAIBenchmark:
         report.append("")
         report.append(f"**Benchmark Complete**: {time.strftime('%Y-%m-%d %H:%M:%S')}")
 
-        with open(output_path, 'w') as f:
+        with open(output_path, 'w', encoding='utf-8') as f:
             f.write('\n'.join(report))
 
         rprint("[green]✓ Report generated[/green]")

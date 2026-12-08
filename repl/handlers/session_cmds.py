@@ -335,7 +335,7 @@ class SessionCommandsMixin:
                 output_path = Path(output_file)
                 from repl.state_safety import assert_safe_state_target
                 assert_safe_state_target(output_path, [self.config.db_path, self._default_db_path])
-                with open(output_path, 'w') as f:
+                with open(output_path, 'w', encoding='utf-8') as f:
                     if format_type == 'json':
                         import json
                         json.dump(workflow, f, indent=2)

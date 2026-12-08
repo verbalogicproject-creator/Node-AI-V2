@@ -103,7 +103,7 @@ class SystemCommandsMixin:
             table = Table(title="Stage 1 capability status")
             for heading in ("Command", "Status", "Qualification"):
                 table.add_column(heading)
-            for item in json.loads(ledger.read_text())["commands"]:
+            for item in json.loads(ledger.read_text(encoding="utf-8"))["commands"]:
                 table.add_row(item["command"], item["status"], item["proof_limit"])
             self.console.print(table)
             return

@@ -138,16 +138,23 @@ class VisualizationCommandsMixin:
         args_list = args.split() if args else []
         focus_node = None
         max_nodes = 500
+        max_edges = 3000
 
         for i, arg in enumerate(args_list):
             if arg == '--all':
-                max_nodes = 99999  # Load everything
+                max_nodes = 99999
+                max_edges = None
             elif arg == '--max' and i + 1 < len(args_list):
                 try:
                     max_nodes = int(args_list[i + 1])
                 except ValueError:
                     pass
-            elif not arg.startswith('--') and not (i > 0 and args_list[i-1] == '--max'):
+            elif arg == '--max-edges' and i + 1 < len(args_list):
+                try:
+                    max_edges = int(args_list[i + 1])
+                except ValueError:
+                    pass
+            elif not arg.startswith('--') and not (i > 0 and args_list[i - 1] in ('--max', '--max-edges')):
                 focus_node = arg
 
         # Generate visualization
@@ -159,15 +166,20 @@ class VisualizationCommandsMixin:
             # Load graph
             if focus_node:
                 self.console.print(f"[dim]Loading neighborhood around '{focus_node}'...[/dim]")
-                renderer.load_graph_subset(focus_node=focus_node, max_nodes=max_nodes)
+                renderer.load_graph_subset(focus_node=focus_node, max_nodes=max_nodes, max_edges=max_edges)
             else:
                 self.console.print(f"[dim]Loading top {max_nodes} nodes...[/dim]")
-                renderer.load_graph_subset(max_nodes=max_nodes)
+                renderer.load_graph_subset(max_nodes=max_nodes, max_edges=max_edges)
 
             # Report stats
             node_count = len(renderer.nodes)
             edge_count = len(renderer.edges)
-            self.console.print(f"[green]✓[/green] Loaded {node_count} nodes, {edge_count} edges")
+            cap_note = (
+                f" (capped from {renderer.total_edges_available:,} for smooth WebGL; use --max-edges N)"
+                if getattr(renderer, "total_edges_available", 0) > edge_count
+                else ""
+            )
+            self.console.print(f"[green]✓[/green] Loaded {node_count} nodes, {edge_count} edges{cap_note}")
 
             if node_count == 0:
                 self.console.print("[yellow]No nodes found. Check your database or focus node name.[/yellow]")
@@ -190,16 +202,9 @@ class VisualizationCommandsMixin:
             html_file = renderer.generate_html(output_path, title=title)
 
             self.console.print(f"[green]✓[/green] 3D visualization generated: {html_file}")
-            self.console.print()
-            self.console.print("[cyan bold]Open in browser:[/cyan bold]")
-            self.console.print(f"  file://{html_file}")
-            self.console.print()
-            self.console.print("[dim]Controls:[/dim]")
-            self.console.print("  [dim]🖱️  Left drag: Rotate[/dim]")
-            self.console.print("  [dim]🖱️  Right drag: Pan[/dim]")
-            self.console.print("  [dim]🖱️  Scroll: Zoom[/dim]")
-            self.console.print("  [dim]🖱️  Click: Select node[/dim]")
-
+            self.console.print(f"[cyan bold]Open in browser:[/cyan bold] file://{html_file}")
+            self.console.print("[dim]Controls: Left drag rotate | Right drag pan | Scroll zoom | Click select[/dim]")
+            self.console.print("[dim]Tip: For 100% zero-CDN offline viewing, try `viz_gen --mode dashboard` or `viz_gen --mode 3d`.[/dim]")
             renderer.close()
 
         except Exception as e:
@@ -349,7 +354,7 @@ class VisualizationCommandsMixin:
             from repl.state_safety import assert_safe_state_target
             assert_safe_state_target(filepath, [self.config.db_path, self._default_db_path])
 
-            with open(filepath, "w") as f:
+            with open(filepath, "w", encoding="utf-8") as f:
                 f.write(html_content)
 
             self.console.print(f"[green]✓[/green] Visualization saved: [bold]{filepath}[/bold]")

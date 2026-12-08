@@ -57,7 +57,7 @@ class HaikuAssistant:
             try:
                 key_file = Path.home() / ".node_ai" / "anthropic_api_key"
                 if key_file.is_file():
-                    api_key = key_file.read_text().strip()
+                    api_key = key_file.read_text(encoding="utf-8").strip()
             except (OSError, RuntimeError):
                 self.last_error = "credential_file_unreadable"
                 return False

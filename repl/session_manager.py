@@ -75,7 +75,7 @@ class SessionManager:
             return self._create_default_state()
 
         try:
-            with open(self.state_file, 'r') as f:
+            with open(self.state_file, 'r', encoding='utf-8') as f:
                 state = json.load(f)
 
             # Validate state structure
@@ -134,7 +134,7 @@ class SessionManager:
             self.state['updated_at'] = datetime.now().isoformat()
 
             # Write to file
-            with open(self.state_file, 'w') as f:
+            with open(self.state_file, 'w', encoding='utf-8') as f:
                 json.dump(self.state, f, indent=2)
 
         except Exception as e:

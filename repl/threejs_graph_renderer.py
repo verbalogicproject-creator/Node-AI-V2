@@ -22,33 +22,50 @@ class ThreeJSGraphRenderer:
     """Generate interactive 3D graph visualization using three.js."""
 
     def __init__(self, db_path: str):
-        """Initialize with database connection."""
+        """Initialize with read-only normalized database connection."""
         self.db_path = db_path
-        self.conn = sqlite3.connect(db_path)
+        try:
+            from repl.graph_access import open_graph_connection
+            self.conn = open_graph_connection(db_path)
+        except Exception:
+            uri = Path(db_path).expanduser().resolve().as_uri() + "?mode=ro"
+            self.conn = sqlite3.connect(uri, uri=True)
+            self.conn.execute("PRAGMA query_only=ON")
         self.cursor = self.conn.cursor()
 
         # Graph data
         self.nodes = []
         self.edges = []
         self.node_types = set()
+        self.total_edges_available = 0
 
-    def load_graph_subset(self, focus_node: Optional[str] = None, max_nodes: int = 500):
+    def load_graph_subset(
+        self,
+        focus_node: Optional[str] = None,
+        max_nodes: int = 500,
+        max_edges: int = 3000,
+    ):
         """
         Load subset of graph for visualization.
 
         Args:
             focus_node: Node to focus on (loads neighborhood)
             max_nodes: Maximum nodes to load (performance limit)
+            max_edges: Maximum edges to load (WebGL performance limit; None for uncapped)
         """
+        self.nodes = []
+        self.edges = []
         if focus_node:
             # Load neighborhood around focus node
             self._load_neighborhood(focus_node, depth=2)
+            if len(self.nodes) > max_nodes:
+                self.nodes = self.nodes[:max_nodes]
         else:
             # Load most connected nodes (graph hubs)
             self._load_top_nodes(max_nodes)
 
-        # Load edges between loaded nodes
-        self._load_edges()
+        # Load edges between loaded nodes (bounded for smooth WebGL rendering)
+        self._load_edges(max_edges=max_edges)
 
         # Collect node types for color mapping
         self.node_types = set(node['type'] for node in self.nodes)
@@ -130,23 +147,42 @@ class ThreeJSGraphRenderer:
                 'degree': degree
             })
 
-    def _load_edges(self):
-        """Load edges between loaded nodes."""
+    def _load_edges(self, max_edges: Optional[int] = 3000):
+        """Load bounded edges between loaded nodes so browser WebGL stays responsive."""
         if not self.nodes:
             return
 
         node_ids = set(node['id'] for node in self.nodes)
         placeholders = ','.join('?' * len(node_ids))
+        params = tuple(node_ids) + tuple(node_ids)
 
-        self.cursor.execute(
-            f"""
-            SELECT from_node, to_node, type
-            FROM edges
-            WHERE from_node IN ({placeholders})
-              AND to_node IN ({placeholders})
-            """,
-            tuple(node_ids) + tuple(node_ids)
-        )
+        count_row = self.cursor.execute(
+            f"SELECT COUNT(*) FROM edges WHERE from_node IN ({placeholders}) AND to_node IN ({placeholders})",
+            params,
+        ).fetchone()
+        self.total_edges_available = int(count_row[0]) if count_row else 0
+
+        if max_edges is not None and max_edges > 0:
+            self.cursor.execute(
+                f"""
+                SELECT from_node, to_node, type
+                FROM edges
+                WHERE from_node IN ({placeholders})
+                  AND to_node IN ({placeholders})
+                LIMIT ?
+                """,
+                params + (int(max_edges),),
+            )
+        else:
+            self.cursor.execute(
+                f"""
+                SELECT from_node, to_node, type
+                FROM edges
+                WHERE from_node IN ({placeholders})
+                  AND to_node IN ({placeholders})
+                """,
+                params,
+            )
 
         for source, target, edge_type in self.cursor.fetchall():
             if source in node_ids and target in node_ids:
@@ -278,33 +314,45 @@ class ThreeJSGraphRenderer:
     </div>
 
     <script>
-        // Try local three.js first, then CDN, then embedded minimal version
-    </script>
-    <script src="three.min.js" onerror="loadThreeFromCDN()"></script>
-    <script>
+        let _threeBooted = false;
+        function startVisualization() {{
+            if (_threeBooted || typeof THREE === 'undefined') return;
+            _threeBooted = true;
+            init();
+            animate();
+        }}
         function loadThreeFromCDN() {{
-            if (typeof THREE === 'undefined') {{
-                const script = document.createElement('script');
-                script.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
-                script.onload = () => {{ if (typeof init === 'function') init(); }};
-                document.head.appendChild(script);
+            if (typeof THREE !== 'undefined') {{
+                startVisualization();
+                return;
             }}
+            const script = document.createElement('script');
+            script.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+            script.onload = () => startVisualization();
+            script.onerror = () => {{
+                const el = document.getElementById('selected-node');
+                if (el) el.textContent = 'Offline mode: three.min.js unavailable. Use `viz_gen --mode dashboard` for zero-CDN HTML.';
+            }};
+            document.head.appendChild(script);
         }}
     </script>
+    <script src="three.min.js" onload="startVisualization()" onerror="loadThreeFromCDN()"></script>
     <script>
         // Graph data
-        const graphData = {json.dumps({'nodes': self.nodes, 'edges': self.edges}, indent=2)};
+        const graphData = {json.dumps({'nodes': self.nodes, 'edges': self.edges})};
         const colors = {json.dumps(colors)};
 
         // Three.js setup
         let scene, camera, renderer, controls;
         let nodeObjects = {{}};
-        let edgeObjects = [];
+        let edgeSegments = null;
+        let validEdges = [];
         let selectedNode = null;
         let raycaster, mouse;
 
-        init();
-        animate();
+        window.addEventListener('load', () => {{
+            if (typeof THREE !== 'undefined') startVisualization();
+        }});
 
         function init() {{
             // Scene
@@ -404,29 +452,18 @@ class ThreeJSGraphRenderer:
                 scene.add(sphere);
             }});
 
-            // Create edges
-            graphData.edges.forEach(edge => {{
-                const source = nodeObjects[edge.source];
-                const target = nodeObjects[edge.target];
-
-                if (source && target) {{
-                    const geometry = new THREE.BufferGeometry().setFromPoints([
-                        source.position,
-                        target.position
-                    ]);
-
-                    const material = new THREE.LineBasicMaterial({{
-                        color: 0x444444,
-                        transparent: true,
-                        opacity: 0.3
-                    }});
-
-                    const line = new THREE.Line(geometry, material);
-                    line.userData = {{ source: edge.source, target: edge.target }};
-                    edgeObjects.push(line);
-                    scene.add(line);
-                }}
+            // Create single batched LineSegments geometry for all edges (60 FPS WebGL)
+            validEdges = graphData.edges.filter(e => nodeObjects[e.source] && nodeObjects[e.target]);
+            const edgePositions = new Float32Array(validEdges.length * 6);
+            const edgeGeo = new THREE.BufferGeometry();
+            edgeGeo.setAttribute('position', new THREE.BufferAttribute(edgePositions, 3));
+            const edgeMat = new THREE.LineBasicMaterial({{
+                color: 0x4b6380,
+                transparent: true,
+                opacity: 0.35
             }});
+            edgeSegments = new THREE.LineSegments(edgeGeo, edgeMat);
+            scene.add(edgeSegments);
 
             // Simple force-directed layout (10 iterations)
             forceDirectedLayout(10);
@@ -489,15 +526,16 @@ class ThreeJSGraphRenderer:
         }}
 
         function updateEdges() {{
-            edgeObjects.forEach(line => {{
-                const source = nodeObjects[line.userData.source];
-                const target = nodeObjects[line.userData.target];
-
-                if (source && target) {{
-                    line.geometry.setFromPoints([source.position, target.position]);
-                    line.geometry.attributes.position.needsUpdate = true;
-                }}
-            }});
+            if (!edgeSegments) return;
+            const pos = edgeSegments.geometry.attributes.position.array;
+            for (let i = 0; i < validEdges.length; i++) {{
+                const s = nodeObjects[validEdges[i].source].position;
+                const t = nodeObjects[validEdges[i].target].position;
+                const offset = i * 6;
+                pos[offset] = s.x; pos[offset + 1] = s.y; pos[offset + 2] = s.z;
+                pos[offset + 3] = t.x; pos[offset + 4] = t.y; pos[offset + 5] = t.z;
+            }}
+            edgeSegments.geometry.attributes.position.needsUpdate = true;
         }}
 
         function onNodeClick(event) {{
@@ -536,16 +574,11 @@ class ThreeJSGraphRenderer:
                 ${{info.description ? info.description.substring(0, 100) + '...' : 'No description'}}
             `;
 
-            // Highlight connected edges
-            edgeObjects.forEach(line => {{
-                if (line.userData.source === info.id || line.userData.target === info.id) {{
-                    line.material.opacity = 0.8;
-                    line.material.color.setHex(0x2a9fd6);
-                }} else {{
-                    line.material.opacity = 0.1;
-                    line.material.color.setHex(0x444444);
-                }}
-            }});
+            // Update batched edge highlight opacity
+            if (edgeSegments) {{
+                edgeSegments.material.opacity = 0.25;
+                edgeSegments.material.color.setHex(0x2a9fd6);
+            }}
         }}
 
         function deselectNode() {{
@@ -557,11 +590,11 @@ class ThreeJSGraphRenderer:
 
             document.getElementById('selected-node').textContent = 'Click a node to view details';
 
-            // Reset edge opacity
-            edgeObjects.forEach(line => {{
-                line.material.opacity = 0.3;
-                line.material.color.setHex(0x444444);
-            }});
+            // Reset edge style
+            if (edgeSegments) {{
+                edgeSegments.material.opacity = 0.35;
+                edgeSegments.material.color.setHex(0x4b6380);
+            }}
         }}
 
         function onWindowResize() {{
@@ -592,10 +625,10 @@ class ThreeJSGraphRenderer:
 </html>
 """
 
-        # Write to file
+        # Write to file with explicit UTF-8 encoding (prevents Windows cp1252 crash on Unicode/emojis)
         output_file = Path(output_path).resolve()
         output_file.parent.mkdir(parents=True, exist_ok=True)
-        output_file.write_text(html)
+        output_file.write_text(html, encoding="utf-8")
 
         return str(output_file)
 

@@ -214,7 +214,7 @@ class AuthCommandsMixin:
             return True
 
         if key_file.exists():
-            key = key_file.read_text().strip()
+            key = key_file.read_text(encoding="utf-8").strip()
             os.environ["ANTHROPIC_API_KEY"] = key
             self.console.print(f"[green]✓ Using API key from {key_file}[/green]")
             self.console.print("Models available: haiku, sonnet, opus")
@@ -229,8 +229,11 @@ class AuthCommandsMixin:
 
         if key and key.startswith("sk-ant-"):
             key_file.parent.mkdir(parents=True, exist_ok=True)
-            key_file.write_text(key)
-            key_file.chmod(0o600)
+            key_file.write_text(key, encoding="utf-8")
+            try:
+                key_file.chmod(0o600)
+            except OSError:
+                pass
             os.environ["ANTHROPIC_API_KEY"] = key
             self.console.print("\n[green]✓ API key saved securely[/green]")
             self.console.print("You can now use: chat, ask, codegen, collab")
@@ -257,7 +260,7 @@ class AuthCommandsMixin:
             return True
 
         if key_file.exists():
-            key = key_file.read_text().strip()
+            key = key_file.read_text(encoding="utf-8").strip()
             os.environ["GEMINI_API_KEY"] = key
             self.console.print(f"[green]✓ Using API key from {key_file}[/green]")
             self.console.print("Models available: gemini25-flash, gemini25-pro, gemini3-flash, gemini3-pro")
@@ -273,8 +276,11 @@ class AuthCommandsMixin:
 
         if key and key.startswith("AIza"):
             key_file.parent.mkdir(parents=True, exist_ok=True)
-            key_file.write_text(key)
-            key_file.chmod(0o600)
+            key_file.write_text(key, encoding="utf-8")
+            try:
+                key_file.chmod(0o600)
+            except OSError:
+                pass
             os.environ["GEMINI_API_KEY"] = key
             self.console.print("\n[green]✓ API key saved securely[/green]")
             self.console.print("You can now use Gemini in: collab (multi-AI workflows)")
@@ -315,7 +321,7 @@ class AuthCommandsMixin:
         anthropic_key_file = Path.home() / ".node_ai" / "anthropic_api_key"
         env_anthro = os.environ.get("ANTHROPIC_API_KEY")
         if anthropic_key_file.exists():
-            key = anthropic_key_file.read_text().strip()
+            key = anthropic_key_file.read_text(encoding="utf-8").strip()
             masked = "[redacted]"
             self.console.print(f"  Status: [green]API Key Configured[/green]")
             self.console.print(f"  Key: {masked}")
@@ -338,7 +344,7 @@ class AuthCommandsMixin:
         gemini_key_file = Path.home() / ".node_ai" / "gemini_api_key"
         env_gemini = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
         if gemini_key_file.exists():
-            key = gemini_key_file.read_text().strip()
+            key = gemini_key_file.read_text(encoding="utf-8").strip()
             masked = "[redacted]"
             self.console.print(f"  Status: [green]API Key Configured[/green]")
             self.console.print(f"  Key: {masked}")

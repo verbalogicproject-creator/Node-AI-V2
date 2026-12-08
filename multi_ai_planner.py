@@ -269,7 +269,7 @@ Be concise but thorough."""
         output_path = Path(filename)
         output_path.parent.mkdir(parents=True, exist_ok=True)
 
-        with open(output_path, 'w') as f:
+        with open(output_path, 'w', encoding='utf-8') as f:
             f.write(plan_data['consensus'])
 
         self.console.print(f"[green]✓ Plan saved to: {output_path}[/green]")
