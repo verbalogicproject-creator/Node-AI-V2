@@ -28,6 +28,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 from node_ai.workflows.viz_generator import generate_visualization
 from node_ai_runtime import state_dir as default_state_dir
 from repl.state_safety import assert_safe_state_target
+from repl.utils.kg_retriever import build_fts5_index
 
 WEB_FRONTEND_STACKS = frozenset({
     "html-tailwind", "nextjs", "react", "shadcn", "vue",
@@ -106,19 +107,19 @@ def _parse_markdown_guide(path: Path) -> Tuple[str, str, List[Tuple[str, str]]]:
         m = re.match(r"^##\s+(.+)$", ln)
         if m:
             if cur_heading is not None:
-                sections.append((cur_heading, " ".join(cur_buf).strip()[:500]))
+                sections.append((cur_heading, " ".join(cur_buf).strip()[:900]))
             cur_heading = m.group(1).strip().strip("#").strip()
             cur_buf = []
-        elif cur_heading is not None and len(cur_buf) < 12:
+        elif cur_heading is not None and len(cur_buf) < 20:
             stripped = ln.strip()
             if stripped and not stripped.startswith("```"):
                 cur_buf.append(stripped)
     if cur_heading is not None:
-        sections.append((cur_heading, " ".join(cur_buf).strip()[:500]))
+        sections.append((cur_heading, " ".join(cur_buf).strip()[:900]))
 
     body_preview = " ".join(ln.strip() for ln in lines if ln.strip() and not ln.startswith("#"))[:750]
     summary = f"{fm_desc} | {body_preview}".strip(" |") if fm_desc else body_preview
-    return title[:140], summary[:1100], sections[:18]
+    return title[:140], summary[:1100], sections[:30]
 
 
 def _read_csv_rows(path: Path) -> List[Dict[str, str]]:
@@ -274,10 +275,26 @@ def build_frontend_design_kg(
         if ref_dir.is_dir():
             for fp in sorted(ref_dir.glob("*.md")):
                 files_processed += 1
-                title, desc, _ = _parse_markdown_guide(fp)
+                title, desc, ref_sections = _parse_markdown_guide(fp)
                 gid = add_node(f"ref:impeccable_{_slug(fp.stem)}", f"Impeccable: {title}", "reference_guide", desc)
                 add_edge(r_id, gid, "contains")
                 link_concept_hubs(gid, f"{fp.stem} {title} {desc}")
+                for sec_title, sec_desc in ref_sections:
+                    if not sec_desc:
+                        continue
+                    sec_id = add_node(
+                        f"rule:imp_{_slug(fp.stem)[:20]}_{_slug(sec_title)[:32]}",
+                        f"Impeccable [{fp.stem}]: {sec_title}",
+                        "design_rule",
+                        sec_desc,
+                    )
+                    add_edge(gid, sec_id, "defines_section")
+                    link_concept_hubs(sec_id, f"{fp.stem} {sec_title} {sec_desc}")
+
+    # Shared lookups populated across taste-skill and ui-ux-pro-max
+    style_lookup: Dict[str, str] = {}
+    palette_lookup: Dict[str, str] = {}
+    font_nodes: List[Tuple[str, str]] = []
 
     # ------------------------------------------------------------------
     # Repo 2: taste-skill-main
@@ -289,9 +306,10 @@ def build_frontend_design_kg(
             "repo:taste_skill",
             "Taste-Skill Anti-Slop Design System",
             "repo",
-            "High-taste anti-slop frontend references covering layout, cards, copywriting, motion, effects, and quality gates.",
+            "High-taste anti-slop frontend references covering layout, cards, copywriting, motion, effects, palettes, typography, UI components, and quality gates.",
         )
-        skill_md = taste_root / "skills" / "taste-skill" / "SKILL.md"
+        taste_skill_dir = taste_root / "skills" / "taste-skill"
+        skill_md = taste_skill_dir / "SKILL.md"
         if skill_md.is_file():
             files_processed += 1
             title, desc, sections = _parse_markdown_guide(skill_md)
@@ -299,26 +317,155 @@ def build_frontend_design_kg(
             add_edge(r_id, sid, "contains")
             link_concept_hubs(sid, f"{title} {desc}")
             for sec_title, sec_desc in sections:
-                sec_id = add_node(f"sec:taste_{_slug(sec_title)}", sec_title, "reference_guide", sec_desc)
+                sec_id = add_node(f"sec:taste_{_slug(sec_title)}", sec_title, "design_rule", sec_desc)
                 add_edge(sid, sec_id, "defines_section")
                 link_concept_hubs(sec_id, f"{sec_title} {sec_desc}")
 
-        ref_dir = taste_root / "skills" / "taste-skill" / "references"
+        ref_dir = taste_skill_dir / "references"
         if ref_dir.is_dir():
             for fp in sorted(ref_dir.glob("*.md")):
                 files_processed += 1
-                title, desc, _ = _parse_markdown_guide(fp)
+                title, desc, ref_sections = _parse_markdown_guide(fp)
                 gid = add_node(f"ref:taste_{_slug(fp.stem)}", f"Taste: {title}", "reference_guide", desc)
                 add_edge(r_id, gid, "contains")
                 link_concept_hubs(gid, f"{fp.stem} {title} {desc}")
+                for sec_title, sec_desc in ref_sections:
+                    if not sec_desc:
+                        continue
+                    sec_id = add_node(
+                        f"rule:taste_{_slug(fp.stem)[:20]}_{_slug(sec_title)[:32]}",
+                        f"Taste [{fp.stem}]: {sec_title}",
+                        "design_rule",
+                        sec_desc,
+                    )
+                    add_edge(gid, sec_id, "defines_section")
+                    link_concept_hubs(sec_id, f"{fp.stem} {sec_title} {sec_desc}")
+
+        # 2a. Curated palettes.json
+        palettes_json = taste_skill_dir / "library" / "palettes.json"
+        if palettes_json.is_file():
+            files_processed += 1
+            try:
+                pal_items = json.loads(palettes_json.read_text(encoding="utf-8", errors="replace"))
+            except Exception:
+                pal_items = []
+            if isinstance(pal_items, list):
+                for item in pal_items:
+                    if not isinstance(item, dict):
+                        continue
+                    pid = _slug(str(item.get("id") or item.get("name") or ""))
+                    if not pid:
+                        continue
+                    pname = str(item.get("name") or pid)
+                    trades = ", ".join(str(t) for t in (item.get("trades") or []))
+                    tags = ", ".join(str(t) for t in (item.get("tags") or []))
+                    fields = item.get("fields") or []
+                    fields_str = ", ".join(
+                        f"{f.get('bg','')}/{f.get('ink','')}" for f in fields if isinstance(f, dict)
+                    )
+                    seen_in = ", ".join(str(s) for s in (item.get("seenIn") or [])[:4])
+                    desc = (
+                        f"Bg={item.get('bg','')} Surface={item.get('surface','')} Ink={item.get('ink','')} "
+                        f"Muted={item.get('muted','')} Accent={item.get('accent','')} AccentInk={item.get('accentInk','')} "
+                        f"Fields=[{fields_str}] | Trades: {trades} | Tags: {tags} | "
+                        f"Note: {item.get('note','')} | SeenIn: {seen_in}"
+                    )
+                    nid = add_node(f"palette:taste_{pid}", f"Taste Palette: {pname} ({pid})", "color_palette", desc)
+                    add_edge(r_id, nid, "defines_palette")
+                    add_edge(nid, "hub:color", "covers_domain")
+                    for tr in (item.get("trades") or []):
+                        palette_lookup.setdefault(str(tr).strip().lower(), nid)
+
+        # 2b. Curated type.json
+        type_json = taste_skill_dir / "library" / "type.json"
+        if type_json.is_file():
+            files_processed += 1
+            try:
+                type_items = json.loads(type_json.read_text(encoding="utf-8", errors="replace"))
+            except Exception:
+                type_items = []
+            if isinstance(type_items, list):
+                for item in type_items:
+                    if not isinstance(item, dict):
+                        continue
+                    tid = _slug(str(item.get("id") or ""))
+                    if not tid:
+                        continue
+                    disp = item.get("display") if isinstance(item.get("display"), dict) else {}
+                    txt = item.get("text") if isinstance(item.get("text"), dict) else {}
+                    mono = item.get("mono") if isinstance(item.get("mono"), dict) else {}
+                    disp_fam = str(disp.get("family") or tid)
+                    txt_fam = str(txt.get("family") or disp_fam)
+                    mono_fam = str(mono.get("family") or "")
+                    moods = ", ".join(str(m) for m in (item.get("moods") or []))
+                    kinds = ", ".join(
+                        f"{k}:{v}" for k, v in (item.get("kinds") or {}).items()
+                    ) if isinstance(item.get("kinds"), dict) else ""
+                    suits = ", ".join(str(s) for s in (item.get("suits") or [])) if isinstance(item.get("suits"), list) else str(item.get("suits") or "")
+                    desc = (
+                        f"Class: {item.get('class','')} | Display: {disp_fam} w={disp.get('w','')} "
+                        f"tracking={disp.get('tracking','')} trackingXl={disp.get('trackingXl','')} | "
+                        f"Text: {txt_fam} w={txt.get('w','')} | Mono: {mono_fam} | "
+                        f"Moods: {moods} | Kinds: {kinds} | Suits: {suits}"
+                    )
+                    nid = add_node(
+                        f"font:taste_{tid}",
+                        f"Taste Font: {disp_fam} + {txt_fam} ({item.get('class','')})",
+                        "font_pairing",
+                        desc,
+                    )
+                    add_edge(r_id, nid, "defines_typography")
+                    add_edge(nid, "hub:typography", "covers_domain")
+                    font_nodes.append((nid, f"{item.get('class','')} {moods} {kinds} {suits}".lower()))
+
+        # 2c. UI Component Library (assets/ui/*/meta.json)
+        ui_dir = taste_skill_dir / "assets" / "ui"
+        if ui_dir.is_dir():
+            for meta_fp in sorted(ui_dir.glob("*/meta.json")):
+                files_processed += 1
+                try:
+                    meta = json.loads(meta_fp.read_text(encoding="utf-8", errors="replace"))
+                except Exception:
+                    continue
+                if not isinstance(meta, dict):
+                    continue
+                comp_name = _slug(str(meta.get("name") or meta_fp.parent.name))
+                title = str(meta.get("title") or comp_name)
+                use_for = ", ".join(str(u) for u in (meta.get("useFor") or []))
+                frags = [
+                    p.name for p in sorted(meta_fp.parent.iterdir())
+                    if p.is_file() and p.name.startswith("fragment.")
+                ]
+                rel_dir = f"skills/taste-skill/assets/ui/{meta_fp.parent.name}"
+                desc = (
+                    f"Shows: {meta.get('shows','')} | UseFor: {use_for} | "
+                    f"Size: {meta.get('size','')} | Place: {meta.get('place','')} | "
+                    f"Edit: {meta.get('edit','')} | Files: {rel_dir}/({', '.join(frags)})"
+                )
+                nid = add_node(f"comp:taste_{comp_name}", f"UI Component: {title} ({comp_name})", "ui_component", desc)
+                add_edge(r_id, nid, "provides_component")
+                link_concept_hubs(nid, f"{comp_name} {title} {desc}")
+
+        # 2d. Quality gate scripts (scripts/*.mjs)
+        t_scripts_dir = taste_skill_dir / "scripts"
+        if t_scripts_dir.is_dir():
+            for fp in sorted(t_scripts_dir.glob("*.mjs")):
+                files_processed += 1
+                head = " ".join(fp.read_text(encoding="utf-8", errors="replace").splitlines()[:12])[:400]
+                nid = add_node(
+                    f"qscript:taste_{_slug(fp.stem)}",
+                    f"Taste Script: {fp.name}",
+                    "quality_script",
+                    f"Path: skills/taste-skill/scripts/{fp.name} | {head}",
+                )
+                add_edge(r_id, nid, "provides_script")
+                add_edge(nid, "hub:audit", "covers_domain")
+                link_concept_hubs(nid, f"{fp.stem} {head}")
 
     # ------------------------------------------------------------------
     # Repo 3: ui-ux-pro-max-skill-main
     # ------------------------------------------------------------------
     uipro_root = _find_repo_root(root, "src/ui-ux-pro-max/data/styles.csv") or _find_repo_root(root, "src/ui-ux-pro-max/data")
-    style_lookup: Dict[str, str] = {}
-    palette_lookup: Dict[str, str] = {}
-    font_nodes: List[Tuple[str, str]] = []
 
     if uipro_root is not None:
         repos_found.append("ui-ux-pro-max-skill-main")
@@ -562,9 +709,12 @@ def build_frontend_design_kg(
     out_dir = base / "built_kgs"
     out_dir.mkdir(parents=True, exist_ok=True)
     out_db = out_dir / f"{safe_name}.db"
-    assert_safe_state_target(out_db, [])
+    tmp_db = out_dir / f".{safe_name}.db.tmp"
+    if tmp_db.exists():
+        tmp_db.unlink()
+    assert_safe_state_target(tmp_db, [])
 
-    with closing(sqlite3.connect(out_db)) as conn, conn:
+    with closing(sqlite3.connect(tmp_db)) as conn, conn:
         conn.executescript(
             """
             DROP TABLE IF EXISTS edges;
@@ -606,8 +756,10 @@ def build_frontend_design_kg(
                 ("files_processed", str(files_processed)),
             ],
         )
+    tmp_db.replace(out_db)
 
     tfidf_stats = _build_isolated_tfidf(out_db, base)
+    fts5_stats = build_fts5_index(out_db, base)
     dashboard_path = None
     if generate_dashboard:
         viz = generate_visualization(
@@ -633,6 +785,7 @@ def build_frontend_design_kg(
         "edges": len(valid_edges),
         "type_counts": type_counts,
         "tfidf_index": tfidf_stats["index_path"],
+        "fts5_index": fts5_stats["index_path"],
         "dashboard_path": dashboard_path,
         "pass1_mode": "curated-frontend-design",
         "pass2_mode": "relational-cross-repo",

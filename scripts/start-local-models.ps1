@@ -14,7 +14,7 @@ param(
     [ValidateSet(
         "lfm25-8b", "llama31-8b", "llama31-8b-q4", "minicpm5-15b",
         "qwen25-1m", "qwen25-1m-ultra", "gemma4-e4b", "gemma4-e2b",
-        "qwen35-router", "qwen35-4b-q8", "qwen3-embed", "bge-m3-embed"
+        "qwen35-router", "qwen35-4b-q8", "qwen3-embed", "bge-m3-embed", "bge-reranker-v2"
     )]
     [string]$Model = "llama31-8b-q4",
 
@@ -57,6 +57,7 @@ if (-not $serverBin) {
 $Specs = @{
     "qwen3-embed"     = @{ File = "Qwen3-Embedding-0.6B-Q8_0.gguf";                         Args = @("-c","8192","-np","4","-b","2048","-ub","2048","-ngl","99","--embedding","--pooling","last") }
     "bge-m3-embed"    = @{ File = "bge-m3-Q4_K_M.gguf";                                     Args = @("-c","8192","-np","4","-b","2048","-ub","2048","-ngl","99","--embedding","--pooling","cls") }
+    "bge-reranker-v2" = @{ File = "bge-reranker-v2-m3-Q8_0.gguf";                           Args = @("-c","4096","-np","4","-b","2048","-ub","2048","-ngl","99","--reranking","--pooling","rank") }
     "qwen35-router"   = @{ File = "Qwen3.5-4B-UD-Q4_K_XL.gguf";                             Args = @("-c","8192","-np","2","-b","1024","-ub","1024","-ngl","99","--flash-attn","on","--reasoning-budget","0") }
     "qwen35-4b-q8"    = @{ File = "qwen3.5-4b\Qwen_Qwen3.5-4B-Q8_0.gguf";                   Args = @("-c","16384","-np","2","-b","1024","-ub","1024","-ngl","99","--flash-attn","on","--reasoning-budget","0") }
     "llama31-8b-q4"   = @{ File = "models2\Llama-3.1-8B-Instruct-UD-Q4_K_XL.gguf";          Args = @("-c","16384","-np","2","-b","1024","-ub","1024","-ngl","99","--flash-attn","on","--jinja","-ctk","q8_0","-ctv","q8_0") }

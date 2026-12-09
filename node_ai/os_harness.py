@@ -22,15 +22,16 @@ import subprocess
 from typing import Any, Callable, Dict, List, Optional, Tuple
 import urllib.request
 
-from node_ai import memory_store
+from node_ai import atlas_bridge, memory_store
 from node_ai.providers import common as provider_common
 from node_ai.workflows.cross_kg_auditor import discover_cross_kg_bridges, serialize_kg_compact
+from node_ai.workflows.frontend_gate import run_frontend_gate
 from node_ai.workflows.kg_builder import build_kg_from_source
 from node_ai.workflows.kg_enrichment import draft_missing_descriptions
 from node_ai.workflows.multi_kg_search import search_all_kgs
 from node_ai.workflows.viz_generator import generate_visualization
 from repl.graph_access import open_graph_connection
-from repl.utils.kg_tools import execute_readonly_kg_tool
+from repl.utils.kg_tools import build_design_brief_pack, execute_readonly_kg_tool, get_node_type_counts
 
 MAX_TOOL_OUTPUT_CHARS = 6000
 MAX_ROUNDS_CAP = 8
@@ -69,8 +70,10 @@ def _tool(
 
 OS_TOOL_SPECS: List[Dict[str, Any]] = [
     # ---- Tier 1: Auto Read-Only (13 tools) ----
-    _tool("kg_query", 1, "Ranked TF-IDF/semantic search on active KG (returns 1-hop neighbors; optional node_type filter).",
+    _tool("kg_query", 1, "Ranked FTS5/TF-IDF/semantic search on active KG (returns 1-hop neighbors; optional node_type filter with schema fallback).",
           {"term": {"type": "string"}, "node_type": {"type": "string"}, "limit": {"type": "integer", "minimum": 1, "maximum": 15}}, ["term"]),
+    _tool("design_brief_pack", 1, "1-call frontend design brief bundle: styles, hex palettes, font pairings, anti-slop rules, UI components, and stack rules.",
+          {"domain": {"type": "string"}, "aesthetic": {"type": "string"}, "stack": {"type": "string"}}, ["domain"]),
     _tool("kg_neighbors", 1, "1-hop edges around a node ID or name.",
           {"node": {"type": "string"}, "limit": {"type": "integer", "minimum": 1, "maximum": 25}}, ["node"]),
     _tool("kg_path", 1, "Shortest path between two nodes.",
@@ -94,6 +97,8 @@ OS_TOOL_SPECS: List[Dict[str, Any]] = [
           {"query": {"type": "string"}, "limit": {"type": "integer", "minimum": 1, "maximum": 20}}),
     _tool("read_workspace_file", 1, "Read workspace text file (refuses .env/.db).",
           {"path": {"type": "string"}, "max_lines": {"type": "integer", "minimum": 10, "maximum": 300}}, ["path"]),
+    _tool("frontend_gate_check", 1, "Audit scaffolded HTML/CSS/JS dir for AI-slop copy tells, a11y, focus, and reduced-motion.",
+          {"target_dir": {"type": "string"}}, ["target_dir"]),
     # ---- Tier 2: Auto Isolated state_dir/ (5 tools) ----
     _tool("viz_generate", 2, "Generate KG viz into state_dir/visualizations/.",
           {"format": {"type": "string", "enum": ["dashboard", "3d", "2d", "svg", "mermaid", "dot"]},
@@ -213,8 +218,8 @@ class OSHarnessContext:
         return None
 
 
-def _bounded_json(obj: Any) -> str:
-    return json.dumps(obj, default=str, ensure_ascii=False)[:MAX_TOOL_OUTPUT_CHARS]
+def _bounded_json(obj: Any, max_chars: int = MAX_TOOL_OUTPUT_CHARS) -> str:
+    return json.dumps(obj, default=str, ensure_ascii=False)[:max_chars]
 
 
 def _cluster_active_kg(db_path: Path, limit: int = 300) -> Dict[str, Any]:
@@ -305,6 +310,26 @@ def execute_os_tool(
             out = _bounded_json({"active": ctx.db_path.name, "kg_root_dbs": dbs, "built_kgs": built})
             return out, {"tool": name, "tier": tier, "status": "ok", "summary": f"{len(dbs)} kgs"}
 
+        if name == "design_brief_pack":
+            domain = str(args.get("domain", "")).strip()
+            aesthetic = str(args.get("aesthetic", "")).strip()
+            stack = str(args.get("stack", "")).strip()
+            with closing(open_graph_connection(ctx.db_path)) as conn:
+                res = build_design_brief_pack(
+                    conn,
+                    ctx.db_path,
+                    domain=domain,
+                    aesthetic=aesthetic,
+                    stack=stack,
+                    state_dir=ctx.state_dir,
+                )
+            out = _bounded_json(res, max_chars=7500)
+            summary = (
+                f"{len(res.get('styles', []))} styles, {len(res.get('palettes', []))} palettes, "
+                f"{len(res.get('typography', []))} fonts, {len(res.get('components', []))} comps"
+            )
+            return out, {"tool": name, "tier": tier, "status": "ok", "summary": summary}
+
         if name == "use_kg":
             target_name = str(args.get("name", "")).strip()
             resolved = ctx.resolve_kg_path(target_name)
@@ -314,7 +339,15 @@ def execute_os_tool(
             ctx.db_path = resolved
             if ctx.on_switch_kg is not None:
                 ctx.on_switch_kg(resolved)
-            out = _bounded_json({"switched_to": resolved.name, "path": str(resolved)})
+            meta_info: Dict[str, Any] = {"switched_to": resolved.name, "path": str(resolved)}
+            try:
+                with closing(open_graph_connection(resolved)) as conn:
+                    meta_info["nodes"] = int(conn.execute("SELECT COUNT(*) FROM nodes").fetchone()[0])
+                    meta_info["edges"] = int(conn.execute("SELECT COUNT(*) FROM edges").fetchone()[0])
+                    meta_info["node_types"] = get_node_type_counts(conn, limit=15)
+            except Exception:
+                pass
+            out = _bounded_json(meta_info)
             return out, {"tool": name, "tier": tier, "status": "ok", "summary": f"-> {resolved.name}"}
 
         if name == "search_all_kgs":
@@ -393,22 +426,41 @@ def execute_os_tool(
             return out, {"tool": name, "tier": tier, "status": "ok", "summary": f"{len(matches)} matches"}
 
         if name == "atlas_context":
-            query = str(args.get("query", "")).strip().lower()
+            query = str(args.get("query", "")).strip()
             limit = max(1, min(int(args.get("limit", 6)), 15))
+            bridge_res = atlas_bridge.query_workspace_atlas(ctx.workspace_root, query, limit=limit)
+            items = list(bridge_res.get("items") or [])
             atlas_dir = ctx.workspace_root / "atlas"
-            items = []
-            if atlas_dir.is_dir():
+            if atlas_dir.is_dir() and len(items) < limit:
+                q_low = query.lower()
                 for fp in sorted(atlas_dir.rglob("*.md"))[:60]:
                     try:
                         text = fp.read_text(encoding="utf-8", errors="replace")
-                        if not query or query in fp.name.lower() or query in text.lower():
+                        if not q_low or q_low in fp.name.lower() or q_low in text.lower():
                             items.append({"path": str(fp.relative_to(ctx.workspace_root)), "excerpt": text[:350]})
                             if len(items) >= limit:
                                 break
                     except OSError:
                         continue
-            out = _bounded_json({"items": items})
-            return out, {"tool": name, "tier": tier, "status": "ok", "summary": f"{len(items)} items"}
+            out = _bounded_json({
+                "items": items[:limit],
+                "sources_checked": bridge_res.get("sources_checked", []),
+                "atlas_core_available": bridge_res.get("atlas_core_available", False),
+            })
+            return out, {"tool": name, "tier": tier, "status": "ok", "summary": f"{len(items[:limit])} items"}
+
+        if name == "frontend_gate_check":
+            target_raw = str(args.get("target_dir", "")).strip()
+            if not target_raw:
+                out = _bounded_json({"error": "target_dir is required"})
+                return out, {"tool": name, "tier": tier, "status": "error", "summary": "missing dir"}
+            target = Path(target_raw)
+            if not target.is_absolute():
+                target = (ctx.workspace_root / target).resolve()
+            res = run_frontend_gate(target)
+            out = _bounded_json(res)
+            summary = f"{'PASS' if res.get('ok') else 'FAIL'} ({res.get('fail_count', 0)} fail, {res.get('warn_count', 0)} warn)"
+            return out, {"tool": name, "tier": tier, "status": "ok", "summary": summary}
 
         if name == "memory_recall":
             query = str(args.get("query", "")).strip()
@@ -570,14 +622,14 @@ def execute_os_tool(
 OS_SYSTEM_PROMPT = (
     "You are Node-AI-V2 OS Harness — an intelligent Knowledge-Graph Operating System assistant. "
     "You operate the user's Knowledge Graphs, visualizations, workflows, memory, and workspace "
-    "via the 20 permission-tiered tools:\n"
-    "- Tier 1 (auto read-only): kg_query, kg_neighbors, kg_path, kg_stats, list_kgs, use_kg, "
+    "via permission-tiered tools:\n"
+    "- Tier 1 (auto read-only): kg_query, design_brief_pack, kg_neighbors, kg_path, kg_stats, list_kgs, use_kg, "
     "search_all_kgs, cluster_kg, audit_kg, codex_query, atlas_context, memory_recall, read_workspace_file.\n"
     "- Tier 2 (auto safe state_dir/): viz_generate, kg_build, bridge_kgs, enrich_kg, memory_record.\n"
     "- Tier 3 (approval-gated): scaffold_write_files, run_shell_command.\n"
     "Always inspect real KG evidence via tools before making claims, cite node IDs and file paths, "
-    "use `kg_query` (ranked multi-term TF-IDF/dense search with optional `node_type` filter and built-in 1-hop neighbors) "
-    "and `kg_neighbors` (returns neighbor names & descriptions) to gather complete evidence in minimal rounds, "
+    "prefer `design_brief_pack` for 1-call frontend design/scaffolding briefs on frontend_design_kg.db, "
+    "use `use_kg`'s `node_types` map instead of guessing `node_type` names in `kg_query`, "
     "never attempt to mutate source .db files or .env, and keep answers concise and actionable."
 )
 

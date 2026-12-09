@@ -19,6 +19,7 @@ import re
 import sqlite3
 from typing import Any, Dict, List, Optional, Tuple
 
+from node_ai.workflows.ts_extractor import extract_cli_commands, extract_symbols_optional_ts
 from node_ai_runtime import state_dir as default_state_dir
 from repl.state_safety import assert_safe_state_target
 
@@ -26,6 +27,7 @@ SUPPORTED_EXTS = {
     ".md", ".txt", ".py", ".json",
     ".js", ".mjs", ".ts", ".jsx", ".tsx",
     ".css", ".scss", ".html", ".yaml", ".yml", ".csv",
+    ".rs", ".go", ".c", ".h", ".cpp", ".hpp", ".cs", ".java", ".kt", ".sh",
 }
 MAX_FILES = 500
 MAX_FILE_BYTES = 256_000
@@ -284,6 +286,19 @@ def _extract_file_deterministic(path: Path, text: str) -> Tuple[List[Dict[str, s
                     edges.append({"from_node": doc_id, "to_node": kid, "type": "contains"})
         except ValueError:
             pass
+    elif ext in (".rs", ".go", ".c", ".h", ".cpp", ".hpp", ".cs", ".java", ".kt", ".sh"):
+        syms, _mode = extract_symbols_optional_ts(path, text, path.name)
+        for sym in syms:
+            sid = f"{sym['type'][:3]}:{_slug(path.stem)}_{_slug(sym['name'])}"
+            nodes.append({"id": sid, "name": sym["name"], "type": sym["type"], "description": sym["description"]})
+            edges.append({"from_node": doc_id, "to_node": sid, "type": "defines"})
+
+    # Deterministic CLI command-surface extraction across all code files
+    if ext in (".py", ".js", ".mjs", ".ts", ".jsx", ".tsx", ".rs", ".go", ".c", ".cpp", ".cs", ".java", ".kt", ".sh"):
+        for cmd in extract_cli_commands(text, path.name):
+            cid = f"cli:{_slug(path.stem)}_{_slug(cmd['name'])}"
+            nodes.append({"id": cid, "name": cmd["name"], "type": "cli_command", "description": cmd["description"]})
+            edges.append({"from_node": doc_id, "to_node": cid, "type": "defines_cli"})
     return nodes, edges
 
 

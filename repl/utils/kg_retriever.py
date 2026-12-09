@@ -75,6 +75,128 @@ def _try_miner_retriever(db_path: Path, state_dir: str | Path, query: str, limit
         return []
 
 
+_INTENT_TYPE_BOOSTS: Dict[str, tuple[tuple[str, ...], frozenset[str]]] = {
+    "palette": (("palette", "hex", "color", "colour", "accent", "contrast", "swatch"), frozenset({"color_palette"})),
+    "typography": (("font", "typography", "typeface", "pairing", "tracking", "serif", "sans", "mono"), frozenset({"font_pairing"})),
+    "style": (("style", "aesthetic", "swiss", "minimalist", "brutalist", "editorial", "glassmorphism", "bento"), frozenset({"ui_style"})),
+    "anti_slop": (("slop", "anti", "avoid", "never", "rule", "cliche", "generic", "taste"), frozenset({"design_rule", "ui_reasoning_rule", "ux_guideline"})),
+    "component": (("component", "widget", "toggle", "card", "navbar", "modal", "fragment", "ui"), frozenset({"ui_component", "interface_pattern"})),
+    "stack": (("react", "nextjs", "tailwind", "vue", "svelte", "astro", "shadcn", "angular"), frozenset({"stack_rule", "stack_playbook", "performance_rule"})),
+    "code": (("function", "class", "cli", "command", "script", "module", "ast"), frozenset({"python_tool", "quality_script", "cli_command", "function", "class"})),
+}
+
+
+def _detect_intent_types(query: str) -> frozenset[str]:
+    low = (query or "").lower()
+    boosted: set[str] = set()
+    for _intent, (kws, types) in _INTENT_TYPE_BOOSTS.items():
+        if any(kw in low for kw in kws):
+            boosted.update(types)
+    return frozenset(boosted)
+
+
+def _apply_intent_boost(hits: List[Dict[str, Any]], query: str) -> List[Dict[str, Any]]:
+    boost_types = _detect_intent_types(query)
+    if not boost_types or not hits:
+        return hits
+    out = []
+    for h in hits:
+        item = dict(h)
+        if (item.get("type") or "").lower() in boost_types:
+            item["score"] = round(float(item.get("score", 0.0)) * 1.25 + 0.05, 4)
+        out.append(item)
+    out.sort(key=lambda x: -float(x["score"]))
+    return out
+
+
+def _fts5_index_path(db_path: Path, state_dir: str | Path) -> Path:
+    graph_hash = hashlib.sha256(str(db_path.resolve()).encode("utf-8")).hexdigest()[:16]
+    return Path(state_dir).expanduser().resolve() / "indexes" / f"fts5-{graph_hash}.db"
+
+
+def build_fts5_index(db_path: str | Path, state_dir: str | Path) -> Dict[str, Any]:
+    """Build an isolated SQLite FTS5 BM25 index (`state_dir/indexes/fts5-<hash>.db`) with WAL mode."""
+    resolved_db = Path(db_path).expanduser().resolve()
+    out_db = _fts5_index_path(resolved_db, state_dir)
+    out_db.parent.mkdir(parents=True, exist_ok=True)
+    assert_safe_state_target(out_db, [resolved_db])
+
+    with closing(sqlite3.connect(resolved_db.as_uri() + "?mode=ro", uri=True)) as src_conn:
+        rows = src_conn.execute(
+            "SELECT CAST(id AS TEXT), CAST(name AS TEXT), CAST(type AS TEXT), CAST(description AS TEXT) FROM nodes"
+        ).fetchall()
+
+    with closing(sqlite3.connect(out_db)) as conn:
+        conn.execute("PRAGMA journal_mode=WAL;")
+        conn.execute("PRAGMA synchronous=NORMAL;")
+        conn.executescript(
+            "DROP TABLE IF EXISTS nodes_fts;"
+            "DROP TABLE IF EXISTS index_meta;"
+            "CREATE TABLE index_meta (key TEXT PRIMARY KEY, value TEXT);"
+            "CREATE VIRTUAL TABLE nodes_fts USING fts5("
+            "node_id UNINDEXED, name, node_type, description, tokenize='porter unicode61'"
+            ");"
+        )
+        conn.executemany(
+            "INSERT INTO nodes_fts (node_id, name, node_type, description) VALUES (?, ?, ?, ?)",
+            [(str(r[0]), str(r[1] or ""), str(r[2] or ""), str(r[3] or "")) for r in rows],
+        )
+        conn.executemany(
+            "INSERT INTO index_meta VALUES (?, ?)",
+            [("source_db", str(resolved_db)), ("doc_count", str(len(rows))), ("engine", "fts5-bm25")],
+        )
+        conn.commit()
+    return {"index_path": str(out_db), "docs": len(rows), "engine": "fts5-bm25"}
+
+
+def _try_isolated_fts5(
+    db_conn,
+    db_path: Path,
+    state_dir: str | Path,
+    tokens: List[str],
+    limit: int,
+) -> List[Dict[str, Any]]:
+    if not tokens:
+        return []
+    fts_db = _fts5_index_path(db_path, state_dir)
+    if not fts_db.is_file():
+        return []
+    safe_terms = [re.sub(r"[^a-z0-9_]", "", t) for t in tokens if len(t) >= 2]
+    safe_terms = [t for t in safe_terms if t][:10]
+    if not safe_terms:
+        return []
+    fts_query = " OR ".join(f'"{t}"' for t in safe_terms)
+    try:
+        with closing(sqlite3.connect(fts_db.as_uri() + "?mode=ro", uri=True)) as idx_conn:
+            scored = idx_conn.execute(
+                "SELECT node_id, -bm25(nodes_fts, 0.0, 4.0, 2.0, 1.0) AS rank_score "
+                "FROM nodes_fts WHERE nodes_fts MATCH ? ORDER BY rank_score DESC LIMIT ?",
+                (fts_query, limit),
+            ).fetchall()
+        if not scored:
+            return []
+        hits: List[Dict[str, Any]] = []
+        for nid, score in scored:
+            row = db_conn.execute(
+                "SELECT CAST(id AS TEXT) AS id, CAST(name AS TEXT) AS name, "
+                "CAST(type AS TEXT) AS type, CAST(description AS TEXT) AS description "
+                "FROM nodes WHERE CAST(id AS TEXT) = ? LIMIT 1",
+                (str(nid),),
+            ).fetchone()
+            if row:
+                hits.append({
+                    "id": row["id"],
+                    "name": row["name"] or row["id"],
+                    "type": row["type"] or "",
+                    "description": row["description"] or "",
+                    "score": round(max(0.01, float(score)), 4),
+                    "retriever": "fts5-bm25",
+                })
+        return hits
+    except Exception:
+        return []
+
+
 def _try_isolated_tfidf(db_conn, db_path: Path, state_dir: str | Path, tokens: List[str], limit: int) -> List[Dict[str, Any]]:
     if not tokens:
         return []
@@ -229,6 +351,8 @@ def build_dense_embedding_index(
             embedded_rows.append((str(row[0]), json.dumps([round(v, 6) for v in vec])))
 
     with closing(sqlite3.connect(out_db)) as conn:
+        conn.execute("PRAGMA journal_mode=WAL;")
+        conn.execute("PRAGMA synchronous=NORMAL;")
         conn.executescript(
             "DROP TABLE IF EXISTS dense_vectors;"
             "DROP TABLE IF EXISTS index_meta;"
@@ -306,6 +430,51 @@ def _try_dense_embeddings(
         return []
 
 
+def _try_bge_rerank(
+    query: str,
+    candidates: List[Dict[str, Any]],
+    limit: int,
+    *,
+    endpoint: Optional[str] = None,
+    opener: Any = None,
+    model: str = "bge-reranker-v2",
+) -> List[Dict[str, Any]]:
+    """Optional cross-encoder rerank pass using local `bge-reranker-v2-m3` (`/v1/rerank`)."""
+    if len(candidates) <= 1:
+        return candidates[:limit]
+    rerank_url = (endpoint or os.environ.get("NODE_AI_RERANK_URL") or "").strip().rstrip("/")
+    if not rerank_url:
+        return candidates[:limit]
+    if opener is None and not local_endpoint.check_reachable(rerank_url, timeout_seconds=0.25):
+        return candidates[:limit]
+    try:
+        pool = candidates[: max(limit * 2, 16)]
+        docs = tuple(f"{h.get('name', '')} ({h.get('type', '')}): {(h.get('description', '') or '')[:500]}" for h in pool)
+        res = local_endpoint.rerank(
+            rerank_url,
+            query=query,
+            documents=docs,
+            model=model,
+            top_n=min(limit, len(pool)),
+            timeout_seconds=15.0,
+            opener=opener,
+        )
+        if not res.hits:
+            return candidates[:limit]
+        reranked: List[Dict[str, Any]] = []
+        for hit in res.hits[:limit]:
+            item = dict(pool[hit.index])
+            # Sigmoid-calibrate raw BGE logit to (0, 1)
+            sig = 1.0 / (1.0 + math.exp(-max(-20.0, min(20.0, hit.relevance_score))))
+            item["score"] = round(sig, 4)
+            prev = str(item.get("retriever") or "lexical")
+            item["retriever"] = f"{prev}+bge-rerank"
+            reranked.append(item)
+        return reranked
+    except Exception:
+        return candidates[:limit]
+
+
 def retrieve_ranked_kg_hits(
     db_conn,
     db_path: str | Path,
@@ -315,6 +484,8 @@ def retrieve_ranked_kg_hits(
     limit: int = 10,
     embed_endpoint: Optional[str] = None,
     embed_opener: Any = None,
+    rerank_endpoint: Optional[str] = None,
+    rerank_opener: Any = None,
 ) -> List[Dict[str, Any]]:
     """Run tiered read-only retrieval returning ranked node dicts (fuses dense embeddings when available)."""
     bounded_limit = max(1, min(int(limit), 20))
@@ -326,26 +497,30 @@ def retrieve_ranked_kg_hits(
     if hits:
         return hits
 
-    # Tier 2a: Local dense cosine embeddings fused with isolated TF-IDF / lexical when available
+    # Tier 2a: Local dense cosine embeddings fused with isolated FTS5 BM25 (or TF-IDF) via RRF
     dense_hits = _try_dense_embeddings(
         db_conn, resolved_db, state_dir, query, bounded_limit, endpoint=embed_endpoint, opener=embed_opener
     )
-    tfidf_hits = _try_isolated_tfidf(db_conn, resolved_db, state_dir, tokens, bounded_limit)
+    fts_hits = _try_isolated_fts5(db_conn, resolved_db, state_dir, tokens, bounded_limit * 2)
+    lexical_hits = fts_hits or _try_isolated_tfidf(db_conn, resolved_db, state_dir, tokens, bounded_limit * 2)
+    lexical_hits = _apply_intent_boost(lexical_hits, query)
+
     if dense_hits:
         fused: Dict[str, Dict[str, Any]] = {}
         for rank, h in enumerate(dense_hits, 1):
-            fused[h["id"]] = dict(h, score=round(h["score"] + 1.0 / (rank + 5), 4))
-        for rank, h in enumerate(tfidf_hits, 1):
+            fused[h["id"]] = dict(h, score=round(1.0 / (60 + rank) + 0.25 * float(h["score"]), 5))
+        for rank, h in enumerate(lexical_hits, 1):
+            rrf_add = 1.0 / (60 + rank)
             if h["id"] in fused:
-                fused[h["id"]]["score"] = round(fused[h["id"]]["score"] + 0.5 / (rank + 5), 4)
-                fused[h["id"]]["retriever"] = "dense+tfidf-fused"
+                fused[h["id"]]["score"] = round(fused[h["id"]]["score"] + rrf_add, 5)
+                fused[h["id"]]["retriever"] = f"dense+{h.get('retriever', 'lexical')}-rrf"
             else:
-                fused[h["id"]] = dict(h, score=round(0.35 / (rank + 5), 4))
-        ordered = sorted(fused.values(), key=lambda x: -float(x["score"]))
-        return ordered[:bounded_limit]
+                fused[h["id"]] = dict(h, score=round(rrf_add, 5))
+        ordered = _apply_intent_boost(list(fused.values()), query)
+        return _try_bge_rerank(query, ordered, bounded_limit, endpoint=rerank_endpoint, opener=rerank_opener)
 
-    if tfidf_hits:
-        return tfidf_hits
+    if lexical_hits:
+        return _try_bge_rerank(query, lexical_hits, bounded_limit, endpoint=rerank_endpoint, opener=rerank_opener)
 
     # Tier 2b: Multi-term lexical + degree-centrality scoring
     hits = _ranked_lexical_with_centrality(db_conn, query, tokens, bounded_limit)

@@ -110,6 +110,136 @@ def _fetch_node_neighbors(db_conn, nid: str, limit: int = 4) -> List[Dict[str, s
     return out
 
 
+def get_node_type_counts(db_conn, limit: int = 20) -> Dict[str, int]:
+    """Return top {node_type: count} in the active KG for schema-aware tool guidance."""
+    rows = db_conn.execute(
+        "SELECT CAST(type AS TEXT) AS t, COUNT(*) AS c FROM nodes GROUP BY type ORDER BY c DESC LIMIT ?",
+        (limit,),
+    ).fetchall()
+    return {str(r[0]): int(r[1]) for r in rows if r[0]}
+
+
+def _compact_hit(h: Dict[str, Any], *, desc_chars: int = 480) -> Dict[str, Any]:
+    return {
+        "id": str(h["id"]),
+        "name": str(h.get("name") or h["id"]),
+        "type": str(h.get("type") or ""),
+        "description": str(h.get("description") or "")[:desc_chars],
+    }
+
+
+def _query_typed_hits(
+    db_conn,
+    db_path: str | Path,
+    resolved_state: Path,
+    term: str,
+    node_types: tuple[str, ...],
+    limit: int,
+) -> List[Dict[str, Any]]:
+    wanted = {t.lower() for t in node_types}
+    ranked = retrieve_ranked_kg_hits(db_conn, db_path, resolved_state, term, limit=max(24, limit * 6))
+    matched = [h for h in ranked if (h.get("type") or "").lower() in wanted]
+    if len(matched) >= limit:
+        return matched[:limit]
+    seen = {str(h["id"]) for h in matched}
+    toks = [t for t in term.lower().split() if len(t) >= 2][:6] or [term.lower()]
+    type_ph = ",".join("?" for _ in wanted)
+    clauses = " OR ".join("(lower(name) LIKE ? OR lower(description) LIKE ?)" for _ in toks)
+    params: List[Any] = list(wanted) + [v for t in toks for v in (f"%{t}%", f"%{t}%")] + [limit * 2]
+    rows = db_conn.execute(
+        f"SELECT CAST(id AS TEXT) AS id, CAST(name AS TEXT) AS name, "
+        f"CAST(type AS TEXT) AS type, CAST(description AS TEXT) AS description "
+        f"FROM nodes WHERE lower(CAST(type AS TEXT)) IN ({type_ph}) AND ({clauses}) ORDER BY id LIMIT ?",
+        params,
+    ).fetchall()
+    for r in rows:
+        d = dict(r)
+        if str(d["id"]) not in seen:
+            seen.add(str(d["id"]))
+            matched.append(d)
+            if len(matched) >= limit:
+                break
+    return matched[:limit]
+
+
+def build_design_brief_pack(
+    db_conn,
+    db_path: str | Path,
+    *,
+    domain: str,
+    aesthetic: str = "",
+    stack: str = "",
+    state_dir: Optional[str | Path] = None,
+) -> Dict[str, Any]:
+    """One-call multi-facet frontend design brief bundle from the active KG."""
+    resolved_state = Path(state_dir) if state_dir is not None else default_state_dir()
+    base_query = f"{aesthetic} {domain}".strip()
+    if not base_query:
+        return {"error": "domain or aesthetic is required"}
+
+    styles_raw = _query_typed_hits(db_conn, db_path, resolved_state, base_query, ("ui_style",), 2)
+    styles = []
+    for s in styles_raw:
+        item = _compact_hit(s, desc_chars=520)
+        nb = _fetch_node_neighbors(db_conn, str(s["id"]), limit=5)
+        item["linked"] = [
+            {"edge": e["type"], "id": e["neighbor_id"], "name": e["neighbor_name"], "type": e["neighbor_type"]}
+            for e in nb
+            if e["type"] in {"pairs_with_font", "parent_style", "recommends_style", "uses_palette"}
+        ]
+        styles.append(item)
+
+    palettes = [
+        _compact_hit(h, desc_chars=460)
+        for h in _query_typed_hits(db_conn, db_path, resolved_state, f"{base_query} palette hex color", ("color_palette",), 3)
+    ]
+    typography = [
+        _compact_hit(h, desc_chars=460)
+        for h in _query_typed_hits(db_conn, db_path, resolved_state, f"{base_query} font typography", ("font_pairing",), 3)
+    ]
+    reasoning = [
+        _compact_hit(h, desc_chars=420)
+        for h in _query_typed_hits(
+            db_conn,
+            db_path,
+            resolved_state,
+            f"{base_query} anti slop generic rules",
+            ("ui_reasoning_rule", "design_rule", "ux_guideline"),
+            4,
+        )
+    ]
+    # Also surface 2 concrete anti-slop rules from hub:anti_slop if present
+    anti_slop_nb = _fetch_node_neighbors(db_conn, "hub:anti_slop", limit=6)
+    anti_slop_rules = [
+        {"id": e["neighbor_id"], "name": e["neighbor_name"], "type": e["neighbor_type"], "description": e["neighbor_description"]}
+        for e in anti_slop_nb
+        if e["neighbor_type"] in {"design_rule", "reference_guide", "ui_reasoning_rule"}
+    ][:3]
+
+    components = [
+        _compact_hit(h, desc_chars=360)
+        for h in _query_typed_hits(db_conn, db_path, resolved_state, f"{domain} {aesthetic} ui component", ("ui_component",), 3)
+    ]
+    stack_rules: List[Dict[str, Any]] = []
+    if stack.strip():
+        stack_rules = [
+            _compact_hit(h, desc_chars=360)
+            for h in _query_typed_hits(db_conn, db_path, resolved_state, f"{stack} {domain}", ("stack_rule", "performance_rule"), 4)
+        ]
+
+    return {
+        "db": Path(db_path).name,
+        "query": {"domain": domain, "aesthetic": aesthetic, "stack": stack},
+        "styles": styles,
+        "palettes": palettes,
+        "typography": typography,
+        "reasoning_and_rules": reasoning,
+        "anti_slop_rules": anti_slop_rules,
+        "components": components,
+        "stack_rules": stack_rules,
+    }
+
+
 def execute_readonly_kg_tool(
     name: str,
     arguments: Dict[str, Any],
@@ -181,12 +311,19 @@ def execute_readonly_kg_tool(
                         for e in nb
                     ],
                 })
-            out = {
+            out: Dict[str, Any] = {
                 "db": Path(db_path).name,
                 "retriever": retriever_used,
                 "count": len(enriched),
                 "matches": enriched,
             }
+            if not enriched and node_type:
+                out["available_node_types"] = get_node_type_counts(db_conn, limit=18)
+                if term:
+                    fb = retrieve_ranked_kg_hits(db_conn, db_path, resolved_state, term, limit=min(4, limit))
+                    if fb:
+                        out["retriever"] = "type-miss-fallback"
+                        out["fallback_matches"] = [_compact_hit(h, desc_chars=480) for h in fb]
             return json.dumps(out, ensure_ascii=False)[:MAX_TOOL_OUTPUT_CHARS]
 
         if name == "kg_neighbors":

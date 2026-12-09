@@ -83,6 +83,7 @@ class KeepAliveOpener:
         self._lock = threading.Lock()
         self._idle: dict[tuple[str, str, int], list[http.client.HTTPConnection]] = {}
         self._ssl_ctx = ssl.create_default_context()
+        self.handlers = [NoRedirect()]
 
     def _acquire(self, key: tuple[str, str, int], timeout: float) -> http.client.HTTPConnection:
         with self._lock:

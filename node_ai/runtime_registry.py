@@ -227,7 +227,7 @@ LANES = (
         id="windows-llama-swap",
         policy="ram-exclusive",
         source=str((Path(__file__).resolve().parents[1] / "llama-swap.yaml")),
-        declared_sha256="af0ffab2ab25098041679940c16267431068e8d1a3ee81f7be733b4f27523562",
+        declared_sha256="f6c78ba5c5dc38c1bcca87e6084072a2287cf33f27452307976fd434c9523a2a",
         multiplexed=True,
         note=(
             "Node-AI-V2 Windows desktop llama-swap lane tuned for RTX 3060 (12 GB VRAM): "

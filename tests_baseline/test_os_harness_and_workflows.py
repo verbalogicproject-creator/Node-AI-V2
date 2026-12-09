@@ -79,15 +79,15 @@ def _make_sample_kg(path: Path) -> Path:
 
 
 def test_os_tool_bus_has_20_tiered_tools_and_both_schema_formats():
-    assert len(OS_TOOL_SPECS) == 20
+    assert len(OS_TOOL_SPECS) == 22
     t1 = [s for s in OS_TOOL_SPECS if s["tier"] == 1]
     t2 = [s for s in OS_TOOL_SPECS if s["tier"] == 2]
     t3 = [s for s in OS_TOOL_SPECS if s["tier"] == 3]
-    assert len(t1) == 13
+    assert len(t1) == 15
     assert len(t2) == 5
     assert len(t3) == 2
-    assert len(responses_tool_schemas()) == 20
-    assert len(chat_tool_schemas()) == 20
+    assert len(responses_tool_schemas()) == 22
+    assert len(chat_tool_schemas()) == 22
 
 
 def test_os_harness_openai_responses_multi_step_loop(tmp_path):

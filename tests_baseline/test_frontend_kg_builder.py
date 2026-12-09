@@ -158,7 +158,7 @@ def test_curated_frontend_design_kg_builder_cross_links_all_3_repos(tmp_path):
             state_dir=state_dir,
         )
         parsed_q = _json.loads(raw_q)
-        assert parsed_q["retriever"] == "isolated-tfidf"
+        assert parsed_q["retriever"] in {"fts5-bm25", "isolated-tfidf"}
         assert parsed_q["count"] >= 1
         assert all("neighbors" in m for m in parsed_q["matches"])
 
