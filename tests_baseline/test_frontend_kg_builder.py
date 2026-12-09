@@ -145,3 +145,44 @@ def test_curated_frontend_design_kg_builder_cross_links_all_3_repos(tmp_path):
         hits = retrieve_ranked_kg_hits(conn, Path(res["db_path"]), state_dir, "SaaS color palette #2563EB", limit=5)
         assert hits
         assert any("SaaS" in h["name"] for h in hits)
+
+        # Verify OS Harness kg_query returns ranked TF-IDF hits with 1-hop neighbors + node_type filter
+        import json as _json
+        from repl.utils.kg_tools import execute_readonly_kg_tool
+
+        raw_q = execute_readonly_kg_tool(
+            "kg_query",
+            {"term": "Swiss minimalist SaaS color palette", "limit": 5},
+            conn,
+            Path(res["db_path"]),
+            state_dir=state_dir,
+        )
+        parsed_q = _json.loads(raw_q)
+        assert parsed_q["retriever"] == "isolated-tfidf"
+        assert parsed_q["count"] >= 1
+        assert all("neighbors" in m for m in parsed_q["matches"])
+
+        raw_pal = execute_readonly_kg_tool(
+            "kg_query",
+            {"term": "SaaS", "node_type": "color_palette", "limit": 5},
+            conn,
+            Path(res["db_path"]),
+            state_dir=state_dir,
+        )
+        parsed_pal = _json.loads(raw_pal)
+        assert parsed_pal["count"] == 1
+        assert parsed_pal["matches"][0]["type"] == "color_palette"
+        assert "#2563EB" in parsed_pal["matches"][0]["description"]
+
+        # Verify kg_neighbors returns resolved neighbor names and descriptions
+        raw_nb = execute_readonly_kg_tool(
+            "kg_neighbors",
+            {"node": "reasoning:saas_general", "limit": 10},
+            conn,
+            Path(res["db_path"]),
+            state_dir=state_dir,
+        )
+        parsed_nb = _json.loads(raw_nb)
+        nb_names = {e["neighbor_name"] for e in parsed_nb["edges"]}
+        assert "Palette: SaaS (General)" in nb_names
+        assert any("#2563EB" in e["neighbor_description"] for e in parsed_nb["edges"])

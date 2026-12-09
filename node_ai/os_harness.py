@@ -69,8 +69,8 @@ def _tool(
 
 OS_TOOL_SPECS: List[Dict[str, Any]] = [
     # ---- Tier 1: Auto Read-Only (13 tools) ----
-    _tool("kg_query", 1, "Search active KG nodes by keyword.",
-          {"term": {"type": "string"}, "limit": {"type": "integer", "minimum": 1, "maximum": 15}}, ["term"]),
+    _tool("kg_query", 1, "Ranked TF-IDF/semantic search on active KG (returns 1-hop neighbors; optional node_type filter).",
+          {"term": {"type": "string"}, "node_type": {"type": "string"}, "limit": {"type": "integer", "minimum": 1, "maximum": 15}}, ["term"]),
     _tool("kg_neighbors", 1, "1-hop edges around a node ID or name.",
           {"node": {"type": "string"}, "limit": {"type": "integer", "minimum": 1, "maximum": 25}}, ["node"]),
     _tool("kg_path", 1, "Shortest path between two nodes.",
@@ -282,8 +282,19 @@ def execute_os_tool(
         # ---- Tier 1: Read-Only ----
         if name in {"kg_query", "kg_neighbors", "kg_path", "kg_stats"}:
             with closing(open_graph_connection(ctx.db_path)) as conn:
-                out = execute_readonly_kg_tool(name, args, conn, ctx.db_path)
-            return out, {"tool": name, "tier": tier, "status": "ok", "summary": f"db={ctx.db_path.name}"}
+                out = execute_readonly_kg_tool(name, args, conn, ctx.db_path, state_dir=ctx.state_dir)
+            summary = f"db={ctx.db_path.name}"
+            try:
+                parsed = json.loads(out)
+                if name == "kg_query":
+                    q = str(args.get("term", ""))[:32]
+                    nt = f" type={args['node_type']}" if args.get("node_type") else ""
+                    summary = f"'{q}'{nt} -> {parsed.get('count', 0)} hits ({parsed.get('retriever', '?')})"
+                elif name == "kg_neighbors":
+                    summary = f"'{str(args.get('node', ''))[:28]}' -> {parsed.get('count', 0)} edges"
+            except Exception:
+                pass
+            return out, {"tool": name, "tier": tier, "status": "ok", "summary": summary}
 
         if name == "list_kgs":
             dbs = []
@@ -565,6 +576,8 @@ OS_SYSTEM_PROMPT = (
     "- Tier 2 (auto safe state_dir/): viz_generate, kg_build, bridge_kgs, enrich_kg, memory_record.\n"
     "- Tier 3 (approval-gated): scaffold_write_files, run_shell_command.\n"
     "Always inspect real KG evidence via tools before making claims, cite node IDs and file paths, "
+    "use `kg_query` (ranked multi-term TF-IDF/dense search with optional `node_type` filter and built-in 1-hop neighbors) "
+    "and `kg_neighbors` (returns neighbor names & descriptions) to gather complete evidence in minimal rounds, "
     "never attempt to mutate source .db files or .env, and keep answers concise and actionable."
 )
 
