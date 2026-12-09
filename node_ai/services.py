@@ -365,11 +365,18 @@ def multi_kg_search(query, kg_root, *, top_kgs=3, limit=10, no_llm=False):
     return search_all_kgs(query, kg_root, top_kgs=top_kgs, limit=limit, router=router, no_llm=bool(no_llm))
 
 
-def build_kg(source_path, kg_name, *, offline=False):
+def build_kg(source_path, kg_name, *, offline=False, max_files=500, preset="generic", include_all_stacks=False):
+    if str(preset or "generic").lower() == "frontend-design":
+        from .workflows.frontend_kg_builder import build_frontend_design_kg
+        return build_frontend_design_kg(
+            source_path,
+            kg_name=kg_name,
+            include_all_stacks=bool(include_all_stacks),
+        )
     from .workflows.kg_builder import build_kg_from_source
     from repl.assistants.local_router import LocalModelRouter
     router = None if offline else LocalModelRouter()
-    return build_kg_from_source(source_path, kg_name, router=router, offline=bool(offline))
+    return build_kg_from_source(source_path, kg_name, router=router, offline=bool(offline), max_files=max_files)
 
 
 def bridge_kgs(kg_a, kg_b, *, offline=False, max_proposals=25):

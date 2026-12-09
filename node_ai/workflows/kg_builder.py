@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import ast
 from contextlib import closing
+import csv
 from datetime import datetime, timezone
+import io
 import json
 from pathlib import Path
 import re
@@ -20,9 +22,17 @@ from typing import Any, Dict, List, Optional, Tuple
 from node_ai_runtime import state_dir as default_state_dir
 from repl.state_safety import assert_safe_state_target
 
-SUPPORTED_EXTS = {".md", ".txt", ".py", ".json"}
-MAX_FILES = 80
-MAX_FILE_BYTES = 128_000
+SUPPORTED_EXTS = {
+    ".md", ".txt", ".py", ".json",
+    ".js", ".mjs", ".ts", ".jsx", ".tsx",
+    ".css", ".scss", ".html", ".yaml", ".yml", ".csv",
+}
+MAX_FILES = 500
+MAX_FILE_BYTES = 256_000
+_SKIP_DIRS = frozenset({
+    "__pycache__", "node_modules", ".git", "dist", "build", "target", "coverage", ".next", ".nuxt",
+})
+_TRANSLATED_README_RE = re.compile(r"^readme\.[a-z]{2}(?:-[a-z0-9]+)?\.md$", re.IGNORECASE)
 
 EXTRACT_SCHEMA: Dict[str, Any] = {
     "type": "object",
@@ -82,15 +92,18 @@ def _slug(text: str) -> str:
     return re.sub(r"[^a-z0-9_]+", "_", text.strip().lower()).strip("_")[:64] or "node"
 
 
-def _collect_files(source: Path) -> List[Path]:
+def _collect_files(source: Path, *, max_files: int = MAX_FILES) -> List[Path]:
+    limit = max(1, min(int(max_files), 2000))
     if source.is_file():
         return [source] if source.suffix.lower() in SUPPORTED_EXTS else []
     files: List[Path] = []
     for path in sorted(source.rglob("*")):
-        if len(files) >= MAX_FILES:
+        if len(files) >= limit:
             break
         rel_parts = path.relative_to(source).parts
-        if any(part.startswith(".") or part in ("__pycache__", "node_modules", ".git") for part in rel_parts):
+        if any(part.startswith(".") or part in _SKIP_DIRS for part in rel_parts):
+            continue
+        if _TRANSLATED_README_RE.match(path.name):
             continue
         if path.is_file() and path.suffix.lower() in SUPPORTED_EXTS:
             try:
@@ -149,6 +162,88 @@ def _extract_markdown_deterministic(path: Path, text: str, doc_id: str) -> Tuple
     return nodes, edges
 
 
+def _extract_js_ts_deterministic(path: Path, text: str, doc_id: str) -> Tuple[List[Dict[str, str]], List[Dict[str, str]]]:
+    nodes: List[Dict[str, str]] = []
+    edges: List[Dict[str, str]] = []
+    seen: set[str] = set()
+    for match in re.finditer(
+        r"(?:export\s+(?:default\s+)?)?(?:async\s+)?(?:function|class|const|let)\s+([A-Za-z_$][A-Za-z0-9_$]{1,60})",
+        text,
+    ):
+        sym = match.group(1)
+        if sym in seen or len(seen) >= 25:
+            continue
+        seen.add(sym)
+        if sym.startswith("use") and len(sym) > 3 and sym[3].isupper():
+            ntype = "hook"
+        elif sym[0].isupper():
+            ntype = "component"
+        else:
+            ntype = "function"
+        sid = f"{ntype}:{_slug(path.stem)}_{_slug(sym)}"
+        nodes.append({"id": sid, "name": sym, "type": ntype, "description": f"Frontend {ntype} `{sym}` in {path.name}"})
+        edges.append({"from_node": doc_id, "to_node": sid, "type": "defines"})
+    for match in re.finditer(r"""from\s+['"]([^'"]+)['"]""", text):
+        mod = match.group(1).strip()
+        if mod and not mod.startswith("."):
+            mid = f"pkg:{_slug(mod)}"
+            nodes.append({"id": mid, "name": mod[:100], "type": "package", "description": f"Frontend package `{mod}`"})
+            edges.append({"from_node": doc_id, "to_node": mid, "type": "imports"})
+    return nodes, edges
+
+
+def _extract_css_deterministic(path: Path, text: str, doc_id: str) -> Tuple[List[Dict[str, str]], List[Dict[str, str]]]:
+    nodes: List[Dict[str, str]] = []
+    edges: List[Dict[str, str]] = []
+    for token, val in re.findall(r"(--[a-zA-Z0-9_-]+)\s*:\s*([^;}{]+);", text)[:30]:
+        tid = f"css_token:{_slug(path.stem)}_{_slug(token)}"
+        nodes.append({"id": tid, "name": token, "type": "css_token", "description": f"{token}: {val.strip()[:160]} ({path.name})"})
+        edges.append({"from_node": doc_id, "to_node": tid, "type": "defines_token"})
+    for kf in re.findall(r"@keyframes\s+([a-zA-Z0-9_-]+)", text)[:15]:
+        kid = f"keyframes:{_slug(path.stem)}_{_slug(kf)}"
+        nodes.append({"id": kid, "name": f"@keyframes {kf}", "type": "motion_pattern", "description": f"CSS keyframes `{kf}` in {path.name}"})
+        edges.append({"from_node": doc_id, "to_node": kid, "type": "defines"})
+    return nodes, edges
+
+
+def _extract_csv_deterministic(path: Path, text: str, doc_id: str) -> Tuple[List[Dict[str, str]], List[Dict[str, str]]]:
+    nodes: List[Dict[str, str]] = []
+    edges: List[Dict[str, str]] = []
+    try:
+        reader = csv.DictReader(io.StringIO(text))
+        headers = [h for h in (reader.fieldnames or []) if h]
+        if not headers:
+            return nodes, edges
+        name_col = next(
+            (h for h in headers if any(k in h.lower() for k in ("name", "style", "product", "category", "issue", "pattern", "title", "font"))),
+            headers[0],
+        )
+        for idx, row in enumerate(reader):
+            if idx >= 40:
+                break
+            title = (row.get(name_col) or f"{path.stem}_{idx + 1}").strip()
+            if not title:
+                continue
+            parts = [f"{k}: {(v or '').strip()}" for k, v in row.items() if k and (v or "").strip()][:8]
+            desc = " | ".join(parts)[:800]
+            rid = f"row:{_slug(path.stem)}_{idx + 1}_{_slug(title)[:32]}"
+            nodes.append({"id": rid, "name": title[:140], "type": f"csv_{_slug(path.stem)[:24]}", "description": desc})
+            edges.append({"from_node": doc_id, "to_node": rid, "type": "contains"})
+    except csv.Error:
+        pass
+    return nodes, edges
+
+
+def _extract_yaml_deterministic(path: Path, text: str, doc_id: str) -> Tuple[List[Dict[str, str]], List[Dict[str, str]]]:
+    nodes: List[Dict[str, str]] = []
+    edges: List[Dict[str, str]] = []
+    for key, val in re.findall(r"^([A-Za-z0-9_-]+)\s*:\s*(.*)$", text, flags=re.MULTILINE)[:20]:
+        kid = f"yaml:{_slug(path.stem)}_{_slug(key)}"
+        nodes.append({"id": kid, "name": key, "type": "config_key", "description": f"{key}: {val.strip()[:200]} ({path.name})"})
+        edges.append({"from_node": doc_id, "to_node": kid, "type": "contains"})
+    return nodes, edges
+
+
 def _extract_file_deterministic(path: Path, text: str) -> Tuple[List[Dict[str, str]], List[Dict[str, str]]]:
     doc_id = f"doc:{_slug(path.stem)}"
     first_line = next((ln.strip().lstrip("#").strip() for ln in text.splitlines() if ln.strip()), path.name)[:240]
@@ -159,8 +254,24 @@ def _extract_file_deterministic(path: Path, text: str) -> Tuple[List[Dict[str, s
         n2, e2 = _extract_python_deterministic(path, text, doc_id)
         nodes.extend(n2)
         edges.extend(e2)
-    elif ext in (".md", ".txt"):
+    elif ext in (".md", ".txt", ".html"):
         n2, e2 = _extract_markdown_deterministic(path, text, doc_id)
+        nodes.extend(n2)
+        edges.extend(e2)
+    elif ext in (".js", ".mjs", ".ts", ".jsx", ".tsx"):
+        n2, e2 = _extract_js_ts_deterministic(path, text, doc_id)
+        nodes.extend(n2)
+        edges.extend(e2)
+    elif ext in (".css", ".scss"):
+        n2, e2 = _extract_css_deterministic(path, text, doc_id)
+        nodes.extend(n2)
+        edges.extend(e2)
+    elif ext == ".csv":
+        n2, e2 = _extract_csv_deterministic(path, text, doc_id)
+        nodes.extend(n2)
+        edges.extend(e2)
+    elif ext in (".yaml", ".yml"):
+        n2, e2 = _extract_yaml_deterministic(path, text, doc_id)
         nodes.extend(n2)
         edges.extend(e2)
     elif ext == ".json":
@@ -183,13 +294,14 @@ def build_kg_from_source(
     state_root: str | Path | None = None,
     router=None,
     offline: bool = False,
+    max_files: int = MAX_FILES,
 ) -> Dict[str, Any]:
     """Ingest a file or folder into a fresh Node-AI-compatible SQLite KG under state_dir/built_kgs/."""
     src = Path(source_path).expanduser().resolve()
     if not src.exists():
         raise FileNotFoundError(f"Source path not found: {src}")
 
-    files = _collect_files(src)
+    files = _collect_files(src, max_files=max_files)
     if not files:
         raise ValueError(f"No supported files ({', '.join(sorted(SUPPORTED_EXTS))}) found under {src}")
 

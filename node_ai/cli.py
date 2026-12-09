@@ -16,7 +16,7 @@ PATH_FLAGS = ("--kg-root", "--db", "--env-file", "--state-dir")
 def option_positions(argv):
     """Option tokens before --, excluding values consumed by known options."""
     index = 0
-    values = (*PATH_FLAGS, "--limit", "--intent", "--budget-tokens", "--expected-digest", "--receipt", "--backup", "--expected-sha256", "--input", "--system-input", "--model", "--provider", "--profile", "--response-schema", "--endpoint", "--api-key-file", "--max-output-tokens", "--temperature", "--timeout-seconds", "--reasoning-effort", "--cascade", "--query", "--drop", "--id", "--category", "--key", "--value", "--tags", "--entry-id", "--workflow", "--prompt", "--center", "--mode", "--max-nodes", "--top-kgs", "--name", "--max-proposals", "--out")
+    values = (*PATH_FLAGS, "--limit", "--intent", "--budget-tokens", "--expected-digest", "--receipt", "--backup", "--expected-sha256", "--input", "--system-input", "--model", "--provider", "--profile", "--response-schema", "--endpoint", "--api-key-file", "--max-output-tokens", "--temperature", "--timeout-seconds", "--reasoning-effort", "--cascade", "--query", "--drop", "--id", "--category", "--key", "--value", "--tags", "--entry-id", "--workflow", "--prompt", "--center", "--mode", "--max-nodes", "--top-kgs", "--name", "--max-proposals", "--out", "--max-files", "--preset")
     while index < len(argv):
         arg = argv[index]
         if arg == "--":
@@ -168,9 +168,14 @@ def build_parser():
     search_all_cmd.add_argument("--no-llm", action="store_true", default=False, help="Skip local LLM synthesis")
     build_kg_cmd = commands.add_parser("build-kg", help="Ingest Docs/Repo into a fresh SQLite KG under state_dir/built_kgs/")
     _common(build_kg_cmd)
-    build_kg_cmd.add_argument("source", help="Source Markdown/Python/JSON file or directory")
+    build_kg_cmd.add_argument("source", help="Source Markdown/Python/JSON/JS/TS/CSS/CSV file or directory")
     build_kg_cmd.add_argument("--name", required=True, help="Output KG name (saved under state_dir/built_kgs/<name>.db)")
     build_kg_cmd.add_argument("--offline", action="store_true", default=False, help="Use deterministic parser only")
+    build_kg_cmd.add_argument("--max-files", type=int, default=500, help="Max source files to ingest (default: 500)")
+    build_kg_cmd.add_argument("--preset", choices=("generic", "frontend-design"), default="generic",
+                              help="Curated domain builder preset (default: generic)")
+    build_kg_cmd.add_argument("--all-stacks", action="store_true", default=False,
+                              help="Include non-web mobile/desktop stacks in frontend-design preset")
     bridge_cmd = commands.add_parser("bridge-kgs", help="Discover cross-KG bridges and emit proposals under state_dir/proposals/")
     _common(bridge_cmd)
     bridge_cmd.add_argument("kg_a", help="First read-only KG path")
@@ -360,7 +365,14 @@ def dispatch(opts):
             no_llm=bool(getattr(opts, "no_llm", False)),
         )
     if opts.command == "build-kg":
-        return services.build_kg(opts.source, opts.name, offline=bool(getattr(opts, "offline", False)))
+        return services.build_kg(
+            opts.source,
+            opts.name,
+            offline=bool(getattr(opts, "offline", False)),
+            max_files=getattr(opts, "max_files", 500),
+            preset=getattr(opts, "preset", "generic"),
+            include_all_stacks=bool(getattr(opts, "all_stacks", False)),
+        )
     if opts.command == "bridge-kgs":
         return services.bridge_kgs(
             opts.kg_a,

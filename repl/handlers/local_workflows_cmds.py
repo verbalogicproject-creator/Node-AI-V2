@@ -129,12 +129,27 @@ class LocalWorkflowsCommandsMixin:
         source_path = None
         kg_name = None
         offline = False
+        max_files = 500
+        preset = "generic"
+        all_stacks = False
         i = 0
         while i < len(parts):
             tok = parts[i]
             if tok == "--name" and i + 1 < len(parts):
                 kg_name = parts[i + 1]
                 i += 2
+            elif tok == "--max-files" and i + 1 < len(parts):
+                try:
+                    max_files = max(1, min(int(parts[i + 1]), 2000))
+                except ValueError:
+                    pass
+                i += 2
+            elif tok == "--preset" and i + 1 < len(parts):
+                preset = parts[i + 1].strip().lower()
+                i += 2
+            elif tok == "--all-stacks":
+                all_stacks = True
+                i += 1
             elif tok == "--offline":
                 offline = True
                 i += 1
@@ -148,22 +163,34 @@ class LocalWorkflowsCommandsMixin:
             self.console.print("[yellow]Please specify a source file or directory.[/yellow]")
             return
         if not kg_name:
-            kg_name = Path(source_path).stem or "custom_kg"
+            kg_name = "frontend_design_kg" if preset == "frontend-design" else (Path(source_path).stem or "custom_kg")
 
         try:
-            res = build_kg_from_source(
-                source_path,
-                kg_name,
-                state_root=self.config.state_dir,
-                router=getattr(self, "local_router", None),
-                offline=offline,
-            )
+            if preset == "frontend-design":
+                from node_ai.workflows.frontend_kg_builder import build_frontend_design_kg
+                res = build_frontend_design_kg(
+                    source_path,
+                    kg_name=kg_name,
+                    state_root=self.config.state_dir,
+                    include_all_stacks=all_stacks,
+                )
+            else:
+                res = build_kg_from_source(
+                    source_path,
+                    kg_name,
+                    state_root=self.config.state_dir,
+                    router=getattr(self, "local_router", None),
+                    offline=offline,
+                    max_files=max_files,
+                )
             self.console.print(
                 f"[green]✓[/green] Built KG [bold]{res['kg_name']}.db[/bold] "
                 f"({res['nodes']} nodes, {res['edges']} edges from {res['files_processed']} files)"
             )
             self.console.print(f"  [dim]Pass1={res['pass1_mode']} | Pass2={res['pass2_mode']}[/dim]")
             self.console.print(f"  [cyan]Path:[/cyan] {res['db_path']}")
+            if res.get("dashboard_path"):
+                self.console.print(f"  [cyan]Dashboard:[/cyan] {res['dashboard_path']}")
             self.console.print(f"  [dim]Tip: run `use {res['db_path']}` to inspect it immediately.[/dim]")
         except Exception as exc:
             self.console.print(f"[red]kg_build failed: {exc}[/red]")
