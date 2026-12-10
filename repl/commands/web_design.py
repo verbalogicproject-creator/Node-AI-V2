@@ -1,4 +1,4 @@
-﻿"""Interactive web design dispatch."""
+"""Interactive web design dispatch."""
 import shlex
 import subprocess
 from pathlib import Path
