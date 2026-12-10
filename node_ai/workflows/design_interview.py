@@ -144,7 +144,11 @@ class DesignInterviewRunner:
 
     def _make_openai(self, model_name: str, effort: str) -> OpenAIAssistant:
         resolved = OPENAI_MODEL_ALIASES.get(model_name.lower(), model_name)
-        return OpenAIAssistant(self.console, model=resolved, reasoning_effort=effort)
+        llm = OpenAIAssistant(self.console, model=resolved, reasoning_effort=effort)
+        # High/xhigh reasoning + full file-by-file plans routinely take >60s non-streaming
+        llm.TIMEOUT_SECONDS = 240.0 if effort in {"high", "xhigh", "max"} else 120.0
+        llm.MAX_TOKENS = 16384
+        return llm
 
     def _get_interview_llm(self) -> Any:
         if self._interview_llm is None:
