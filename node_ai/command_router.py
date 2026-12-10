@@ -105,6 +105,7 @@ _READ = "read-only"
 _POLICIES = {
     **{route: _Policy(effect, False, "Explicit engineering command.")
        for route,effect in (
+          ("design.use-image","local-file-write"),
           ("self.build","local-file-write"),("self.query",_READ),("self.status",_READ),("self.coverage",_READ),("self.conflicts",_READ),
           ("patch.propose","local-file-write"),("patch.show",_READ),("patch.apply","local-file-write"),("patch.undo","local-file-write"),
           ("image.add","database-change"),("image.list",_READ),("image.doctor",_READ),("image.setup","local-file-write"),("image.generate","local-file-write"),("image.edit","local-file-write"))},

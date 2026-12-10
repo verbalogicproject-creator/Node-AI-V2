@@ -19,6 +19,7 @@ from node_ai.contracts import ServiceError
 
 
 ENGINEERING_ROUTES = {
+    "design.use-image": "local-file-write",
     "image.add": "database-change",
     "image.list": "read-only",
     "self.query": "read-only",

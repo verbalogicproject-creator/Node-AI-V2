@@ -192,32 +192,9 @@ class OSCommandsMixin:
             except (OSError, ValueError) as exc:
                 self.console.print(str(exc))
             return False
-        if cmd == "/design" and rest.split(" ", 1)[0] in {"new", "use-image"}:
-            import subprocess
-            from node_ai.web_builder import interactive, asset_patch
-            from node_ai.engineering_ui import review
-            from node_ai.changes import change
-            try:
-                if getattr(self, "_tier3_policy", "prompt") == "dry_run":
-                    raise ValueError("Design writes are disabled in dry-run mode")
-                if rest.partition(" ")[0] == "new":
-                    interactive(self, rest.partition(" ")[2])
-                else:
-                    import shlex
-                    args = shlex.split(rest, posix=False)[1:]
-                    if len(args) != 2:
-                        raise ValueError("/design use-image <receipt> <relative PNG destination>")
-                    state = self.config.state_dir
-                    record = asset_patch(state, args[0].strip('"'), args[1].strip('"'), Path.cwd())
-                    selected = review(self, record)
-                    if selected:
-                        change(state, record["id"], "apply", selected)
-            except (ValueError, OSError, subprocess.CalledProcessError) as exc:
-                self.console.print(str(exc))
-            return False
         if cmd == "/design":
-            from node_ai.workflows.design_interview import run_interactive_design_interview
-            run_interactive_design_interview(self, rest)
+            from repl.commands.web_design import command
+            command(self, rest)
             return False
         if cmd == "/plan":
             from node_ai.workflows.plan_workflow import run_interactive_plan_workflow

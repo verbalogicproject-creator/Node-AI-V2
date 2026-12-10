@@ -1,6 +1,17 @@
 {
   "commands": [
     {
+      "id": "design.use-image",
+      "cli_prefix": [
+        "design",
+        "use-image"
+      ],
+      "effect": "local-file-write",
+      "enabled": false,
+      "description": "Explicit engineering command.",
+      "arguments": []
+    },
+    {
       "id": "self.query",
       "cli_prefix": [
         "self",
