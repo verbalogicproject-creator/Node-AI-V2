@@ -166,11 +166,14 @@ class DesignInterviewRunner:
             )
 
     def _call_llm(self, llm: Any, prompt: str, *, system: str, max_tokens: int = 2400) -> str:
-        # Prefer chat_with_context / chat / generate_response depending on mock or OpenAIAssistant
+        # Prefer chat_with_context (mocks) or OpenAIAssistant.chat(user_message, kg_context=...)
         if hasattr(llm, "chat_with_context"):
             return str(llm.chat_with_context(prompt, context=system, max_tokens=max_tokens))
         if hasattr(llm, "chat"):
-            return str(llm.chat(f"{system}\n\n{prompt}", max_tokens=max_tokens))
+            try:
+                return str(llm.chat(prompt, kg_context=system))
+            except TypeError:
+                return str(llm.chat(f"{system}\n\n{prompt}"))
         raise RuntimeError(f"Unsupported LLM backend for design interview: {type(llm).__name__}")
 
     def start_interview(self) -> str:
