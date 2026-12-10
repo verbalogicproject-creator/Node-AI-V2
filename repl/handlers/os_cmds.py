@@ -149,6 +149,10 @@ class OSCommandsMixin:
 
         if cmd in {"/exit", "/quit"}:
             return bool(self.do_exit("--force"))
+        if cmd == "/design":
+            from node_ai.workflows.design_interview import run_interactive_design_interview
+            run_interactive_design_interview(self, rest)
+            return False
         if cmd == "/tools":
             self._show_os_tools_table()
             return False

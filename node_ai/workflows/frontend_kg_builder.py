@@ -48,7 +48,60 @@ CONCEPT_HUBS: Dict[str, Tuple[str, ...]] = {
     "navigation": ("navigation", "navbar", "sidebar", "menu", "scroll", "breadcrumb", "tab"),
     "audit": ("audit", "review", "checklist", "finish", "craft", "gate", "qa"),
     "anti_slop": ("slop", "taste", "bolder", "anti-pattern", "generic", "cliche", "avoid", "don't"),
+    "interactive_cli": ("cli", "terminal", "repl", "xterm", "pyodide", "pyscript", "webcontainer", "wasm", "playground", "sandbox"),
 }
+
+BROWSER_RUNTIME_SPECS: Tuple[Dict[str, str], ...] = (
+    {
+        "id": "runtime:pyscript_terminal",
+        "name": "Browser Runtime: PyScript Terminal (Python + SQLite WASM)",
+        "description": (
+            "Languages: Python 3 + stdlib sqlite3 (WASM) | Hosting: Static (GitHub Pages/Vercel/Cloudflare, zero backend) | "
+            "Setup: Pin exact PyScript release CSS/JS (`https://pyscript.net/releases/2025.2.3/core.css` & `core.js`) and "
+            "`<script type='py' terminal worker>` | Perf: LAZY-LOAD on user click (never block initial paint with 10-15 MB Pyodide download) | "
+            "Limits: Sandboxed in browser; install pure-Python wheels via `micropip.install()`, no OS subprocesses."
+        ),
+    },
+    {
+        "id": "runtime:pyodide_xterm_cli",
+        "name": "Browser Runtime: Pyodide Web Worker + Xterm.js Custom CLI",
+        "description": (
+            "Languages: Python 3 + sqlite3 + FTS5 + micropip | Hosting: Static (zero backend, zero RCE risk) | "
+            "Setup: Custom Xterm.js terminal themed to match site hex tokens, communicating with Pyodide inside a Web Worker "
+            "so execution never freezes the UI thread | Best for: RAG/KG-RAG live retrieval demos, interactive Python/SQLite sandboxes | "
+            "Perf: Lazy-load worker on button click with explicit loading state."
+        ),
+    },
+    {
+        "id": "runtime:webcontainers_node_ts",
+        "name": "Browser Runtime: StackBlitz WebContainers (Node.js + npm + TS)",
+        "description": (
+            "Languages: Real Node.js, npm, TypeScript, Vite inside browser | Hosting: Static with required COOP/COEP headers "
+            "(`Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`) | "
+            "Setup: `@webcontainer/api` boot + mount virtual FS + pipe process stdout/stdin to Xterm.js | "
+            "Perf: Lazy-boot on user click; provide fallback notice if crossOriginIsolated is false."
+        ),
+    },
+    {
+        "id": "runtime:esbuild_wasm_sandbox",
+        "name": "Browser Runtime: esbuild-wasm + Sandboxed Iframe JS/TS Runner",
+        "description": (
+            "Languages: JavaScript, TypeScript, JSX/React | Hosting: Static (no COOP/COEP headers required) | "
+            "Setup: `esbuild-wasm` compiles TS/JSX in-browser in <50ms and runs inside `<iframe sandbox='allow-scripts'>` | "
+            "Best for: Lightweight interactive TS/React code snippets and component playgrounds with fast cold start."
+        ),
+    },
+    {
+        "id": "runtime:xterm_fastapi_pty_local",
+        "name": "Browser Runtime: Xterm.js + FastAPI WebSocket + PTY (Local/Container ONLY)",
+        "description": (
+            "Languages: Full OS shell (python, node, pip, npm, git) | Hosting: Localhost 127.0.0.1 or isolated Docker container ONLY | "
+            "Setup: Xterm.js frontend over WebSocket to FastAPI/Starlette using `pywinpty` (Windows) or `pty` (Linux/WSL) | "
+            "SECURITY RULE: Bind strictly to 127.0.0.1 or ephemeral container with auth token and command/idle timeouts; "
+            "NEVER expose unauthenticated host PTY on the public internet."
+        ),
+    },
+)
 
 _TOKEN_RE = re.compile(r"[a-z0-9][a-z0-9_]{1,}")
 
@@ -229,7 +282,7 @@ def build_frontend_design_kg(
             if any(kw in low for kw in kws):
                 add_edge(nid, f"hub:{hub_key}", "covers_domain")
 
-    # Seed the 12 canonical cross-repo concept hubs
+    # Seed the 13 canonical cross-repo concept hubs
     for hub_key, kws in CONCEPT_HUBS.items():
         add_node(
             f"hub:{hub_key}",
@@ -237,6 +290,13 @@ def build_frontend_design_kg(
             "concept_hub",
             f"Cross-repo frontend design hub for {hub_key.replace('_', ' ')} ({', '.join(kws[:6])}).",
         )
+
+    # Seed curated interactive in-browser CLI / code-execution runtime patterns
+    for rt in BROWSER_RUNTIME_SPECS:
+        rt_id = add_node(rt["id"], rt["name"], "browser_runtime", rt["description"])
+        add_edge(rt_id, "hub:interactive_cli", "covers_domain")
+        add_edge(rt_id, "hub:performance", "covers_domain")
+        add_edge(rt_id, "hub:audit", "covers_domain")
 
     # ------------------------------------------------------------------
     # Repo 1: impeccable-main

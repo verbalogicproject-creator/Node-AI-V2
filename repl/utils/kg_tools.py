@@ -227,6 +227,14 @@ def build_design_brief_pack(
             for h in _query_typed_hits(db_conn, db_path, resolved_state, f"{stack} {domain}", ("stack_rule", "performance_rule"), 4)
         ]
 
+    browser_runtimes: List[Dict[str, Any]] = []
+    combined_low = f"{domain} {aesthetic} {stack}".lower()
+    if any(k in combined_low for k in ("cli", "terminal", "repl", "python", "node", "playground", "sandbox", "rag", "interactive", "sqlite")):
+        browser_runtimes = [
+            _compact_hit(h, desc_chars=440)
+            for h in _query_typed_hits(db_conn, db_path, resolved_state, f"{domain} {stack} cli terminal wasm", ("browser_runtime",), 3)
+        ]
+
     return {
         "db": Path(db_path).name,
         "query": {"domain": domain, "aesthetic": aesthetic, "stack": stack},
@@ -237,6 +245,7 @@ def build_design_brief_pack(
         "anti_slop_rules": anti_slop_rules,
         "components": components,
         "stack_rules": stack_rules,
+        "browser_runtimes": browser_runtimes,
     }
 
 

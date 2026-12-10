@@ -8,6 +8,7 @@ from prompt_toolkit.completion import Completer, Completion
 from prompt_toolkit.document import Document
 
 SLASH_COMMANDS: Dict[str, str] = {
+    "/design": "Luna (xhigh) 4-7Q interview -> Terra KG plan -> build + gate",
     "/tools": "List all 22 OS Harness tools & permission tiers",
     "/trace": "Show recent OS Harness tool calls",
     "/clear": "Clear conversational OS Harness history",
@@ -214,6 +215,22 @@ class NodeAISmartCompleter(Completer):
                     COMMAND_FLAGS["viz_gen"],
                     arg,
                     start_position=-len(arg),
+                )
+                return
+            if cmd == "/design":
+                last_tok = arg.split()[-1] if arg and not arg.endswith(" ") else ""
+                yield from self._yield_scored(
+                    (
+                        ("--interview-effort high", "Faster interview (default: xhigh)"),
+                        ("--interview-effort xhigh", "Maximum architectural depth (default)"),
+                        ("--planner terra", "Use gpt-5.6-terra for step-by-step plan (default)"),
+                        ("--planner luna", "Use gpt-6-luna for step-by-step plan"),
+                        ("--builder luna", "Use gpt-6-luna medium to build (default)"),
+                        ("--builder terra", "Use gpt-5.6-terra to build"),
+                        ("--out", "Target scaffold output directory"),
+                    ),
+                    last_tok,
+                    start_position=-len(last_tok),
                 )
                 return
             return
