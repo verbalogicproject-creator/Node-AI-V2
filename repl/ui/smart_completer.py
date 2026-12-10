@@ -221,6 +221,7 @@ class NodeAISmartCompleter(Completer):
                 last_tok = arg.split()[-1] if arg and not arg.endswith(" ") else ""
                 yield from self._yield_scored(
                     (
+                        ("--from-transcript", "Skip Stage 1 and plan from a saved interview file"),
                         ("--interview-effort high", "Faster interview (default: xhigh)"),
                         ("--interview-effort xhigh", "Maximum architectural depth (default)"),
                         ("--planner terra", "Use gpt-6.1-terra for step-by-step plan (default)"),

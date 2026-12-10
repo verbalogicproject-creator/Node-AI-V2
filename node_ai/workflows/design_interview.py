@@ -350,7 +350,7 @@ class DesignInterviewRunner:
 
 
 def parse_design_args(raw_args: str) -> Dict[str, Any]:
-    """Parse `/design [--interview-effort xhigh|high|medium] [--planner terra|luna] [--builder luna|terra] [--out <dir>] <idea>`."""
+    """Parse `/design [--from-transcript <file>] [--interview-effort xhigh|high|medium] [--planner terra|luna] [--builder luna|terra] [--out <dir>] <idea>`."""
     try:
         tokens = shlex.split(raw_args)
     except ValueError:
@@ -360,6 +360,7 @@ def parse_design_args(raw_args: str) -> Dict[str, Any]:
         "planner_model": "gpt-6.1-terra",
         "builder_model": "gpt-6-luna",
         "output_dir": None,
+        "from_transcript": None,
         "idea_parts": [],
     }
     i = 0
@@ -379,6 +380,9 @@ def parse_design_args(raw_args: str) -> Dict[str, Any]:
         elif tok == "--out" and i + 1 < len(tokens):
             opts["output_dir"] = Path(tokens[i + 1])
             i += 2
+        elif tok in {"--from-transcript", "--transcript"} and i + 1 < len(tokens):
+            opts["from_transcript"] = Path(tokens[i + 1])
+            i += 2
         else:
             opts["idea_parts"].append(tok)
             i += 1
@@ -387,13 +391,30 @@ def parse_design_args(raw_args: str) -> Dict[str, Any]:
 
 
 def run_interactive_design_interview(repl: Any, raw_args: str) -> None:
-    """Interactive REPL entrypoint for `/design <idea>`."""
+    """Interactive REPL entrypoint for `/design <idea>` or `/design --from-transcript <file>`."""
     opts = parse_design_args(raw_args)
+    transcript_file: Optional[Path] = opts["from_transcript"]
     idea = opts["idea"]
-    if not idea:
+
+    if transcript_file is not None:
+        tf = transcript_file.expanduser()
+        if not tf.is_file():
+            # Also check state_dir/interviews/<name>
+            cand = default_state_dir() / "interviews" / tf.name
+            if cand.is_file():
+                tf = cand
+            else:
+                repl.console.print(f"[red]Transcript file not found:[/red] {transcript_file}")
+                return
+        transcript_text = tf.read_text(encoding="utf-8", errors="replace").strip()
+        if not idea:
+            first_line = transcript_text.splitlines()[0] if transcript_text else tf.stem
+            idea = first_line.replace("Project Idea:", "").strip()[:140] or tf.stem
+        transcript_file = tf
+    elif not idea:
         repl.console.print(
-            "[cyan]Usage:[/cyan] /design [--interview-effort xhigh|high] [--planner terra|luna] "
-            "[--builder luna|terra] [--out <dir>] <your website/web-app idea>"
+            "[cyan]Usage:[/cyan] /design [--from-transcript <file>] [--interview-effort xhigh|high] "
+            "[--planner terra|luna] [--builder luna|terra] [--out <dir>] <your website/web-app idea>"
         )
         return
 
@@ -411,33 +432,61 @@ def run_interactive_design_interview(repl: Any, raw_args: str) -> None:
     )
     runner = DesignInterviewRunner(cfg, console=repl.console)
 
-    repl.console.print(
-        Panel(
-            f"[bold cyan]Stage 1 — Architectural Interview[/bold cyan]\n"
-            f"Interviewer: [white]{cfg.interview_model}[/white] ([cyan]effort={cfg.interview_effort}[/cyan]) · "
-            f"Planner: [white]{cfg.planner_model}[/white] ([cyan]effort={cfg.planner_effort}[/cyan]) · "
-            f"Builder: [white]{cfg.builder_model}[/white] ([cyan]effort={cfg.builder_effort}[/cyan])\n"
-            f"KG: [bold]{kg_path.name}[/bold] · Type [yellow]plan[/yellow] anytime after Q4 to generate the plan, or [yellow]cancel[/yellow] to exit.",
-            border_style="bright_black",
+    if transcript_file is not None:
+        runner.state.transcript = [{"role": "user", "content": transcript_text}]
+        runner.state.ready_for_plan = True
+        repl.console.print(
+            Panel(
+                f"[bold cyan]Stage 1 Skipped — Loaded Saved Interview[/bold cyan]\n"
+                f"Transcript: [white]{transcript_file}[/white]\n"
+                f"Planner: [white]{cfg.planner_model}[/white] ([cyan]effort={cfg.planner_effort}[/cyan]) · "
+                f"Builder: [white]{cfg.builder_model}[/white] ([cyan]effort={cfg.builder_effort}[/cyan]) · KG: [bold]{kg_path.name}[/bold]",
+                border_style="bright_black",
+            )
         )
-    )
+    else:
+        repl.console.print(
+            Panel(
+                f"[bold cyan]Stage 1 — Architectural Interview[/bold cyan]\n"
+                f"Interviewer: [white]{cfg.interview_model}[/white] ([cyan]effort={cfg.interview_effort}[/cyan]) · "
+                f"Planner: [white]{cfg.planner_model}[/white] ([cyan]effort={cfg.planner_effort}[/cyan]) · "
+                f"Builder: [white]{cfg.builder_model}[/white] ([cyan]effort={cfg.builder_effort}[/cyan])\n"
+                f"KG: [bold]{kg_path.name}[/bold] · Type [yellow]plan[/yellow] anytime after Q4 to generate the plan, or [yellow]cancel[/yellow] to exit.",
+                border_style="bright_black",
+            )
+        )
 
-    reply = runner.start_interview()
-    repl.console.print(Markdown(reply))
-
-    while not runner.state.ready_for_plan:
-        try:
-            ans = input(f"\n[Q{runner.state.question_count}/{cfg.max_questions}] you › ").strip()
-        except (EOFError, KeyboardInterrupt):
-            repl.console.print("\n[yellow]Design interview cancelled.[/yellow]")
-            return
-        if not ans:
-            continue
-        if ans.lower() in {"cancel", "quit", "exit"}:
-            repl.console.print("[yellow]Design interview cancelled.[/yellow]")
-            return
-        reply = runner.answer_turn(ans)
+        reply = runner.start_interview()
         repl.console.print(Markdown(reply))
+
+        while not runner.state.ready_for_plan:
+            try:
+                ans = input(f"\n[Q{runner.state.question_count}/{cfg.max_questions}] you › ").strip()
+            except (EOFError, KeyboardInterrupt):
+                repl.console.print("\n[yellow]Design interview cancelled.[/yellow]")
+                return
+            if not ans:
+                continue
+            if ans.lower() in {"cancel", "quit", "exit"}:
+                repl.console.print("[yellow]Design interview cancelled.[/yellow]")
+                return
+            reply = runner.answer_turn(ans)
+            repl.console.print(Markdown(reply))
+
+        # Auto-save completed transcript so it is never lost
+        try:
+            int_dir = state_root / "interviews"
+            int_dir.mkdir(parents=True, exist_ok=True)
+            ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+            saved_t = int_dir / f"interview_{_slug(idea)}_{ts}.md"
+            assert_safe_state_target(saved_t, [kg_path])
+            saved_t.write_text(
+                "\n\n".join(f"### {m['role'].upper()}\n{m['content']}" for m in runner.state.transcript),
+                encoding="utf-8",
+            )
+            repl.console.print(f"[dim]✓ Interview transcript saved to {saved_t}[/dim]")
+        except Exception:
+            pass
 
     # Stage 2: Terra step-by-step plan (with retry / Luna-high fallback on network/model failure)
     refinement = ""
