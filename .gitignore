@@ -16,3 +16,7 @@ logs/
 flags/
 eco-system/
 docs/codex-help/cache/
+
+scaffold_*/
+node_modules/
+

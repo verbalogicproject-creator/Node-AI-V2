@@ -7,6 +7,8 @@ from .theme import (
     build_rprompt_fragments,
     format_tool_trace_line,
     render_boot_card,
+    render_question_card,
+    render_section_rule,
 )
 
 __all__ = [
@@ -18,4 +20,6 @@ __all__ = [
     "build_rprompt_fragments",
     "format_tool_trace_line",
     "render_boot_card",
+    "render_question_card",
+    "render_section_rule",
 ]

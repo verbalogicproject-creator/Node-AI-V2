@@ -206,3 +206,86 @@ def test_design_slash_command_completion():
 
     c2 = list(comp.get_completions(Document("/design --int", cursor_position=13), CompleteEvent(completion_requested=True)))
     assert any("--interview-effort high" in c.text for c in c2)
+
+
+def test_design_model_roster_includes_openai_and_nvidia_nim():
+    from node_ai.workflows.design_interview import resolve_design_model
+
+    assert resolve_design_model("luna") == ("openai", "gpt-6-luna")
+    assert resolve_design_model("terra") == ("openai", "gpt-6.1-terra")
+    assert resolve_design_model("sol") == ("openai", "gpt-5.6-sol")
+    assert resolve_design_model("astra") == ("openai", "gpt-6-astra")
+    assert resolve_design_model("kimi") == ("nvidia", "moonshotai/kimi-k3.1-pro")
+    assert resolve_design_model("nemotron-ultra") == ("nvidia", "nvidia/nemotron-3-ultra-550b-a55b")
+    assert resolve_design_model("nemotron-super") == ("nvidia", "nvidia/nemotron-3.5-super-vl-120b-a12b")
+    assert resolve_design_model("minimax") == ("nvidia", "minimaxai/minimax-m3.1-flash")
+    assert resolve_design_model("6") == ("nvidia", "nvidia/nemotron-3-ultra-550b-a55b")
+
+
+def test_4_question_abcd_batch_parsing_and_card_rendering():
+    from rich.console import Console
+    from node_ai.workflows.design_interview import parse_question_batch
+    from repl.ui.theme import render_question_card
+
+    raw = """```json
+    {
+      "thesis": "Build a Swiss editorial dev lab citing style:swiss_modernism_2_0.",
+      "questions": [
+        {"question": "Visual identity?", "why": "Sets palette", "options": {"A": "Editorial", "B": "Dark IDE", "C": "Brutalist", "D": "Custom"}},
+        {"question": "Browser CLI?", "why": "Sets runtime", "options": {"A": "Pyodide", "B": "WebContainers", "C": "Both lazy", "D": "Custom"}},
+        {"question": "Navigation?", "why": "Sets IA", "options": {"A": "Tabs", "B": "Sidebar", "C": "Single scroll", "D": "Custom"}},
+        {"question": "Stack?", "why": "Sets build", "options": {"A": "React+Vite", "B": "Astro", "C": "Vanilla", "D": "Custom"}}
+      ]
+    }
+    ```"""
+    parsed = parse_question_batch(raw)
+    assert parsed["parsed"] is True
+    assert len(parsed["questions"]) == 4
+    assert "swiss_modernism_2_0" in parsed["thesis"]
+
+    console = Console(record=True, width=100)
+    render_question_card(console, 1, 4, parsed["questions"][0])
+    out = console.export_text()
+    assert "Q1/4" in out
+    assert "[A]" in out and "[D]" in out
+
+
+def test_nvidia_nim_streaming_emits_reasoning_and_content(monkeypatch):
+    import io
+    import json
+    from repl.assistants.remote_assistant import RemoteProviderAssistant
+
+    monkeypatch.setenv("NVIDIA_API_KEY", "nvapi-test-sentinel")
+
+    sse_lines = [
+        b'data: {"choices":[{"delta":{"reasoning_content":"Thinking about GPUs..."}}]}\n',
+        b'data: {"choices":[{"delta":{"content":"A limerick "}}]}\n',
+        b'data: {"choices":[{"delta":{"content":"on CUDA."}}]}\n',
+        b"data: [DONE]\n",
+    ]
+
+    class _FakeResp:
+        def __iter__(self):
+            return iter(sse_lines)
+        def __enter__(self):
+            return self
+        def __exit__(self, *a):
+            return False
+
+    class _FakeOpener:
+        def __init__(self):
+            self.last_payload = None
+        def open(self, req, timeout=180):
+            self.last_payload = json.loads(req.data.decode("utf-8"))
+            return _FakeResp()
+
+    opener = _FakeOpener()
+    llm = RemoteProviderAssistant("nvidia", model="nemotron-ultra", opener=opener)
+    assert llm.MODEL == "nvidia/nemotron-3-ultra-550b-a55b"
+
+    reasons, tokens = [], []
+    out = llm.chat_stream("Write a limerick", on_token=tokens.append, on_reasoning=reasons.append)
+    assert out == "A limerick on CUDA."
+    assert "".join(reasons) == "Thinking about GPUs..."
+    assert opener.last_payload["chat_template_kwargs"] == {"enable_thinking": True}
+    assert opener.last_payload["max_tokens"] == 16384

@@ -177,3 +177,40 @@ def format_tool_trace_line(entry: Dict[str, Any]) -> str:
     summary = entry.get("summary", "")
     color = {"ok": "green", "denied": "yellow", "error": "red"}.get(status, "cyan")
     return f"[dim]  ├─ [T{tier}] [/dim][cyan]{tool}[/cyan] [{color}]{status}[/{color}] [dim]{summary}[/dim]"
+
+
+def render_section_rule(console: Any, title: str, subtitle: str = "") -> None:
+    """Render an Antigravity/Claude-Code style horizontal rule header."""
+    from rich.rule import Rule
+    label = f"[bold cyan]◆ {title}[/bold cyan]" + (f" [dim]· {subtitle}[/dim]" if subtitle else "")
+    console.print()
+    console.print(Rule(label, align="left", style="bright_black"))
+
+
+def render_question_card(console: Any, index: int, total: int, q: Dict[str, Any]) -> None:
+    """Render one crisp A/B/C/D architectural interview question card."""
+    title = str(q.get("question") or q.get("title") or f"Question {index}")
+    why = str(q.get("why") or q.get("rationale") or "").strip()
+    opts = q.get("options") if isinstance(q.get("options"), dict) else {}
+
+    body = Text()
+    body.append(title + "\n", style="bold white")
+    if why:
+        body.append(f"{why}\n", style="dim italic")
+    body.append("\n")
+    for letter, color in (("A", "cyan"), ("B", "bright_blue"), ("C", "magenta"), ("D", "yellow")):
+        val = str(opts.get(letter) or ("Custom instructions (type your own direction)" if letter == "D" else "")).strip()
+        if not val:
+            continue
+        body.append(f" [{letter}] ", style=f"bold black on {color}" if letter == "A" else f"bold {color}")
+        body.append(f" {val}\n", style="white" if letter != "D" else "dim")
+
+    console.print(
+        Panel(
+            body,
+            title=f"[bold cyan]Q{index}/{total}[/bold cyan]",
+            title_align="left",
+            border_style="bright_black",
+            padding=(0, 2),
+        )
+    )

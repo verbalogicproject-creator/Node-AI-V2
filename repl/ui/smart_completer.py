@@ -24,7 +24,14 @@ SLASH_COMMANDS: Dict[str, str] = {
 }
 
 MODEL_CANDIDATES: Tuple[Tuple[str, str], ...] = (
-    ("openai", "Cloud GPT-6-Luna (/v1/responses)"),
+    ("openai luna", "OpenAI gpt-6-luna (default reasoning + tools)"),
+    ("openai terra", "OpenAI gpt-6.1-terra (deep architectural planner)"),
+    ("openai sol", "OpenAI gpt-5.6-sol (fast balanced cloud)"),
+    ("openai astra", "OpenAI gpt-6-astra (flagship reasoning)"),
+    ("nvidia kimi", "NVIDIA NIM moonshotai/kimi-k3.1-pro (reasoning_effort)"),
+    ("nvidia nemotron-ultra", "NVIDIA NIM nemotron-3-ultra-550b-a55b (550B thinking)"),
+    ("nvidia nemotron-super", "NVIDIA NIM nemotron-3.5-super-vl-120b-a12b (120B VL + tools)"),
+    ("nvidia minimax", "NVIDIA NIM minimaxai/minimax-m3.1-flash (fast 16K)"),
     ("local", "Local RTX 3060 llama-swap (127.0.0.1:8090)"),
     ("local llama31-8b-q4", "4.65 GB · Zero-swap OS Harness tool-calling"),
     ("local minicpm5-15b", "8.49 GB · MoE 512K deep reasoning & coding"),
@@ -36,7 +43,6 @@ MODEL_CANDIDATES: Tuple[Tuple[str, str], ...] = (
     ("local qwen25-1m", "7.54 GB · Long-context 64K analysis"),
     ("local qwen3-embed", "0.60 GB · Dense KG embeddings"),
     ("local bge-reranker-v2", "0.59 GB · Cross-encoder reranker"),
-    ("nvidia", "Remote NVIDIA NIM provider"),
     ("openrouter", "Remote OpenRouter provider"),
     ("claude", "Secondary Anthropic Claude assistant"),
 )

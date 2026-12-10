@@ -21,15 +21,104 @@ from typing import Any, Callable, Dict, List, Optional
 
 from rich.markdown import Markdown
 from rich.panel import Panel
+from rich.table import Table
 
 from node_ai import memory_store
 from node_ai.os_harness import OSHarnessContext, OSHarnessSession
 from node_ai.workflows.frontend_gate import run_frontend_gate
 from node_ai_runtime import PROJECT_ROOT, state_dir as default_state_dir
 from repl.assistants.openai_assistant import OPENAI_MODEL_ALIASES, OpenAIAssistant
+from repl.assistants.remote_assistant import NVIDIA_MODEL_ALIASES, RemoteProviderAssistant
 from repl.graph_access import open_graph_connection
 from repl.state_safety import assert_safe_state_target
+from repl.ui.theme import render_question_card, render_section_rule
 from repl.utils.kg_tools import build_design_brief_pack
+
+
+# Unified model roster selectable at the start of /design (OpenAI + NVIDIA NIM)
+DESIGN_MODEL_ROSTER: List[Dict[str, str]] = [
+    {"key": "luna", "provider": "openai", "model": "gpt-6-luna", "note": "OpenAI · Creative + tool-calling builder"},
+    {"key": "terra", "provider": "openai", "model": "gpt-6.1-terra", "note": "OpenAI · Deep step-by-step architectural planner"},
+    {"key": "sol", "provider": "openai", "model": "gpt-5.6-sol", "note": "OpenAI · Fast balanced cloud model"},
+    {"key": "astra", "provider": "openai", "model": "gpt-6-astra", "note": "OpenAI · Flagship deep reasoning"},
+    {"key": "kimi", "provider": "nvidia", "model": "moonshotai/kimi-k3.1-pro", "note": "NVIDIA NIM · Kimi K3.1 Pro (reasoning_effort)"},
+    {"key": "nemotron-ultra", "provider": "nvidia", "model": "nvidia/nemotron-3-ultra-550b-a55b", "note": "NVIDIA NIM · 550B MoE thinking"},
+    {"key": "nemotron-super", "provider": "nvidia", "model": "nvidia/nemotron-3.5-super-vl-120b-a12b", "note": "NVIDIA NIM · 120B VL thinking + tools"},
+    {"key": "minimax", "provider": "nvidia", "model": "minimaxai/minimax-m3.1-flash", "note": "NVIDIA NIM · Fast 16K flash"},
+]
+
+
+def resolve_design_model(raw: str) -> tuple[str, str]:
+    """Resolve a model alias or number (1..8) into `(provider, canonical_model_id)`."""
+    clean = (raw or "").strip().lower()
+    if clean.isdigit():
+        idx = int(clean) - 1
+        if 0 <= idx < len(DESIGN_MODEL_ROSTER):
+            entry = DESIGN_MODEL_ROSTER[idx]
+            return entry["provider"], entry["model"]
+    for entry in DESIGN_MODEL_ROSTER:
+        if clean in {entry["key"], entry["model"].lower()}:
+            return entry["provider"], entry["model"]
+    if clean in NVIDIA_MODEL_ALIASES:
+        return "nvidia", NVIDIA_MODEL_ALIASES[clean]
+    if clean in OPENAI_MODEL_ALIASES:
+        return "openai", OPENAI_MODEL_ALIASES[clean]
+    if "/" in raw:
+        return "nvidia", raw.strip()
+    return "openai", raw.strip() or "gpt-6-luna"
+
+
+BATCH_INTERVIEW_SYSTEM_PROMPT = (
+    "You are a principal frontend design & systems architect running an Antigravity/Claude-Code-grade "
+    "Frontend Design Plan Mode interview grounded in the provided Frontend-Design KG brief pack.\n"
+    "Given the user's project idea (and any prior round answers), return ONLY a valid JSON object "
+    "with this exact shape:\n"
+    "{\n"
+    '  "thesis": "2-3 sentence sharp architectural framing + how to elevate this idea beyond generic templates, citing real KG node IDs",\n'
+    '  "questions": [\n'
+    "    {\n"
+    '      "question": "Focused, high-leverage design or architectural question",\n'
+    '      "why": "1-line rationale explaining the tradeoff or gap this resolves",\n'
+    '      "options": {\n'
+    '        "A": "Concrete grounded option (cite KG palette/font/style/component/runtime where relevant)",\n'
+    '        "B": "Bold, contrasting alternative or high-value expansion of the idea",\n'
+    '        "C": "Third distinct architectural or visual direction",\n'
+    '        "D": "Custom instructions (describe your own preference)"\n'
+    "      }\n"
+    "    }\n"
+    "  ]\n"
+    "}\n"
+    "Rules:\n"
+    "- Emit EXACTLY 4 distinct questions covering: (1) Visual & Editorial Identity (anti-slop), "
+    "(2) Signature Interactive Feature / Browser-CLI or Live Proof, (3) Information Architecture & Flows, "
+    "(4) Tech Stack, Runtime & Hard Constraints.\n"
+    "- Never invent KG node IDs not present in the provided KG brief pack."
+)
+
+
+def parse_question_batch(raw_text: str) -> Dict[str, Any]:
+    """Parse structured 4-question JSON batch from model output (with resilient fallback)."""
+    text = (raw_text or "").strip()
+    # Extract fenced JSON if present
+    m = re.search(r"```(?:json)?\s*(\{[\s\S]*?\})\s*```", text)
+    blob = m.group(1) if m else text
+    if not blob.startswith("{"):
+        start = blob.find("{")
+        end = blob.rfind("}")
+        if start >= 0 and end > start:
+            blob = blob[start : end + 1]
+    try:
+        data = json.loads(blob)
+        if isinstance(data, dict) and isinstance(data.get("questions"), list) and data["questions"]:
+            return {
+                "parsed": True,
+                "thesis": str(data.get("thesis") or "").strip(),
+                "questions": data["questions"][:4],
+                "raw": text,
+            }
+    except Exception:
+        pass
+    return {"parsed": False, "thesis": "", "questions": [], "raw": text}
 
 
 INTERVIEW_SYSTEM_PROMPT = (
@@ -142,13 +231,27 @@ class DesignInterviewRunner:
         self._builder_llm = builder_llm
         self.state = DesignInterviewState(config=config)
 
-    def _make_openai(self, model_name: str, effort: str) -> OpenAIAssistant:
-        resolved = OPENAI_MODEL_ALIASES.get(model_name.lower(), model_name)
+    def _make_llm(self, model_name: str, effort: str) -> Any:
+        provider, resolved = resolve_design_model(model_name)
+        if provider == "nvidia":
+            llm = RemoteProviderAssistant(
+                "nvidia",
+                console=self.console,
+                silent=True,
+                model=resolved,
+                reasoning_effort=effort,
+            )
+            llm.TIMEOUT_SECONDS = 240.0 if effort in {"high", "xhigh", "max"} else 150.0
+            llm.MAX_TOKENS = 16384
+            return llm
         llm = OpenAIAssistant(self.console, model=resolved, reasoning_effort=effort)
         # High/xhigh reasoning + full file-by-file plans routinely take >60s non-streaming
         llm.TIMEOUT_SECONDS = 240.0 if effort in {"high", "xhigh", "max"} else 120.0
         llm.MAX_TOKENS = 16384
         return llm
+
+    def _make_openai(self, model_name: str, effort: str) -> Any:
+        return self._make_llm(model_name, effort)
 
     def _get_interview_llm(self) -> Any:
         if self._interview_llm is None:
@@ -188,6 +291,51 @@ class DesignInterviewRunner:
             except TypeError:
                 return str(llm.chat(f"{system}\n\n{prompt}"))
         raise RuntimeError(f"Unsupported LLM backend for design interview: {type(llm).__name__}")
+
+    def request_question_batch(self, *, round_num: int = 1, prior_summary: str = "") -> Dict[str, Any]:
+        """Generate a structured 4-question A/B/C/D batch grounded in frontend_design_kg_v2."""
+        if not self.state.brief_pack:
+            self.state.brief_pack = self._load_kg_brief(self.config.idea)
+        if not self.state.recalled_constraints:
+            try:
+                mem = memory_store.recall(self.config.idea[:120], limit=5, state_root=self.config.state_dir)
+                self.state.recalled_constraints = list(mem.get("matches") or [])
+            except Exception:
+                self.state.recalled_constraints = []
+
+        context_blob = (
+            f"{BATCH_INTERVIEW_SYSTEM_PROMPT}\n\n"
+            f"=== FRONTEND-DESIGN KG BRIEF PACK ({self.config.kg_path.name}) ===\n"
+            f"{json.dumps(self.state.brief_pack, ensure_ascii=False)[:5200]}\n\n"
+            f"=== SAVED PROJECT CONSTRAINTS ===\n"
+            f"{json.dumps(self.state.recalled_constraints, ensure_ascii=False)[:1000]}"
+        )
+        user_msg = (
+            f"Project idea: {self.config.idea}\n"
+            f"Interview Batch Round {round_num}.\n"
+            + (f"Locked decisions from previous round:\n{prior_summary}\n" if prior_summary else "")
+            + "Return the JSON object with `thesis` and exactly 4 high-leverage A/B/C/D questions."
+        )
+        self.state.transcript.append({"role": "user", "content": user_msg})
+        raw = self._call_llm(self._get_interview_llm(), user_msg, system=context_blob, max_tokens=3200)
+        if _is_llm_error_text(raw):
+            return {"ok": False, "error": raw.strip(), "parsed": False, "thesis": "", "questions": [], "raw": raw}
+        self.state.transcript.append({"role": "assistant", "content": raw})
+        parsed = parse_question_batch(raw)
+        parsed["ok"] = True
+        self.state.question_count += len(parsed["questions"]) or 4
+        return parsed
+
+    def record_batch_answers(self, questions: List[Dict[str, Any]], answers: Dict[int, str]) -> str:
+        """Format and append a 4-question batch of user choices into the interview transcript."""
+        lines = ["User decisions for this batch:"]
+        for idx, q in enumerate(questions, 1):
+            q_title = str(q.get("question") or f"Q{idx}")
+            ans = answers.get(idx, "A")
+            lines.append(f"- Q{idx} ({q_title}): {ans}")
+        summary = "\n".join(lines)
+        self.state.transcript.append({"role": "user", "content": summary})
+        return summary
 
     def start_interview(self) -> str:
         """Stage 1, Turn 1: Pull initial KG brief + constraints and ask Luna (xhigh) for directions + Q1."""
@@ -350,33 +498,54 @@ class DesignInterviewRunner:
 
 
 def parse_design_args(raw_args: str) -> Dict[str, Any]:
-    """Parse `/design [--from-transcript <file>] [--interview-effort xhigh|high|medium] [--planner terra|luna] [--builder luna|terra] [--out <dir>] <idea>`."""
+    """Parse `/design [--from-transcript <file>] [--interviewer <m>] [--interview-effort <e>] [--planner <m>] [--planner-effort <e>] [--builder <m>] [--builder-effort <e>] [--no-picker] [--out <dir>] <idea>`."""
     try:
         tokens = shlex.split(raw_args)
     except ValueError:
         tokens = raw_args.split()
     opts: Dict[str, Any] = {
+        "interview_model": "gpt-6-luna",
         "interview_effort": "xhigh",
         "planner_model": "gpt-6.1-terra",
+        "planner_effort": "high",
         "builder_model": "gpt-6-luna",
+        "builder_effort": "medium",
         "output_dir": None,
         "from_transcript": None,
+        "no_picker": False,
+        "explicit_flags": False,
         "idea_parts": [],
     }
     i = 0
     while i < len(tokens):
         tok = tokens[i]
-        if tok == "--interview-effort" and i + 1 < len(tokens):
+        if tok == "--interviewer" and i + 1 < len(tokens):
+            _, opts["interview_model"] = resolve_design_model(tokens[i + 1])
+            opts["explicit_flags"] = True
+            i += 2
+        elif tok == "--interview-effort" and i + 1 < len(tokens):
             opts["interview_effort"] = tokens[i + 1].lower()
+            opts["explicit_flags"] = True
             i += 2
         elif tok == "--planner" and i + 1 < len(tokens):
-            val = tokens[i + 1].lower()
-            opts["planner_model"] = OPENAI_MODEL_ALIASES.get(val, val)
+            _, opts["planner_model"] = resolve_design_model(tokens[i + 1])
+            opts["explicit_flags"] = True
+            i += 2
+        elif tok == "--planner-effort" and i + 1 < len(tokens):
+            opts["planner_effort"] = tokens[i + 1].lower()
+            opts["explicit_flags"] = True
             i += 2
         elif tok == "--builder" and i + 1 < len(tokens):
-            val = tokens[i + 1].lower()
-            opts["builder_model"] = OPENAI_MODEL_ALIASES.get(val, val)
+            _, opts["builder_model"] = resolve_design_model(tokens[i + 1])
+            opts["explicit_flags"] = True
             i += 2
+        elif tok == "--builder-effort" and i + 1 < len(tokens):
+            opts["builder_effort"] = tokens[i + 1].lower()
+            opts["explicit_flags"] = True
+            i += 2
+        elif tok == "--no-picker":
+            opts["no_picker"] = True
+            i += 1
         elif tok == "--out" and i + 1 < len(tokens):
             opts["output_dir"] = Path(tokens[i + 1])
             i += 2
@@ -390,8 +559,95 @@ def parse_design_args(raw_args: str) -> Dict[str, Any]:
     return opts
 
 
+def _prompt_model_and_effort_picker(repl: Any, cfg: DesignInterviewConfig, *, skip_interview: bool) -> bool:
+    """Interactive Antigravity/Claude-Code style model + effort selector. Returns False if cancelled."""
+    render_section_rule(repl.console, "Frontend Design Plan Mode", "Model & Effort Setup")
+    tbl = Table(border_style="bright_black", show_header=True, header_style="bold cyan")
+    tbl.add_column("#", style="dim", width=3)
+    tbl.add_column("Alias", style="bold white", width=15)
+    tbl.add_column("Model ID", style="cyan", width=36)
+    tbl.add_column("Role / Provider", style="dim")
+    for idx, entry in enumerate(DESIGN_MODEL_ROSTER, 1):
+        tbl.add_row(str(idx), entry["key"], entry["model"], entry["note"])
+    repl.console.print(tbl)
+    repl.console.print("[dim]Press Enter to keep defaults, or type alias/# (e.g. `astra`, `kimi`, `6`).[/dim]")
+
+    try:
+        if not skip_interview:
+            raw_im = input(f"  Interviewer model [luna = {cfg.interview_model}]: ").strip()
+            if raw_im.lower() in {"cancel", "quit", "exit"}:
+                return False
+            if raw_im:
+                _, cfg.interview_model = resolve_design_model(raw_im)
+            raw_ie = input(f"  Interviewer effort (low/medium/high/xhigh) [{cfg.interview_effort}]: ").strip().lower()
+            if raw_ie in {"none", "low", "medium", "high", "xhigh"}:
+                cfg.interview_effort = raw_ie
+
+        raw_pm = input(f"  Planner model [terra = {cfg.planner_model}]: ").strip()
+        if raw_pm.lower() in {"cancel", "quit", "exit"}:
+            return False
+        if raw_pm:
+            _, cfg.planner_model = resolve_design_model(raw_pm)
+        raw_pe = input(f"  Planner effort (low/medium/high/xhigh) [{cfg.planner_effort}]: ").strip().lower()
+        if raw_pe in {"none", "low", "medium", "high", "xhigh"}:
+            cfg.planner_effort = raw_pe
+
+        raw_bm = input(f"  Builder model [luna = {cfg.builder_model}]: ").strip()
+        if raw_bm.lower() in {"cancel", "quit", "exit"}:
+            return False
+        if raw_bm:
+            _, cfg.builder_model = resolve_design_model(raw_bm)
+        raw_be = input(f"  Builder effort (low/medium/high/xhigh) [{cfg.builder_effort}]: ").strip().lower()
+        if raw_be in {"none", "low", "medium", "high", "xhigh"}:
+            cfg.builder_effort = raw_be
+    except (EOFError, KeyboardInterrupt):
+        return False
+    return True
+
+
+def _collect_batch_answers(repl: Any, questions: List[Dict[str, Any]]) -> Optional[Dict[int, str]]:
+    """Collect A/B/C/D answers for 4 question cards (supports 1-line shorthand `1A 2C 3B 4D: ...` or stepped Q1..Q4)."""
+    repl.console.print(
+        "[dim]Answer each card with [bold]A / B / C / D[/bold] (or type shorthand like [cyan]1A 2C 3B 4A[/cyan], or [yellow]cancel[/yellow]).[/dim]"
+    )
+    answers: Dict[int, str] = {}
+    for idx, q in enumerate(questions, 1):
+        opts = q.get("options") if isinstance(q.get("options"), dict) else {}
+        try:
+            raw = input(f"  Q{idx} [A/B/C/D] › ").strip()
+        except (EOFError, KeyboardInterrupt):
+            return None
+        if raw.lower() in {"cancel", "quit", "exit"}:
+            return None
+
+        # Detect 1-line shorthand on Q1 (e.g. "1A 2C 3B 4A")
+        if idx == 1 and re.search(r"\b1\s*[a-dA-D]\b", raw) and re.search(r"\b2\s*[a-dA-D]\b", raw):
+            for m in re.finditer(r"\b([1-4])\s*([a-dA-D])(?::\s*([^1-4]+))?", raw):
+                q_num = int(m.group(1))
+                letter = m.group(2).upper()
+                extra = (m.group(3) or "").strip()
+                q_opts = questions[q_num - 1].get("options", {}) if q_num <= len(questions) else {}
+                answers[q_num] = f"{letter}: {extra or q_opts.get(letter, '')}".strip(": ")
+            for rem in range(1, len(questions) + 1):
+                answers.setdefault(rem, f"A: {questions[rem - 1].get('options', {}).get('A', '')}")
+            return answers
+
+        up = raw.upper()
+        if up in {"A", "B", "C"}:
+            answers[idx] = f"{up} — {opts.get(up, '')}"
+        elif up == "D" or not raw:
+            try:
+                custom = input(f"    Q{idx} custom instructions › ").strip()
+            except (EOFError, KeyboardInterrupt):
+                return None
+            answers[idx] = f"D (Custom) — {custom or 'Keep defaults'}"
+        else:
+            answers[idx] = f"D (Custom) — {raw}"
+    return answers
+
+
 def run_interactive_design_interview(repl: Any, raw_args: str) -> None:
-    """Interactive REPL entrypoint for `/design <idea>` or `/design --from-transcript <file>`."""
+    """Interactive Antigravity/Claude-Code REPL entrypoint for `/design <idea>` or `/design --from-transcript <file>`."""
     opts = parse_design_args(raw_args)
     transcript_file: Optional[Path] = opts["from_transcript"]
     idea = opts["idea"]
@@ -399,7 +655,6 @@ def run_interactive_design_interview(repl: Any, raw_args: str) -> None:
     if transcript_file is not None:
         tf = transcript_file.expanduser()
         if not tf.is_file():
-            # Also check state_dir/interviews/<name>
             cand = default_state_dir() / "interviews" / tf.name
             if cand.is_file():
                 tf = cand
@@ -413,8 +668,8 @@ def run_interactive_design_interview(repl: Any, raw_args: str) -> None:
         transcript_file = tf
     elif not idea:
         repl.console.print(
-            "[cyan]Usage:[/cyan] /design [--from-transcript <file>] [--interview-effort xhigh|high] "
-            "[--planner terra|luna] [--builder luna|terra] [--out <dir>] <your website/web-app idea>"
+            "[cyan]Usage:[/cyan] /design [--from-transcript <file>] [--interviewer luna|terra|sol|astra|kimi|nemotron-ultra|nemotron-super|minimax] "
+            "[--interview-effort xhigh|high] [--planner terra|luna|...] [--builder luna|...] [--out <dir>] <your website/web-app idea>"
         )
         return
 
@@ -425,53 +680,87 @@ def run_interactive_design_interview(repl: Any, raw_args: str) -> None:
         kg_path=kg_path,
         state_dir=state_root,
         workspace_root=PROJECT_ROOT,
+        interview_model=opts["interview_model"],
         interview_effort=opts["interview_effort"],
         planner_model=opts["planner_model"],
+        planner_effort=opts["planner_effort"],
         builder_model=opts["builder_model"],
+        builder_effort=opts["builder_effort"],
         output_dir=opts["output_dir"],
     )
+
+    if not opts["no_picker"] and not opts["explicit_flags"]:
+        if not _prompt_model_and_effort_picker(repl, cfg, skip_interview=transcript_file is not None):
+            repl.console.print("[yellow]Design session cancelled.[/yellow]")
+            return
+
     runner = DesignInterviewRunner(cfg, console=repl.console)
 
     if transcript_file is not None:
         runner.state.transcript = [{"role": "user", "content": transcript_text}]
         runner.state.ready_for_plan = True
-        repl.console.print(
-            Panel(
-                f"[bold cyan]Stage 1 Skipped — Loaded Saved Interview[/bold cyan]\n"
-                f"Transcript: [white]{transcript_file}[/white]\n"
-                f"Planner: [white]{cfg.planner_model}[/white] ([cyan]effort={cfg.planner_effort}[/cyan]) · "
-                f"Builder: [white]{cfg.builder_model}[/white] ([cyan]effort={cfg.builder_effort}[/cyan]) · KG: [bold]{kg_path.name}[/bold]",
-                border_style="bright_black",
-            )
-        )
+        render_section_rule(repl.console, "Stage 1 Skipped", f"Loaded {transcript_file.name}")
     else:
-        repl.console.print(
-            Panel(
-                f"[bold cyan]Stage 1 — Architectural Interview[/bold cyan]\n"
-                f"Interviewer: [white]{cfg.interview_model}[/white] ([cyan]effort={cfg.interview_effort}[/cyan]) · "
-                f"Planner: [white]{cfg.planner_model}[/white] ([cyan]effort={cfg.planner_effort}[/cyan]) · "
-                f"Builder: [white]{cfg.builder_model}[/white] ([cyan]effort={cfg.builder_effort}[/cyan])\n"
-                f"KG: [bold]{kg_path.name}[/bold] · Type [yellow]plan[/yellow] anytime after Q4 to generate the plan, or [yellow]cancel[/yellow] to exit.",
-                border_style="bright_black",
+        round_num = 1
+        prior_summary = ""
+        while True:
+            render_section_rule(
+                repl.console,
+                f"Stage 1 — Design Plan Interview (Round {round_num})",
+                f"{cfg.interview_model} ({cfg.interview_effort}) · KG: {kg_path.name}",
             )
-        )
+            with repl.console.status(
+                f"[cyan]Thinking with {cfg.interview_model} (effort={cfg.interview_effort})...[/cyan]",
+                spinner="dots",
+            ):
+                batch = runner.request_question_batch(round_num=round_num, prior_summary=prior_summary)
 
-        reply = runner.start_interview()
-        repl.console.print(Markdown(reply))
-
-        while not runner.state.ready_for_plan:
-            try:
-                ans = input(f"\n[Q{runner.state.question_count}/{cfg.max_questions}] you › ").strip()
-            except (EOFError, KeyboardInterrupt):
-                repl.console.print("\n[yellow]Design interview cancelled.[/yellow]")
+            if not batch.get("ok"):
+                repl.console.print(f"[red]Interviewer error:[/red] {batch.get('error')}")
                 return
-            if not ans:
+
+            if batch.get("parsed") and batch.get("questions"):
+                if batch.get("thesis"):
+                    repl.console.print(
+                        Panel(
+                            Markdown(batch["thesis"]),
+                            title="[bold cyan]Architectural Direction & Expansion Thesis[/bold cyan]",
+                            title_align="left",
+                            border_style="cyan",
+                            padding=(0, 2),
+                        )
+                    )
+                qs = batch["questions"]
+                for idx, q in enumerate(qs, 1):
+                    render_question_card(repl.console, idx, len(qs), q)
+                ans_map = _collect_batch_answers(repl, qs)
+                if ans_map is None:
+                    repl.console.print("[yellow]Design interview cancelled.[/yellow]")
+                    return
+                prior_summary = runner.record_batch_answers(qs, ans_map)
+            else:
+                # Graceful fallback if model answered in Markdown instead of JSON
+                repl.console.print(Markdown(batch.get("raw", "")))
+                try:
+                    raw_ans = input("\nYour answers (or 'cancel') › ").strip()
+                except (EOFError, KeyboardInterrupt):
+                    return
+                if raw_ans.lower() in {"cancel", "quit", "exit"}:
+                    return
+                runner.state.transcript.append({"role": "user", "content": raw_ans})
+                prior_summary = raw_ans
+
+            try:
+                nxt = input("\nNext — [P]roceed to Implementation Plan / [M]ore (4 deeper Qs) / [C]ancel: ").strip().lower()
+            except (EOFError, KeyboardInterrupt):
+                return
+            if nxt in {"m", "more"}:
+                round_num += 1
                 continue
-            if ans.lower() in {"cancel", "quit", "exit"}:
+            if nxt in {"c", "cancel", "quit", "exit"}:
                 repl.console.print("[yellow]Design interview cancelled.[/yellow]")
                 return
-            reply = runner.answer_turn(ans)
-            repl.console.print(Markdown(reply))
+            break
 
         # Auto-save completed transcript so it is never lost
         try:
@@ -488,28 +777,39 @@ def run_interactive_design_interview(repl: Any, raw_args: str) -> None:
         except Exception:
             pass
 
-    # Stage 2: Terra step-by-step plan (with retry / Luna-high fallback on network/model failure)
+    # Stage 2: Planner generates KG-grounded step-by-step plan (with retry / fallback guard)
     refinement = ""
     while True:
-        repl.console.print(
-            f"\n[bold cyan]Stage 2 — Generating KG-Grounded Plan with {cfg.planner_model} (effort={cfg.planner_effort})...[/bold cyan]"
+        render_section_rule(
+            repl.console,
+            "Stage 2 — KG-Grounded Implementation Plan",
+            f"{cfg.planner_model} ({cfg.planner_effort})",
         )
-        plan_res = runner.generate_plan(refinement_note=refinement)
+        with repl.console.status(
+            f"[cyan]Drafting step-by-step plan with {cfg.planner_model} (effort={cfg.planner_effort})...[/cyan]",
+            spinner="dots",
+        ):
+            plan_res = runner.generate_plan(refinement_note=refinement)
+
         if not plan_res.get("ok", True):
             repl.console.print(f"[red]Planner error:[/red] {plan_res.get('error', 'unknown error')}")
             try:
-                fb = input("Planner failed — [R]etry / [F]allback to gpt-6-luna (high) / [C]ancel: ").strip().lower()
+                fb = input("Planner failed — [R]etry / [F]allback to another model (e.g. luna, kimi, nemotron-ultra) / [C]ancel: ").strip()
             except (EOFError, KeyboardInterrupt):
                 return
-            if fb in {"f", "fallback"}:
+            low_fb = fb.lower()
+            if low_fb in {"c", "cancel"} or not low_fb:
+                repl.console.print("[yellow]Design plan cancelled.[/yellow]")
+                return
+            if low_fb in {"r", "retry"}:
+                runner._planner_llm = None
+                continue
+            if low_fb in {"f", "fallback"}:
                 cfg.planner_model = "gpt-6-luna"
-                runner._planner_llm = None
-                continue
-            if fb in {"r", "retry"}:
-                runner._planner_llm = None
-                continue
-            repl.console.print("[yellow]Design plan cancelled.[/yellow]")
-            return
+            else:
+                _, cfg.planner_model = resolve_design_model(fb)
+            runner._planner_llm = None
+            continue
 
         repl.console.print(Markdown(plan_res["plan_markdown"]))
         repl.console.print(f"\n[green]✓[/green] Plan saved to [cyan]{plan_res['plan_path']}[/cyan]")
@@ -522,7 +822,7 @@ def run_interactive_design_interview(repl: Any, raw_args: str) -> None:
             refinement = input("Refinement instructions: ").strip()
             continue
         if choice not in {"b", "build"}:
-            repl.console.print("[dim]Plan saved. Run /design again or build anytime.[/dim]")
+            repl.console.print("[dim]Plan saved. Run /design --from-transcript anytime.[/dim]")
             return
         break
 
@@ -540,8 +840,10 @@ def run_interactive_design_interview(repl: Any, raw_args: str) -> None:
         except (EOFError, KeyboardInterrupt):
             return False
 
-    repl.console.print(
-        f"\n[bold cyan]Stage 3 — Building with {cfg.builder_model} (effort={cfg.builder_effort})...[/bold cyan]"
+    render_section_rule(
+        repl.console,
+        "Stage 3 — Build & Quality Gate",
+        f"{cfg.builder_model} ({cfg.builder_effort}) -> {out_dir}",
     )
     res = runner.execute_plan(out_dir, approval_callback=_approve, on_trace=getattr(repl, "_print_os_trace", None))
     repl.console.print(Markdown(res["answer"]))
