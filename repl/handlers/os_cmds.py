@@ -12,7 +12,9 @@ from rich.panel import Panel
 from rich.table import Table
 
 from node_ai.os_harness import OS_TOOL_SPECS, OSHarnessContext, OSHarnessSession
+from node_ai.workflows.frontend_gate import run_frontend_gate
 from node_ai_runtime import PROJECT_ROOT, state_dir as runtime_state_dir
+from repl.ui.theme import format_tool_trace_line
 from shared_config import get_kg_paths
 
 
@@ -53,12 +55,7 @@ class OSCommandsMixin:
         )
 
     def _print_os_trace(self, entry: Dict[str, Any]) -> None:
-        tier = entry.get("tier", "?")
-        tool = entry.get("tool", "?")
-        status = entry.get("status", "?")
-        summary = entry.get("summary", "")
-        color = {"ok": "green", "denied": "yellow", "error": "red"}.get(status, "cyan")
-        self.console.print(f"[dim]  [T{tier}] {tool} -> [{color}]{status}[/{color}] {summary}[/dim]")
+        self.console.print(format_tool_trace_line(entry))
 
     def _get_or_create_os_session(
         self,
@@ -89,7 +86,7 @@ class OSCommandsMixin:
         return session
 
     def _show_os_tools_table(self) -> None:
-        table = Table(title="Node-AI-V2 OS Harness Tool Bus (20 Tools)")
+        table = Table(title=f"Node-AI-V2 OS Harness Tool Bus ({len(OS_TOOL_SPECS)} Tools)")
         table.add_column("Tier", style="magenta", width=6)
         table.add_column("Tool", style="cyan", width=22)
         table.add_column("Policy", style="yellow", width=18)
@@ -143,6 +140,90 @@ class OSCommandsMixin:
             f"\n[dim]Backend: {result.backend} | Effort: {eff_label} | Rounds: {result.rounds} "
             f"| Tools: {len(result.trace)} | {elapsed_ms}ms[/dim]"
         )
+
+    def _handle_unified_slash(self, line: str) -> bool:
+        """Handle `/command` shortcuts directly from the unified prompt. Returns True to exit REPL."""
+        parts = line.strip().split(None, 1)
+        cmd = parts[0].lower()
+        rest = parts[1].strip() if len(parts) > 1 else ""
+
+        if cmd in {"/exit", "/quit"}:
+            return bool(self.do_exit("--force"))
+        if cmd == "/tools":
+            self._show_os_tools_table()
+            return False
+        if cmd == "/trace":
+            session = getattr(self, "_os_session", None)
+            traces = session.history_traces if session else []
+            if not traces:
+                self.console.print("[dim]No OS tool calls recorded yet in this session.[/dim]")
+            else:
+                for idx, entry in enumerate(traces[-20:], 1):
+                    self.console.print(f"  {idx}. {format_tool_trace_line(entry)}")
+            return False
+        if cmd == "/clear":
+            if getattr(self, "_os_session", None):
+                self._os_session.clear()
+            self.console.print("[green]✓[/green] Conversation history cleared.")
+            return False
+        if cmd == "/use":
+            self.do_use(rest)
+            return False
+        if cmd == "/kgs":
+            self.do_list_kgs(rest)
+            return False
+        if cmd == "/stats":
+            self.do_stats(rest)
+            return False
+        if cmd == "/viz":
+            self.onecmd(f"viz_gen {rest}".strip())
+            return False
+        if cmd == "/model":
+            self.do_model(rest)
+            self._os_session = None
+            return False
+        if cmd == "/effort":
+            val = rest.lower()
+            if val in {"none", "low", "medium", "high"}:
+                self._os_effort = val
+                if getattr(self, "_os_session", None):
+                    self._os_session.tool_reasoning_effort = val
+                self.console.print(f"[green]✓[/green] Effort set to [cyan]{val}[/cyan].")
+            else:
+                cur = getattr(self, "_os_effort", "low")
+                self.console.print(f"[cyan]Current effort:[/cyan] {cur} (use: /effort none|low|medium|high)")
+            return False
+        if cmd == "/gate":
+            target = Path(rest) if rest else PROJECT_ROOT
+            res = run_frontend_gate(target)
+            badge = "[green]PASS[/green]" if res.get("ok") else "[red]FAIL[/red]"
+            self.console.print(
+                f"Frontend Gate {badge} · {res.get('files_scanned', 0)} files · "
+                f"{res.get('fail_count', 0)} fail, {res.get('warn_count', 0)} warn"
+            )
+            for f in (res.get("findings") or [])[:15]:
+                col = "red" if f["severity"] == "fail" else "yellow"
+                self.console.print(f"  [{col}][{f['rule']}][/{col}] {f['file']}: {f['detail']}")
+            return False
+        if cmd == "/help":
+            from repl.ui.smart_completer import SLASH_COMMANDS
+            tbl = Table(title="Unified Prompt Shortcuts", border_style="bright_black")
+            tbl.add_column("Shortcut", style="cyan", width=14)
+            tbl.add_column("Action", style="white")
+            for k, v in SLASH_COMMANDS.items():
+                tbl.add_row(k, v)
+            tbl.add_row("@node / @file", "Inline fuzzy mention of active KG nodes or workspace files")
+            tbl.add_row("!<cmd>", "Run a shell command directly")
+            tbl.add_row("<plain text>", "Chat with OS Harness (GPT-6-Luna / local GGUF + 22 tools)")
+            self.console.print(tbl)
+            return False
+
+        # Fallback: strip leading `/` and dispatch to standard `do_<cmd>` if it exists
+        bare = cmd.lstrip("/")
+        if hasattr(self, f"do_{bare}"):
+            return bool(self.onecmd(f"{bare} {rest}".strip()))
+        self.console.print(f"[yellow]Unknown slash command:[/yellow] {cmd} (try /help)")
+        return False
 
     def _dispatch_os_mode_line(self, line: str) -> None:
         cmd = line.strip()

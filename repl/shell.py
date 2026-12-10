@@ -8,6 +8,15 @@ from typing import Optional
 from prompt_toolkit import PromptSession
 from prompt_toolkit.auto_suggest import AutoSuggestFromHistory
 from prompt_toolkit.completion import WordCompleter
+from prompt_toolkit.shortcuts import CompleteStyle
+from repl.ui import (
+    NodeAISmartCompleter,
+    SWISS_PROMPT_STYLE,
+    build_bottom_toolbar,
+    build_prompt_fragments,
+    build_rprompt_fragments,
+    render_boot_card,
+)
 from prompt_toolkit.history import FileHistory
 from prompt_toolkit.input import DummyInput
 from prompt_toolkit.output import DummyOutput
@@ -149,37 +158,21 @@ class NodeAIREPL(
         self.last_query_results = []
         self.last_query_text = ""
 
-        # OS Harness & Wave 2/3 state
+        # OS Harness & Wave 2/3 state (unified single-prompt agent mode ON by default)
         self.active_inference_profile = None
         self.smart_router_enabled = False
-        self.agent_mode = False
+        self.agent_mode = True
         self._os_session = None
+        self._os_effort = "low"
+        self._cached_node_count = None
+        self._autocomplete_nodes = []
 
-        # Autocomplete vocabulary
-        autocomplete_words = self.config.commands + [
-            "--semantic", "--keyword", "--hybrid", "--top", "--type",
-            "--via", "--depth", "--ascii", "--2d", "--offline", "--live",
-            "--all", "--max", "--save", "--labels", "--tfidf", "--miners",
-            "--task", "--k", "--no-llm", "--agentic", "--json", "--rounds",
-            "--mode", "--center", "--name", "--top-kgs", "--limit", "--full",
-            "--local", "--critic", "--escalate-cloud", "--approve", "--embeddings", "--out",
-            "mermaid", "dot", "svg", "dashboard",
-            "--algorithm", "dijkstra", "bfs",
-            "router-strict", "extract-structured", "answer-grounded", "plan", "creative", "chat",
-            "lfm25-8b", "llama31-8b", "llama31-8b-q4", "minicpm5-15b",
-            "qwen25-1m", "qwen25-1m-ultra", "gemma4-e4b", "gemma4-e2b",
-            "qwen35-router", "qwen35-4b-q8", "qwen3-embed", "bge-m3-embed",
-            "openai", "effort", "local", "nvidia", "openrouter", "claude", "gemini",
-            "requires", "enables", "optimizes", "implements", "uses",
-            "claude_api_feature", "pattern", "category", "atomic_capability",
-            "caching", "thinking", "batching", "streaming", "prompt",
-            "context", "cost", "performance", "optimization", "agent",
-        ]
-
-        self.completer = WordCompleter(
-            autocomplete_words,
-            ignore_case=True,
-            sentence=True,
+        # Context-aware fuzzy smart completer (`/slash`, `use <kg>`, `/model`, `@node`, `@file`)
+        self.completer = NodeAISmartCompleter(
+            commands=self.config.commands,
+            get_kg_catalog=self._list_kg_completions,
+            get_node_entries=lambda: list(self._autocomplete_nodes),
+            get_workspace_files=self._list_workspace_completions,
         )
 
         # Initialize prompt_toolkit session with Windows non-TTY fallback
@@ -193,6 +186,8 @@ class NodeAIREPL(
                 history=FileHistory(str(history_path)),
                 auto_suggest=AutoSuggestFromHistory(),
                 completer=self.completer,
+                complete_style=CompleteStyle.COLUMN,
+                style=SWISS_PROMPT_STYLE,
             )
         except Exception:
             self._use_stdin_fallback = True
@@ -350,50 +345,82 @@ class NodeAIREPL(
             if connection is not None:
                 connection.close()
 
-    def _enhance_autocomplete(self):
-        """Load popular node names and add to autocomplete vocabulary."""
+    def _list_kg_completions(self):
+        items = []
         try:
+            from node_ai_runtime import state_dir as runtime_state_dir
+            from shared_config import get_kg_paths
+            built_dir = runtime_state_dir() / "built_kgs"
+            if built_dir.is_dir():
+                for p in sorted(built_dir.glob("*.db")):
+                    items.append((p.stem, "built KG"))
+            kg_root = get_kg_paths().kg_root
+            if kg_root.is_dir():
+                for p in sorted(kg_root.glob("*.db")):
+                    items.append((p.stem, "catalog KG"))
+        except Exception:
+            pass
+        return items
+
+    def _list_workspace_completions(self):
+        items = []
+        try:
+            from node_ai_runtime import PROJECT_ROOT
+            for p in sorted(PROJECT_ROOT.iterdir()):
+                if p.name.startswith("."):
+                    continue
+                if p.is_file() and p.suffix.lower() in {".py", ".md", ".yaml", ".json", ".ps1"}:
+                    items.append((p.name, "file"))
+        except Exception:
+            pass
+        return items[:40]
+
+    def _enhance_autocomplete(self):
+        """Load popular node IDs/names and types into the smart completer."""
+        try:
+            self._cached_node_count = None
             self.db_cursor.execute("""
-                SELECT n.name, COUNT(*) as degree
+                SELECT CAST(n.id AS TEXT), CAST(n.name AS TEXT), CAST(n.type AS TEXT), COUNT(*) as degree
                 FROM nodes n
                 JOIN edges e ON (n.id = e.from_node OR n.id = e.to_node)
                 GROUP BY n.id
                 ORDER BY degree DESC
-                LIMIT 200
+                LIMIT 250
             """)
-            node_names = [row[0] for row in self.db_cursor.fetchall() if row[0]]
-            current_words = self.completer.words
-            enhanced_words = list(set(current_words + node_names))
-            self.completer = WordCompleter(enhanced_words, ignore_case=True, sentence=True)
+            entries = []
+            for nid, name, ntype, _deg in self.db_cursor.fetchall():
+                label = nid if nid and ":" in str(nid) else (name or nid)
+                if label:
+                    entries.append((str(label), str(ntype or "")))
+            self._autocomplete_nodes = entries
             self.session.completer = self.completer
-            self.console.print(f"[green]✓[/green] Autocomplete enhanced with {len(node_names)} node names")
+            self.console.print(f"[dim]✓ Smart completer loaded {len(entries)} hub nodes (@mention ready)[/dim]")
         except Exception as e:
             self.console.print(f"[yellow]Warning: Could not enhance autocomplete: {e}[/yellow]")
 
     def _enhance_autocomplete_for_schema(self):
-        """Enhance autocomplete based on current schema."""
+        """Refresh smart completer nodes and cached count after switching KGs."""
         try:
+            self._cached_node_count = None
             nodes_table = getattr(self, "_current_tables", {}).get("nodes", "nodes")
             self.db_cursor.execute(f"""
-                SELECT name FROM {nodes_table}
+                SELECT CAST(id AS TEXT), CAST(name AS TEXT), CAST(type AS TEXT) FROM {nodes_table}
                 WHERE name IS NOT NULL
-                LIMIT 200
+                LIMIT 250
             """)
-            node_names = [row[0] for row in self.db_cursor.fetchall() if row[0]]
-            base_words = self.config.commands + [
-                "--semantic", "--keyword", "--hybrid", "--top", "--type",
-                "--via", "--depth", "--all", "--max", "--ml", "--large",
-                "list_kgs", "use", "current_kg", "default",
-            ]
-            enhanced_words = list(set(base_words + node_names))
-            self.completer = WordCompleter(enhanced_words, ignore_case=True, sentence=True)
+            entries = []
+            for nid, name, ntype in self.db_cursor.fetchall():
+                label = nid if nid and ":" in str(nid) else (name or nid)
+                if label:
+                    entries.append((str(label), str(ntype or "")))
+            self._autocomplete_nodes = entries
             self.session.completer = self.completer
-            self.console.print(f"[green]✓[/green] Autocomplete updated with {len(node_names)} nodes")
+            self.console.print(f"[dim]✓ Smart completer updated ({len(entries)} nodes)[/dim]")
         except Exception as e:
             self.console.print(f"[dim]Autocomplete update skipped: {e}[/dim]")
 
     def cmdloop(self, intro=None):
-        """Override cmdloop to use prompt_toolkit with dual-mode support."""
+        """Override cmdloop to use Swiss minimalist prompt_toolkit UI with unified single prompt."""
         self.preloop()
 
         if intro is not None:
@@ -401,28 +428,27 @@ class NodeAIREPL(
         if self.intro:
             self.console.print(self.intro)
 
-        self.console.print("\n[dim]Terminal mode active. Type 'run nai' to enter AI mode.[/dim]")
-        self.console.print("[dim]Type 'help' for shell hints, or any shell command directly.[/dim]\n")
+        render_boot_card(self)
 
         stop = None
         while not stop:
             try:
-                current_prompt = self._mode_prompts.get(self.current_mode, self.nai_prompt)
                 if getattr(self, "_use_stdin_fallback", False):
                     line = sys.stdin.readline()
                     if not line:
                         raise EOFError
                     line = line.rstrip("\r\n")
                 else:
-                    line = self.session.prompt(current_prompt)
+                    line = self.session.prompt(
+                        lambda: build_prompt_fragments(self),
+                        rprompt=lambda: build_rprompt_fragments(self),
+                        bottom_toolbar=lambda: build_bottom_toolbar(self),
+                    )
                 line = self.precmd(line)
                 stop = self.onecmd(line)
                 stop = self.postcmd(stop, line)
             except KeyboardInterrupt:
-                if self.current_mode in ("nai", "cascade", "os"):
-                    self.console.print("\n[yellow]Use 'exit' to leave current mode[/yellow]")
-                else:
-                    self.console.print("\n[yellow]Use 'exit' or Ctrl+D to quit[/yellow]")
+                self.console.print("\n[dim]Interrupted · type 'exit' or press Ctrl+D to quit.[/dim]")
             except EOFError:
                 self.console.print("\n[cyan]Goodbye![/cyan]")
                 break

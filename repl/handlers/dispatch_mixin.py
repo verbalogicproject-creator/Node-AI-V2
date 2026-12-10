@@ -257,6 +257,10 @@ class InputDispatchMixin:
             except Exception:
                 pass
 
+        # Unified single-prompt slash commands (`/tools`, `/use`, `/model`, `/effort`, `/exit`, ...)
+        if line.startswith("/") and hasattr(self, "_handle_unified_slash"):
+            return bool(self._handle_unified_slash(line))
+
         # Day 2 Feature 3: Natural language parsing
         parsed_command = self.nl_parser.parse(line)
 
@@ -266,7 +270,7 @@ class InputDispatchMixin:
             self.onecmd(parsed_command)
             return
 
-        # Conversational OS Harness fallback when agent_mode is enabled
+        # Conversational OS Harness fallback when agent_mode is enabled (default True in unified prompt)
         if getattr(self, "agent_mode", False) and hasattr(self, "_run_os_turn"):
             self._run_os_turn(line)
             return

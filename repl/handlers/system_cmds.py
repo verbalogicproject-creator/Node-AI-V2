@@ -306,52 +306,21 @@ class SystemCommandsMixin:
         os.system('clear' if os.name == 'posix' else 'cls')
 
     def do_exit(self, args):
-        """
-        Exit current mode or the REPL.
-
-        Multi-AI Workstation (2026-01-10):
-        - In NAI mode: Returns to terminal mode
-        - In terminal mode: Exits the program
-
-        Usage:
-            exit           - Exit current mode
-            exit --force   - Force exit (from any mode)
-        """
+        """Exit Node-AI immediately (returns from sub-mode if in cascade)."""
         args = args.strip().lower()
 
-        # Force exit from any mode
-        if args == "--force" or args == "-f":
-            if self.session_manager:
-                self.console.print("[dim]Saving session state...[/dim]")
-                self.session_manager.save_state()
-                self.console.print("[green]✓[/green] Session saved")
-            self.console.print("\n[cyan]Goodbye![/cyan]")
-            return True
+        if self.current_mode == "cascade" and args not in {"--force", "-f"}:
+            self.current_mode = "nai"
+            self.console.print("[dim]Returned to unified Node-AI prompt.[/dim]")
+            return False
 
-        # Mode-aware exit
-        if self.current_mode == "nai":
-            # Return to terminal mode
-            self.current_mode = "terminal"
-            self.console.print("\n[bold yellow]╔═══════════════════════════════════════════╗[/bold yellow]")
-            self.console.print("[bold yellow]║     Returning to Terminal Mode (>)        ║[/bold yellow]")
-            self.console.print("[bold yellow]╚═══════════════════════════════════════════╝[/bold yellow]")
-            self.console.print("\n[dim]Type 'run nai' to re-enter AI mode, or 'exit' to quit.[/dim]\n")
-            return False  # Don't exit the main loop
-
-        if self.current_mode == "cascade":
-            # Return to terminal mode
-            self.current_mode = "terminal"
-            self.console.print("\n[bold yellow]╔═══════════════════════════════════════════╗[/bold yellow]")
-            self.console.print("[bold yellow]║     Returning to Terminal Mode (>)        ║[/bold yellow]")
-            self.console.print("[bold yellow]╚═══════════════════════════════════════════╝[/bold yellow]")
-            self.console.print("\n[dim]Type 'run cascade' to re-enter cascade mode, or 'exit' to quit.[/dim]\n")
-            return False  # Don't exit the main loop
-
-        # Terminal mode: exit the program
         if self.session_manager:
             self.console.print("[dim]Saving session state...[/dim]")
             self.session_manager.save_state()
             self.console.print("[green]✓[/green] Session saved")
+
+        self.console.print("\n[cyan]Goodbye![/cyan]")
+        return True
 
         self.console.print("\n[cyan]Goodbye![/cyan]")
         return True
