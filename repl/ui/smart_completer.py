@@ -223,10 +223,10 @@ class NodeAISmartCompleter(Completer):
                     (
                         ("--interview-effort high", "Faster interview (default: xhigh)"),
                         ("--interview-effort xhigh", "Maximum architectural depth (default)"),
-                        ("--planner terra", "Use gpt-5.6-terra for step-by-step plan (default)"),
+                        ("--planner terra", "Use gpt-6.1-terra for step-by-step plan (default)"),
                         ("--planner luna", "Use gpt-6-luna for step-by-step plan"),
                         ("--builder luna", "Use gpt-6-luna medium to build (default)"),
-                        ("--builder terra", "Use gpt-5.6-terra to build"),
+                        ("--builder terra", "Use gpt-6.1-terra to build"),
                         ("--out", "Target scaffold output directory"),
                     ),
                     last_tok,

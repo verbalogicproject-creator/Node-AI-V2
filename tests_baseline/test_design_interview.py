@@ -111,14 +111,14 @@ def _make_mock_builder(target_dir: Path):
 def test_parse_design_args_defaults_to_luna_xhigh_and_terra_planner():
     opts = parse_design_args("dev blog for RAG and Python CLI")
     assert opts["interview_effort"] == "xhigh"
-    assert opts["planner_model"] == "gpt-5.6-terra"
+    assert opts["planner_model"] == "gpt-6.1-terra"
     assert opts["builder_model"] == "gpt-6-luna"
     assert opts["idea"] == "dev blog for RAG and Python CLI"
 
     opts2 = parse_design_args("--interview-effort high --planner luna --builder terra --out ./site my app")
     assert opts2["interview_effort"] == "high"
     assert opts2["planner_model"] == "gpt-6-luna"
-    assert opts2["builder_model"] == "gpt-5.6-terra"
+    assert opts2["builder_model"] == "gpt-6.1-terra"
     assert opts2["output_dir"] == Path("./site")
     assert opts2["idea"] == "my app"
 
@@ -164,7 +164,7 @@ def test_browser_runtime_nodes_and_full_luna_terra_pipeline(tmp_path: Path):
         workspace_root=tmp_path,
     )
     assert cfg.interview_effort == "xhigh"
-    assert cfg.planner_model == "gpt-5.6-terra"
+    assert cfg.planner_model == "gpt-6.1-terra"
     assert cfg.builder_effort == "medium"
 
     runner = DesignInterviewRunner(
@@ -187,7 +187,7 @@ def test_browser_runtime_nodes_and_full_luna_terra_pipeline(tmp_path: Path):
     plan_res = runner.generate_plan()
     assert Path(plan_res["plan_path"]).is_file()
     assert "pyodide_xterm_cli" in plan_res["plan_markdown"]
-    assert plan_res["planner_model"] == "gpt-5.6-terra"
+    assert plan_res["planner_model"] == "gpt-6.1-terra"
 
     build_res = runner.execute_plan(out_dir, approval_callback=lambda *_a: True)
     assert (out_dir / "index.html").is_file()

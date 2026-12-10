@@ -3,7 +3,7 @@
 Three-stage KG-grounded frontend design & scaffolding workflow:
   1. Adaptive 4-7 Question Architectural Interview (`gpt-6-luna`, default effort=`xhigh`,
      overridable via `--interview-effort high|medium`).
-  2. KG-Grounded Step-by-Step Implementation Plan (`gpt-5.6-terra`, effort=`high`,
+  2. KG-Grounded Step-by-Step Implementation Plan (`gpt-6.1-terra`, effort=`high`,
      overridable via `--planner luna|terra`), persisted to `state_dir/plans/`.
   3. Approved Execution (`gpt-6-luna`, effort=`medium`, overridable via `--builder terra`)
      via Tier-3 `scaffold_write_files` + automatic `frontend_gate_check` + governed `memory_store`.
@@ -93,7 +93,7 @@ class DesignInterviewConfig:
     workspace_root: Path
     interview_model: str = "gpt-6-luna"
     interview_effort: str = "xhigh"
-    planner_model: str = "gpt-5.6-terra"
+    planner_model: str = "gpt-6.1-terra"
     planner_effort: str = "high"
     builder_model: str = "gpt-6-luna"
     builder_effort: str = "medium"
@@ -333,7 +333,7 @@ def parse_design_args(raw_args: str) -> Dict[str, Any]:
         tokens = raw_args.split()
     opts: Dict[str, Any] = {
         "interview_effort": "xhigh",
-        "planner_model": "gpt-5.6-terra",
+        "planner_model": "gpt-6.1-terra",
         "builder_model": "gpt-6-luna",
         "output_dir": None,
         "idea_parts": [],
