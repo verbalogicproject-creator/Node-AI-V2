@@ -31,13 +31,13 @@ def test_user_settings_persistence_and_runtime_env_sync(tmp_path: Path, monkeypa
     assert s["show_cache_telemetry"] is True
     assert s["prompt_cache_retention"] == "default"
     assert s["compact_threshold"] == 0
-    assert s["design_background_mode"] is False
-    assert s["design_cross_stage_cache"] is True
+    assert s["background_mode"] is False
+    assert s["cross_stage_cache"] is True
 
     # 2. Save custom settings & reload
     s["prompt_cache_retention"] = "24h"
     s["compact_threshold"] = 60000
-    s["design_background_mode"] = True
+    s["background_mode"] = True
     s["rerank_url"] = "http://127.0.0.1:8090"
     s["os_effort"] = "medium"
     save_settings(s, tmp_path)
@@ -45,7 +45,7 @@ def test_user_settings_persistence_and_runtime_env_sync(tmp_path: Path, monkeypa
     reloaded = load_settings(tmp_path)
     assert reloaded["prompt_cache_retention"] == "24h"
     assert reloaded["compact_threshold"] == 60000
-    assert reloaded["design_background_mode"] is True
+    assert reloaded["background_mode"] is True
 
     # 3. Runtime sync populates env vars & REPL state
     fake_repl = SimpleNamespace(_os_effort="low", stream_responses=True, _os_session=None)
@@ -77,8 +77,8 @@ def test_settings_visual_panel_and_slash_completion(tmp_path: Path):
     assert "Node-AI V2 Settings" in out
     assert "Prompt Cache Telemetry" in out
     assert "Auto-Compaction Threshold" in out
-    assert "/design Background Mode" in out
-    assert "/design Cross-Stage KV Cache" in out
+    assert "Workflow Background Mode" in out
+    assert "Cross-Stage KV Cache" in out
 
     comp = NodeAISmartCompleter(commands=["query"])
     hits = list(comp.get_completions(Document("/set", cursor_position=4), CompleteEvent(completion_requested=True)))

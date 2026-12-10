@@ -167,11 +167,9 @@ class NodeAIREPL(
         self._cached_node_count = None
         self._autocomplete_nodes = []
         self._user_settings = {}
-        try:
-            from node_ai.user_settings import apply_settings_to_runtime, load_settings
-            apply_settings_to_runtime(load_settings(), repl=self)
-        except Exception:
-            pass
+        self._os_max_rounds = 8
+        self._tier3_policy = "prompt"
+        self._show_thinking = False
 
         # Context-aware fuzzy smart completer (`/slash`, `use <kg>`, `/model`, `@node`, `@file`)
         self.completer = NodeAISmartCompleter(
@@ -263,6 +261,17 @@ class NodeAIREPL(
 
         # Initialize primary database
         self._init_database()
+
+        # Apply persisted Node-AI-wide user settings (default model, startup KG, effort, cache, compaction)
+        try:
+            from node_ai.user_settings import apply_settings_to_runtime, load_settings
+            apply_settings_to_runtime(
+                load_settings(self.config.state_dir),
+                repl=self,
+                apply_startup_targets=True,
+            )
+        except Exception:
+            pass
 
     def _init_database(self):
         """Bind a read-only source graph and separate operational state."""

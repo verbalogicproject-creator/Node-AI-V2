@@ -20,6 +20,8 @@ SWISS_PROMPT_STYLE = Style.from_dict({
     # Prompt tokens
     "prompt.mark": "bold #38BDF8",
     "prompt.kg": "bold #F4F4F5",
+    "prompt.model": "#38BDF8",
+    "prompt.effort": "#A1A1AA",
     "prompt.sep": "#52525B",
     "prompt.arrow": "bold #60A5FA",
     "prompt.mode": "bold #F59E0B",
@@ -75,15 +77,35 @@ def _safe_node_count(repl: Any) -> int:
     return 0
 
 
+def _short_model_badge(repl: Any) -> str:
+    """Return a compact, exact active model badge (never truncating NVIDIA/Local model names)."""
+    try:
+        llm = repl._active_llm()
+        prov = str(getattr(llm, "PROVIDER", "") or "").lower()
+        model = str(getattr(llm, "MODEL", "") or "").strip()
+        if model:
+            short = model.split("/")[-1]
+            if prov in {"nvidia", "local", "openrouter", "claude"}:
+                return f"{prov}:{short}"
+            return short
+    except Exception:
+        pass
+    return _safe_model_label(repl).split(" ")[0]
+
+
 def build_prompt_fragments(repl: Any) -> List[Tuple[str, str]]:
-    """Return styled left prompt fragments for the unified REPL."""
+    """Return styled left prompt fragments with always-visible active KG, model & effort."""
     mode = getattr(repl, "current_mode", "nai")
     kg = _safe_kg_stem(repl)
+    model = _short_model_badge(repl)
+    effort = str(getattr(repl, "_os_effort", "low") or "low")
     if mode == "cascade":
         return [
             ("class:prompt.mode", "◆ cascade"),
             ("class:prompt.sep", " · "),
             ("class:prompt.kg", kg),
+            ("class:prompt.sep", " · "),
+            ("class:prompt.model", model),
             ("class:prompt.arrow", " › "),
         ]
     if mode == "terminal":
@@ -94,13 +116,16 @@ def build_prompt_fragments(repl: Any) -> List[Tuple[str, str]]:
     return [
         ("class:prompt.mark", "◆ "),
         ("class:prompt.kg", kg),
+        ("class:prompt.sep", " · "),
+        ("class:prompt.model", model),
+        ("class:prompt.effort", f" ({effort})"),
         ("class:prompt.arrow", " › "),
     ]
 
 
 def build_rprompt_fragments(repl: Any) -> List[Tuple[str, str]]:
     """Return subtle right-aligned model + effort badge."""
-    model = _safe_model_label(repl).split(" ")[0]
+    model = _short_model_badge(repl)
     effort = str(getattr(repl, "_os_effort", "low") or "low")
     return [
         ("class:rprompt.model", model),
@@ -114,7 +139,7 @@ def build_bottom_toolbar(repl: Any) -> List[Tuple[str, str]]:
     kg = _safe_kg_stem(repl)
     nodes = _safe_node_count(repl)
     nodes_txt = f" ({nodes:,}n)" if nodes > 0 else ""
-    model = _safe_model_label(repl).split(" ")[0]
+    model = _short_model_badge(repl)
     effort = str(getattr(repl, "_os_effort", "low") or "low")
     agent_state = "agent" if getattr(repl, "agent_mode", True) else "cmd-only"
     return [
@@ -123,10 +148,10 @@ def build_bottom_toolbar(repl: Any) -> List[Tuple[str, str]]:
         ("class:toolbar.key", "KG "),
         ("class:toolbar.val", f"{kg}{nodes_txt} "),
         ("class:toolbar.sep", "│ "),
-        ("class:toolbar.key", "LLM "),
+        ("class:toolbar.key", "MODEL "),
         ("class:toolbar.val", f"{model} ({effort}) "),
         ("class:toolbar.sep", "│ "),
-        ("class:toolbar.hint", f"{agent_state} · /help · /tools · @node · !shell · exit "),
+        ("class:toolbar.hint", f"{agent_state} · /plan · /design · /settings · /model · @node · exit "),
     ]
 
 

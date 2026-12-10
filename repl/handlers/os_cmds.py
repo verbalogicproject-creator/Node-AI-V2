@@ -23,6 +23,9 @@ class OSCommandsMixin:
 
     def _build_os_context(self, *, auto_approve: bool = False) -> OSHarnessContext:
         def _approve(tool_name: str, preview: str, _args: Dict[str, Any]) -> bool:
+            if getattr(self, "_tier3_policy", "prompt") == "dry_run":
+                self.console.print(Panel(f"[yellow]Dry-Run Policy (no mutation)[/yellow]\nTool: [cyan]{tool_name}[/cyan]\n{preview}", border_style="yellow"))
+                return False
             if auto_approve:
                 return True
             self.console.print(
@@ -79,7 +82,12 @@ class OSCommandsMixin:
 
         ctx = self._build_os_context(auto_approve=auto_approve)
         session = OSHarnessSession(
-            llm, ctx, on_trace=self._print_os_trace, tool_reasoning_effort=chosen_effort
+            llm,
+            ctx,
+            max_rounds=int(getattr(self, "_os_max_rounds", 8) or 8),
+            on_trace=self._print_os_trace,
+            tool_reasoning_effort=chosen_effort,
+            show_thinking=bool(getattr(self, "_show_thinking", False)),
         )
         if not auto_approve:
             self._os_session = session
@@ -127,7 +135,9 @@ class OSCommandsMixin:
             sys.stdout.write(delta)
             sys.stdout.flush()
 
-        use_stream = bool(getattr(self, "stream_responses", True)) and session._is_openai()
+        use_stream = bool(getattr(self, "stream_responses", True)) and (
+            session._is_openai() or session._is_remote_tool_capable()
+        )
         result = session.run_turn(request_text, on_token=_on_token if use_stream else None)
         elapsed_ms = int((time.perf_counter() - t0) * 1000)
         if streamed["any"]:
@@ -141,9 +151,10 @@ class OSCommandsMixin:
         if show_cache and result.input_tokens > 0:
             pct = int(round(100.0 * result.cached_tokens / result.input_tokens))
             cache_txt = f" | Cache: {pct}%"
+        comp_txt = " | ↻ Auto-compacted" if getattr(result, "auto_compacted", False) else ""
         self.console.print(
             f"\n[dim]Backend: {result.backend} | Effort: {eff_label} | Rounds: {result.rounds} "
-            f"| Tools: {len(result.trace)}{cache_txt} | {elapsed_ms}ms[/dim]"
+            f"| Tools: {len(result.trace)}{cache_txt}{comp_txt} | {elapsed_ms}ms[/dim]"
         )
 
     def _handle_unified_slash(self, line: str) -> bool:
@@ -158,9 +169,13 @@ class OSCommandsMixin:
             from node_ai.workflows.design_interview import run_interactive_design_interview
             run_interactive_design_interview(self, rest)
             return False
+        if cmd == "/plan":
+            from node_ai.workflows.plan_workflow import run_interactive_plan_workflow
+            run_interactive_plan_workflow(self, rest)
+            return False
         if cmd == "/settings":
             from repl.ui.settings_menu import run_interactive_settings_menu
-            run_interactive_settings_menu(self, rest)
+            run_interactive_settings_menu(self, rest, state_root=Path(self.config.state_dir))
             return False
         if cmd == "/tools":
             self._show_os_tools_table()
@@ -208,14 +223,18 @@ class OSCommandsMixin:
             return False
         if cmd == "/effort":
             val = rest.lower()
-            if val in {"none", "low", "medium", "high"}:
+            if val in {"none", "low", "medium", "high", "xhigh"}:
                 self._os_effort = val
                 if getattr(self, "_os_session", None):
                     self._os_session.tool_reasoning_effort = val
-                self.console.print(f"[green]✓[/green] Effort set to [cyan]{val}[/cyan].")
+                from node_ai.user_settings import load_settings, save_settings
+                st = load_settings(self.config.state_dir)
+                st["os_effort"] = val
+                save_settings(st, state_root=self.config.state_dir)
+                self.console.print(f"[green]✓[/green] Effort set to [cyan]{val}[/cyan] (persisted).")
             else:
                 cur = getattr(self, "_os_effort", "low")
-                self.console.print(f"[cyan]Current effort:[/cyan] {cur} (use: /effort none|low|medium|high)")
+                self.console.print(f"[cyan]Current effort:[/cyan] {cur} (use: /effort none|low|medium|high|xhigh)")
             return False
         if cmd == "/gate":
             target = Path(rest) if rest else PROJECT_ROOT
@@ -258,48 +277,11 @@ class OSCommandsMixin:
             self.current_mode = "nai"
             self.console.print("[dim]Returned to NAI mode (nai>).[/dim]")
             return
-        if low in {"/tools", "tools"}:
-            self._show_os_tools_table()
+        if low in {"tools", "help", "?"}:
+            self._handle_unified_slash(f"/{'help' if low != 'tools' else 'tools'}")
             return
-        if low == "/trace":
-            session = getattr(self, "_os_session", None)
-            traces = session.history_traces if session else []
-            if not traces:
-                self.console.print("[dim]No OS tool calls recorded yet in this session.[/dim]")
-                return
-            for idx, entry in enumerate(traces[-20:], 1):
-                self.console.print(
-                    f"  {idx}. [T{entry.get('tier')}] {entry.get('tool')} -> {entry.get('status')} ({entry.get('summary')})"
-                )
-            return
-        if low == "/clear":
-            if getattr(self, "_os_session", None):
-                self._os_session.clear()
-            self.console.print("[green]OS Harness session history cleared.[/green]")
-            return
-        if low.startswith("/model"):
-            rest = cmd[len("/model"):].strip()
-            self.do_model(rest)
-            self._os_session = None
-            return
-        if low.startswith("/effort"):
-            val = cmd[len("/effort"):].strip().lower()
-            if val in {"none", "low", "medium", "high"}:
-                self._os_effort = val
-                if getattr(self, "_os_session", None):
-                    self._os_session.tool_reasoning_effort = val
-                self.console.print(f"[green]✓ OS Harness reasoning effort set to '{val}'.[/green]")
-            else:
-                self.console.print(
-                    f"[yellow]Current OS effort: {getattr(self, '_os_effort', 'low')} | "
-                    "Usage: /effort none|low|medium|high[/yellow]"
-                )
-            return
-        if low in {"/help", "help", "?"}:
-            self.console.print(
-                "[cyan]os> inline commands:[/cyan] /tools | /trace | /effort <lvl> | /clear | /model <args> | exit\n"
-                "[dim]Or type any natural-language request for the OS Harness to execute.[/dim]"
-            )
+        if cmd.startswith("/"):
+            self._handle_unified_slash(cmd)
             return
         self._run_os_turn(cmd)
 

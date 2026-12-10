@@ -17,6 +17,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from dataclasses import dataclass, field
 import json
+import os
 from pathlib import Path
 import subprocess
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -34,7 +35,7 @@ from repl.graph_access import open_graph_connection
 from repl.utils.kg_tools import build_design_brief_pack, execute_readonly_kg_tool, get_node_type_counts
 
 MAX_TOOL_OUTPUT_CHARS = 6000
-MAX_ROUNDS_CAP = 8
+MAX_ROUNDS_CAP = 12
 MAX_SHELL_TIMEOUT = 30
 
 FORBIDDEN_EXTENSIONS = {".db", ".sqlite", ".sqlite3"}
@@ -643,10 +644,11 @@ class OSHarnessTurnResult:
     response_id: Optional[str] = None
     input_tokens: int = 0
     cached_tokens: int = 0
+    auto_compacted: bool = False
 
 
 class OSHarnessSession:
-    """Multi-turn conversational OS Harness supporting OpenAI Responses API & Local --jinja models."""
+    """Multi-turn conversational OS Harness supporting OpenAI Responses, NVIDIA/OpenRouter & Local models."""
 
     def __init__(
         self,
@@ -657,6 +659,7 @@ class OSHarnessSession:
         on_trace: Optional[TraceCallback] = None,
         on_token: Optional[TokenCallback] = None,
         tool_reasoning_effort: Optional[str] = "low",
+        show_thinking: bool = False,
     ):
         self.llm = llm
         self.ctx = ctx
@@ -664,6 +667,7 @@ class OSHarnessSession:
         self.on_trace = on_trace
         self.on_token = on_token
         self.tool_reasoning_effort = tool_reasoning_effort
+        self.show_thinking = bool(show_thinking)
         self.last_response_id: Optional[str] = None
         self.messages: List[Dict[str, Any]] = [{"role": "system", "content": OS_SYSTEM_PROMPT}]
         self.history_traces: List[Dict[str, Any]] = []
@@ -722,6 +726,11 @@ class OSHarnessSession:
     def _is_local(self) -> bool:
         return getattr(self.llm, "PROVIDER", "") == "local" and hasattr(self.llm, "_chat_url")
 
+    def _is_remote_tool_capable(self) -> bool:
+        return getattr(self.llm, "PROVIDER", "") in {"nvidia", "openrouter"} and isinstance(
+            getattr(self.llm, "_cfg", None), dict
+        )
+
     def run_turn(self, user_request: str, *, on_token: Optional[TokenCallback] = None) -> OSHarnessTurnResult:
         """Run one conversational OS Harness turn with autonomous multi-step tool calling."""
         if not self.llm._ensure_initialized():
@@ -734,6 +743,8 @@ class OSHarnessSession:
         token_cb = on_token if on_token is not None else self.on_token
         if self._is_openai():
             return self._run_openai_responses_turn(user_request, token_cb=token_cb)
+        if self._is_remote_tool_capable():
+            return self._run_remote_chat_turn(user_request, token_cb=token_cb)
         if self._is_local():
             return self._run_local_chat_turn(user_request)
 
@@ -873,14 +884,27 @@ class OSHarnessSession:
             self.llm.last_error = None
 
             if not tool_calls:
+                in_tok = int(getattr(self.llm, "last_input_tokens", 0) or 0)
+                cached_tok = int(getattr(self.llm, "last_cached_tokens", 0) or 0)
+                auto_compacted = False
+                try:
+                    compact_thresh = int(os.environ.get("NODE_AI_COMPACT_THRESHOLD", "0") or 0)
+                except ValueError:
+                    compact_thresh = 0
+                if compact_thresh >= 4096 and in_tok >= compact_thresh and prev_id:
+                    comp_res = self.compact()
+                    if comp_res.get("ok") and comp_res.get("response_id"):
+                        prev_id = str(comp_res["response_id"])
+                        auto_compacted = True
                 return OSHarnessTurnResult(
                     answer=text or "(No text returned by OpenAI Responses API.)",
                     trace=turn_trace,
                     backend=self.llm.display_name,
                     rounds=rounds_used,
                     response_id=prev_id,
-                    input_tokens=int(getattr(self.llm, "last_input_tokens", 0) or 0),
-                    cached_tokens=int(getattr(self.llm, "last_cached_tokens", 0) or 0),
+                    input_tokens=in_tok,
+                    cached_tokens=cached_tok,
+                    auto_compacted=auto_compacted,
                 )
 
             parsed_calls: List[Tuple[str, str, Dict[str, Any]]] = []
@@ -972,6 +996,113 @@ class OSHarnessSession:
 
         return OSHarnessTurnResult(
             answer="Reached maximum local OS tool rounds without a final response.",
+            trace=turn_trace,
+            backend=self.llm.display_name,
+            rounds=rounds_used,
+        )
+
+    def _run_remote_chat_turn(
+        self,
+        user_request: str,
+        *,
+        token_cb: Optional[TokenCallback] = None,
+    ) -> OSHarnessTurnResult:
+        """Run autonomous 22-tool OS Harness loop over NVIDIA NIM / OpenRouter Chat Completions."""
+        from repl.assistants.remote_assistant import _NVIDIA_EFFORT_MODELS, _NVIDIA_THINKING_MODELS
+
+        cfg = self.llm._cfg
+        api_key = next((os.environ.get(var) for var in cfg["env_vars"] if os.environ.get(var)), "")
+        if not api_key:
+            return OSHarnessTurnResult(
+                answer=f"{cfg['label']} is missing API credentials ({'/'.join(cfg['env_vars'])}).",
+                backend=self.llm.display_name,
+            )
+
+        turn_trace: List[Dict[str, Any]] = []
+        tools = chat_tool_schemas()
+        self.messages.append({"role": "user", "content": f"[Active KG: {self.ctx.db_path.name}]\n{user_request}"})
+        if len(self.messages) > 28:
+            self.messages = [self.messages[0]] + self.messages[-24:]
+
+        headers = {
+            "Accept": "application/json",
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+        }
+        opener = getattr(self.llm, "_opener", None) or provider_common.default_opener()
+        rounds_used = 0
+        for round_idx in range(1, self.max_rounds + 1):
+            rounds_used = round_idx
+            payload: Dict[str, Any] = {
+                "model": self.llm.MODEL,
+                "messages": self.messages,
+                "tools": tools,
+                "tool_choice": "auto",
+                "max_tokens": min(int(getattr(self.llm, "MAX_TOKENS", 16384)), 16384),
+                "temperature": 0.6 if self.llm.MODEL in _NVIDIA_THINKING_MODELS else 0.25,
+                "stream": False,
+            }
+            if self.llm.MODEL in _NVIDIA_THINKING_MODELS:
+                payload["chat_template_kwargs"] = {"enable_thinking": True}
+                payload["parallel_tool_calls"] = True
+            elif self.llm.MODEL in _NVIDIA_EFFORT_MODELS:
+                eff = self.tool_reasoning_effort or getattr(self.llm, "reasoning_effort", "low")
+                if eff and eff != "none":
+                    payload["reasoning_effort"] = eff
+
+            req = urllib.request.Request(
+                cfg["chat_url"],
+                data=json.dumps(payload, ensure_ascii=True, separators=(",", ":")).encode("utf-8"),
+                headers=headers,
+                method="POST",
+            )
+            with opener.open(req, timeout=float(getattr(self.llm, "TIMEOUT_SECONDS", 180.0))) as resp:
+                raw = resp.read(4_194_304)
+            data = json.loads(raw.decode("utf-8"))
+            usage = data.get("usage") or {}
+            in_tok = int(usage.get("prompt_tokens") or 0)
+            out_tok = int(usage.get("completion_tokens") or 0)
+            self.llm.total_input_tokens += in_tok
+            self.llm.total_output_tokens += out_tok
+            self.llm.live_verified = True
+            self.llm.last_error = None
+
+            msg = (data.get("choices") or [{}])[0].get("message") or {}
+            tool_calls = msg.get("tool_calls") or []
+            if not tool_calls:
+                reasoning = (msg.get("reasoning_content") or "").strip()
+                answer = (msg.get("content") or "").strip() or "(No text returned by remote model.)"
+                self.messages.append({"role": "assistant", "content": answer})
+                if token_cb is not None:
+                    if self.show_thinking and reasoning:
+                        token_cb(f"[thinking]\n{reasoning}\n[/thinking]\n\n")
+                    token_cb(answer)
+                return OSHarnessTurnResult(
+                    answer=answer,
+                    trace=turn_trace,
+                    backend=self.llm.display_name,
+                    rounds=rounds_used,
+                    input_tokens=in_tok,
+                )
+
+            self.messages.append(msg)
+            parsed_calls: List[Tuple[str, str, Dict[str, Any]]] = []
+            for call in tool_calls:
+                call_id = str(call.get("id") or "call_0")
+                fn = call.get("function") or {}
+                fn_name = str(fn.get("name") or "")
+                raw_args = fn.get("arguments") or "{}"
+                try:
+                    parsed_args = json.loads(raw_args) if isinstance(raw_args, str) else dict(raw_args)
+                except (ValueError, TypeError):
+                    parsed_args = {}
+                parsed_calls.append((call_id, fn_name, parsed_args))
+
+            for cid, out_json in self._execute_tool_batch(parsed_calls, turn_trace):
+                self.messages.append({"role": "tool", "tool_call_id": cid, "content": out_json})
+
+        return OSHarnessTurnResult(
+            answer="Reached maximum remote OS tool rounds without a final response.",
             trace=turn_trace,
             backend=self.llm.display_name,
             rounds=rounds_used,

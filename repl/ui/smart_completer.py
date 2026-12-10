@@ -8,15 +8,16 @@ from prompt_toolkit.completion import Completer, Completion
 from prompt_toolkit.document import Document
 
 SLASH_COMMANDS: Dict[str, str] = {
-    "/design": "Luna (xhigh) 4-7Q interview -> Terra KG plan -> build + gate",
-    "/settings": "Interactive visual settings menu (cache, compaction, background, models)",
+    "/plan": "Universal 4-Q A/B/C/D Plan Mode on ANY active KG -> Plan -> Build",
+    "/design": "Frontend specialist 4-Q interview -> Terra KG plan -> build + gate",
+    "/settings": "Interactive visual settings menu (show | set <k> <v> | reset)",
     "/tools": "List all 22 OS Harness tools & permission tiers",
     "/trace": "Show recent OS Harness tool calls",
     "/clear": "Clear conversational OS Harness history",
     "/compact": "Compact server-side OpenAI Responses context (saves tokens)",
     "/use": "Switch active Knowledge Graph (.db)",
-    "/model": "Switch LLM provider or local GGUF alias",
-    "/effort": "Set GPT-6-Luna reasoning effort (none|low|medium|high)",
+    "/model": "Switch & persist active LLM (e.g. /model kimi, /model terra)",
+    "/effort": "Set reasoning effort (none|low|medium|high|xhigh)",
     "/viz": "Generate interactive 2D/3D KG visualization",
     "/gate": "Run frontend_gate_check quality audit on a directory",
     "/stats": "Show active KG node/edge counts & top types",
@@ -26,15 +27,17 @@ SLASH_COMMANDS: Dict[str, str] = {
 }
 
 MODEL_CANDIDATES: Tuple[Tuple[str, str], ...] = (
-    ("openai luna", "OpenAI gpt-6-luna (default reasoning + tools)"),
-    ("openai terra", "OpenAI gpt-6.1-terra (deep architectural planner)"),
-    ("openai sol", "OpenAI gpt-5.6-sol (fast balanced cloud)"),
-    ("openai astra", "OpenAI gpt-6-astra (flagship reasoning)"),
-    ("nvidia kimi", "NVIDIA NIM moonshotai/kimi-k3.1-pro (reasoning_effort)"),
-    ("nvidia nemotron-ultra", "NVIDIA NIM nemotron-3-ultra-550b-a55b (550B thinking)"),
-    ("nvidia nemotron-super", "NVIDIA NIM nemotron-3.5-super-vl-120b-a12b (120B VL + tools)"),
-    ("nvidia minimax", "NVIDIA NIM minimaxai/minimax-m3.1-flash (fast 16K)"),
-    ("local", "Local RTX 3060 llama-swap (127.0.0.1:8090)"),
+    ("luna", "OpenAI gpt-6-luna (default reasoning + tools)"),
+    ("terra", "OpenAI gpt-6.1-terra (deep architectural planner)"),
+    ("sol", "OpenAI gpt-5.6-sol (fast balanced cloud)"),
+    ("astra", "OpenAI gpt-6-astra (flagship reasoning)"),
+    ("kimi", "NVIDIA NIM moonshotai/kimi-k3.1-pro (reasoning_effort + 22 tools)"),
+    ("nemotron-ultra", "NVIDIA NIM nemotron-3-ultra-550b-a55b (550B thinking + 22 tools)"),
+    ("nemotron-super", "NVIDIA NIM nemotron-3.5-super-vl-120b-a12b (120B VL + 22 tools)"),
+    ("minimax", "NVIDIA NIM minimaxai/minimax-m3.1-flash (fast 16K + 22 tools)"),
+    ("openai luna", "OpenAI gpt-6-luna (explicit provider)"),
+    ("openai terra", "OpenAI gpt-6.1-terra (explicit provider)"),
+    ("nvidia kimi", "NVIDIA NIM moonshotai/kimi-k3.1-pro"),
     ("local llama31-8b-q4", "4.65 GB · Zero-swap OS Harness tool-calling"),
     ("local minicpm5-15b", "8.49 GB · MoE 512K deep reasoning & coding"),
     ("local qwen35-router", "2.71 GB · Fast zero-swap intent router"),
@@ -53,7 +56,8 @@ EFFORT_CANDIDATES: Tuple[Tuple[str, str], ...] = (
     ("none", "Fastest · zero reasoning tokens"),
     ("low", "Fast · recommended for tool-calling rounds"),
     ("medium", "Balanced · deeper synthesis & design"),
-    ("high", "Maximum depth · slowest"),
+    ("high", "Deep architectural reasoning"),
+    ("xhigh", "Maximum depth · interview & flagship planning"),
 )
 
 COMMAND_FLAGS: Dict[str, Tuple[Tuple[str, str], ...]] = {

@@ -47,7 +47,7 @@ def test_smart_completer_slash_commands_and_context_args():
 
     # 4. `/effort ` completes effort levels
     effs = _complete(comp, "/effort ")
-    assert {c.text for c in effs} == {"none", "low", "medium", "high"}
+    assert {c.text for c in effs} == {"none", "low", "medium", "high", "xhigh"}
 
     # 5. Inline `@` mention mid-sentence completes active KG nodes & files
     mentions = _complete(comp, "design a dashboard using @swiss")

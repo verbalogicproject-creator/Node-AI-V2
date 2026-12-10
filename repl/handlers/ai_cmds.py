@@ -363,9 +363,15 @@ Output the code in a markdown code block with the appropriate language tag."""
             return
 
         parts = raw_args.split()
-        if len(parts) < 2:
-            self.console.print("[red]Usage: model <openai|effort|claude|gemini> <value>[/red]")
-            self.console.print("[dim]Examples: model openai luna | model effort medium | model claude haiku[/dim]")
+        if len(parts) == 1:
+            from node_ai.model_resolver import apply_model_selection
+            switched = apply_model_selection(self, parts[0], persist=True)
+            if switched is not None:
+                prov, new_model = switched
+                self.console.print(f"[green]✓ Active model switched to {prov}:{new_model}[/green] [dim](persisted)[/dim]")
+                return
+            self.console.print("[red]Usage: model <alias>  OR  model <openai|effort|local|nvidia|openrouter|claude|gemini> <value>[/red]")
+            self.console.print("[dim]Aliases: luna, terra, sol, astra, kimi, nemotron-ultra, nemotron-super, minimax, llama31-8b-q4, minicpm5-15b[/dim]")
             return
 
         provider = parts[0].lower()
@@ -395,7 +401,9 @@ Output the code in a markdown code block with the appropriate language tag."""
             self.llm = self.openai
             if hasattr(self, "multi_ai_planner") and self.multi_ai_planner is not None:
                 self.multi_ai_planner.claude = self.llm
-            self.console.print(f"[green]Primary LLM set to OpenAI: {new_model} (effort={self.openai.reasoning_effort})[/green]")
+            from node_ai.model_resolver import persist_active_model
+            persist_active_model(self, "openai", new_model)
+            self.console.print(f"[green]Primary LLM set to OpenAI: {new_model} (effort={self.openai.reasoning_effort})[/green] [dim](persisted)[/dim]")
             if old_model != new_model:
                 self.console.print(f"[dim]{old_model} → {new_model}[/dim]")
             return
@@ -411,7 +419,9 @@ Output the code in a markdown code block with the appropriate language tag."""
             self.llm = self.haiku
             if hasattr(self, "multi_ai_planner") and self.multi_ai_planner is not None:
                 self.multi_ai_planner.claude = self.llm
-            self.console.print(f"[green]Primary LLM switched to Claude: {value_lower}[/green]")
+            from node_ai.model_resolver import persist_active_model
+            persist_active_model(self, "claude", self.haiku.MODEL)
+            self.console.print(f"[green]Primary LLM switched to Claude: {value_lower}[/green] [dim](persisted)[/dim]")
             self.console.print(f"[dim]{old_model} → {self.haiku.MODEL}[/dim]")
 
             if value_lower == "opus":
@@ -445,7 +455,9 @@ Output the code in a markdown code block with the appropriate language tag."""
             self.llm = self.local_llm
             if hasattr(self, "multi_ai_planner") and self.multi_ai_planner is not None:
                 self.multi_ai_planner.claude = self.llm
-            self.console.print(f"[green]Primary LLM switched to Local GGUF: {new_model} ({self.local_llm.endpoint})[/green]")
+            from node_ai.model_resolver import persist_active_model
+            persist_active_model(self, "local", new_model)
+            self.console.print(f"[green]Primary LLM switched to Local GGUF: {new_model} ({self.local_llm.endpoint})[/green] [dim](persisted)[/dim]")
             if value_lower in LOCAL_MODEL_ALIASES:
                 self.console.print(f"[dim]{LOCAL_MODEL_ALIASES[value_lower]['role']}[/dim]")
             elif old_model != new_model:
@@ -462,7 +474,9 @@ Output the code in a markdown code block with the appropriate language tag."""
             self.llm = target_llm
             if hasattr(self, "multi_ai_planner") and self.multi_ai_planner is not None:
                 self.multi_ai_planner.claude = self.llm
-            self.console.print(f"[green]Primary LLM switched to {target_llm.display_name}[/green]")
+            from node_ai.model_resolver import persist_active_model
+            persist_active_model(self, provider, new_model)
+            self.console.print(f"[green]Primary LLM switched to {target_llm.display_name}[/green] [dim](persisted)[/dim]")
             if old_model != new_model:
                 self.console.print(f"[dim]{old_model} → {new_model}[/dim]")
             return
