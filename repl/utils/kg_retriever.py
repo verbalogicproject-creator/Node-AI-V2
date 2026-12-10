@@ -146,6 +146,9 @@ def build_fts5_index(db_path: str | Path, state_dir: str | Path) -> Dict[str, An
             [("source_db", str(resolved_db)), ("doc_count", str(len(rows))), ("engine", "fts5-bm25")],
         )
         conn.commit()
+        # Finalize WAL checkpoint so subsequent ?mode=ro reads succeed cleanly on Windows
+        conn.execute("PRAGMA wal_checkpoint(TRUNCATE);")
+        conn.execute("PRAGMA journal_mode=DELETE;")
     return {"index_path": str(out_db), "docs": len(rows), "engine": "fts5-bm25"}
 
 

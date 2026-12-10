@@ -67,6 +67,15 @@ PLANNER_SYSTEM_PROMPT = (
 )
 
 
+def _is_llm_error_text(text: str) -> bool:
+    clean = (text or "").strip().lower()
+    if not clean:
+        return True
+    return (
+        clean.startswith("openai (") and ("request failed:" in clean or "setup failed:" in clean)
+    ) or clean.startswith("error:")
+
+
 def _slug(text: str) -> str:
     return re.sub(r"[^a-z0-9_]+", "_", (text or "").strip().lower()).strip("_")[:48] or "design"
 
@@ -253,6 +262,16 @@ class DesignInterviewRunner:
             f"{json.dumps(refreshed_pack, ensure_ascii=False)[:6500]}"
         )
         plan_md = self._call_llm(self._get_planner_llm(), prompt, system=context_blob, max_tokens=4000)
+        if _is_llm_error_text(plan_md):
+            return {
+                "ok": False,
+                "error": plan_md.strip(),
+                "plan_path": None,
+                "planner_model": self.config.planner_model,
+                "planner_effort": self.config.planner_effort,
+                "plan_markdown": "",
+            }
+
         self.state.plan_markdown = plan_md
 
         plans_dir = self.config.state_dir / "plans"
@@ -263,6 +282,7 @@ class DesignInterviewRunner:
         plan_path.write_text(plan_md, encoding="utf-8")
         self.state.plan_path = plan_path
         return {
+            "ok": True,
             "plan_path": str(plan_path),
             "planner_model": self.config.planner_model,
             "planner_effort": self.config.planner_effort,
@@ -415,13 +435,29 @@ def run_interactive_design_interview(repl: Any, raw_args: str) -> None:
         reply = runner.answer_turn(ans)
         repl.console.print(Markdown(reply))
 
-    # Stage 2: Terra step-by-step plan
+    # Stage 2: Terra step-by-step plan (with retry / Luna-high fallback on network/model failure)
     refinement = ""
     while True:
         repl.console.print(
             f"\n[bold cyan]Stage 2 — Generating KG-Grounded Plan with {cfg.planner_model} (effort={cfg.planner_effort})...[/bold cyan]"
         )
         plan_res = runner.generate_plan(refinement_note=refinement)
+        if not plan_res.get("ok", True):
+            repl.console.print(f"[red]Planner error:[/red] {plan_res.get('error', 'unknown error')}")
+            try:
+                fb = input("Planner failed — [R]etry / [F]allback to gpt-6-luna (high) / [C]ancel: ").strip().lower()
+            except (EOFError, KeyboardInterrupt):
+                return
+            if fb in {"f", "fallback"}:
+                cfg.planner_model = "gpt-6-luna"
+                runner._planner_llm = None
+                continue
+            if fb in {"r", "retry"}:
+                runner._planner_llm = None
+                continue
+            repl.console.print("[yellow]Design plan cancelled.[/yellow]")
+            return
+
         repl.console.print(Markdown(plan_res["plan_markdown"]))
         repl.console.print(f"\n[green]✓[/green] Plan saved to [cyan]{plan_res['plan_path']}[/cyan]")
 
@@ -457,11 +493,14 @@ def run_interactive_design_interview(repl: Any, raw_args: str) -> None:
     res = runner.execute_plan(out_dir, approval_callback=_approve, on_trace=getattr(repl, "_print_os_trace", None))
     repl.console.print(Markdown(res["answer"]))
     gate = res["gate"]
-    badge = "[green]PASS[/green]" if gate.get("ok") else "[red]FAIL[/red]"
-    repl.console.print(
-        f"\n[bold]Frontend Quality Gate:[/bold] {badge} · "
-        f"{gate.get('files_scanned', 0)} files · {gate.get('fail_count', 0)} fail, {gate.get('warn_count', 0)} warn"
-    )
+    if gate.get("files_scanned", 0) == 0:
+        repl.console.print("\n[bold]Frontend Quality Gate:[/bold] [yellow]SKIPPED[/yellow] · 0 files written")
+    else:
+        badge = "[green]PASS[/green]" if gate.get("ok") else "[red]FAIL[/red]"
+        repl.console.print(
+            f"\n[bold]Frontend Quality Gate:[/bold] {badge} · "
+            f"{gate.get('files_scanned', 0)} files · {gate.get('fail_count', 0)} fail, {gate.get('warn_count', 0)} warn"
+        )
     for f in (gate.get("findings") or [])[:12]:
         col = "red" if f["severity"] == "fail" else "yellow"
         repl.console.print(f"  [{col}][{f['rule']}][/{col}] {f['file']}: {f['detail']}")
