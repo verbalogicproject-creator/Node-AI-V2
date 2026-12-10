@@ -137,7 +137,8 @@ class OSCommandsMixin:
             self.console.print()
             self.console.print(Markdown(result.answer))
         cache_txt = ""
-        if result.input_tokens > 0:
+        show_cache = bool(getattr(self, "_user_settings", {}).get("show_cache_telemetry", True))
+        if show_cache and result.input_tokens > 0:
             pct = int(round(100.0 * result.cached_tokens / result.input_tokens))
             cache_txt = f" | Cache: {pct}%"
         self.console.print(
@@ -156,6 +157,10 @@ class OSCommandsMixin:
         if cmd == "/design":
             from node_ai.workflows.design_interview import run_interactive_design_interview
             run_interactive_design_interview(self, rest)
+            return False
+        if cmd == "/settings":
+            from repl.ui.settings_menu import run_interactive_settings_menu
+            run_interactive_settings_menu(self, rest)
             return False
         if cmd == "/tools":
             self._show_os_tools_table()

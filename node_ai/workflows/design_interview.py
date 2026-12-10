@@ -237,6 +237,7 @@ class DesignInterviewConfig:
     min_questions: int = 4
     max_questions: int = 7
     background_plan: bool = False
+    cross_stage_cache: bool = True
     output_dir: Optional[Path] = None
 
 
@@ -478,7 +479,9 @@ class DesignInterviewRunner:
         # Preserve Stage-1 KV cache when planner uses the same OpenAI model as interviewer
         chain_prev_id = (
             self.state.interview_response_id
-            if self.config.planner_model == self.config.interview_model and self.state.interview_response_id
+            if self.config.cross_stage_cache
+            and self.config.planner_model == self.config.interview_model
+            and self.state.interview_response_id
             else None
         )
         llm = self._get_planner_llm()
@@ -585,22 +588,24 @@ class DesignInterviewRunner:
         }
 
 
-def parse_design_args(raw_args: str) -> Dict[str, Any]:
-    """Parse `/design [--from-transcript <file>] [--interviewer <m>] [--interview-effort <e>] [--planner <m>] [--planner-effort <e>] [--builder <m>] [--builder-effort <e>] [--no-picker] [--out <dir>] <idea>`."""
+def parse_design_args(raw_args: str, *, saved_settings: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Parse `/design [--from-transcript <file>] [--interviewer <m>] [--interview-effort <e>] [--planner <m>] [--planner-effort <e>] [--builder <m>] [--builder-effort <e>] [--background] [--no-picker] [--out <dir>] <idea>`."""
     try:
         tokens = shlex.split(raw_args)
     except ValueError:
         tokens = raw_args.split()
+    s = saved_settings or {}
     opts: Dict[str, Any] = {
-        "interview_model": "gpt-6-luna",
-        "interview_effort": "xhigh",
-        "planner_model": "gpt-6.1-terra",
-        "planner_effort": "high",
-        "builder_model": "gpt-6-luna",
-        "builder_effort": "medium",
+        "interview_model": str(s.get("design_interviewer_model") or "gpt-6-luna"),
+        "interview_effort": str(s.get("design_interviewer_effort") or "xhigh"),
+        "planner_model": str(s.get("design_planner_model") or "gpt-6.1-terra"),
+        "planner_effort": str(s.get("design_planner_effort") or "high"),
+        "builder_model": str(s.get("design_builder_model") or "gpt-6-luna"),
+        "builder_effort": str(s.get("design_builder_effort") or "medium"),
         "output_dir": None,
         "from_transcript": None,
-        "background_plan": False,
+        "background_plan": bool(s.get("design_background_mode", False)),
+        "cross_stage_cache": bool(s.get("design_cross_stage_cache", True)),
         "no_picker": False,
         "explicit_flags": False,
         "idea_parts": [],
@@ -740,7 +745,9 @@ def _collect_batch_answers(repl: Any, questions: List[Dict[str, Any]]) -> Option
 
 def run_interactive_design_interview(repl: Any, raw_args: str) -> None:
     """Interactive Antigravity/Claude-Code REPL entrypoint for `/design <idea>` or `/design --from-transcript <file>`."""
-    opts = parse_design_args(raw_args)
+    from node_ai.user_settings import load_settings
+    saved = getattr(repl, "_user_settings", None) or load_settings()
+    opts = parse_design_args(raw_args, saved_settings=saved)
     transcript_file: Optional[Path] = opts["from_transcript"]
     idea = opts["idea"]
 
@@ -779,6 +786,7 @@ def run_interactive_design_interview(repl: Any, raw_args: str) -> None:
         builder_model=opts["builder_model"],
         builder_effort=opts["builder_effort"],
         background_plan=opts["background_plan"],
+        cross_stage_cache=opts["cross_stage_cache"],
         output_dir=opts["output_dir"],
     )
 

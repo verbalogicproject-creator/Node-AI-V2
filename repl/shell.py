@@ -166,6 +166,12 @@ class NodeAIREPL(
         self._os_effort = "low"
         self._cached_node_count = None
         self._autocomplete_nodes = []
+        self._user_settings = {}
+        try:
+            from node_ai.user_settings import apply_settings_to_runtime, load_settings
+            apply_settings_to_runtime(load_settings(), repl=self)
+        except Exception:
+            pass
 
         # Context-aware fuzzy smart completer (`/slash`, `use <kg>`, `/model`, `@node`, `@file`)
         self.completer = NodeAISmartCompleter(

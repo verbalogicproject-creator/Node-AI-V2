@@ -9,6 +9,7 @@ from prompt_toolkit.document import Document
 
 SLASH_COMMANDS: Dict[str, str] = {
     "/design": "Luna (xhigh) 4-7Q interview -> Terra KG plan -> build + gate",
+    "/settings": "Interactive visual settings menu (cache, compaction, background, models)",
     "/tools": "List all 22 OS Harness tools & permission tiers",
     "/trace": "Show recent OS Harness tool calls",
     "/clear": "Clear conversational OS Harness history",
@@ -213,6 +214,13 @@ class NodeAISmartCompleter(Completer):
             if cmd == "/effort":
                 yield from self._yield_scored(
                     EFFORT_CANDIDATES,
+                    arg,
+                    start_position=-len(arg),
+                )
+                return
+            if cmd == "/settings":
+                yield from self._yield_scored(
+                    (("show", "Display current settings panel"), ("reset", "Restore all defaults")),
                     arg,
                     start_position=-len(arg),
                 )
