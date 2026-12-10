@@ -103,6 +103,15 @@ class _Policy:
 
 _READ = "read-only"
 _POLICIES = {
+    **{route: _Policy(effect, False, "Explicit engineering command.")
+       for route,effect in (
+          ("self.build","local-file-write"),("self.query",_READ),("self.status",_READ),("self.coverage",_READ),("self.conflicts",_READ),
+          ("patch.propose","local-file-write"),("patch.show",_READ),("patch.apply","local-file-write"),("patch.undo","local-file-write"),
+          ("image.add","database-change"),("image.list",_READ),("image.doctor",_READ),("image.setup","local-file-write"),("image.generate","local-file-write"),("image.edit","local-file-write"))},
+    "impact": _Policy("local-file-write", False, "Preparing the workspace impact index requires an explicit command."),
+    **{"bridges." + action: _Policy("database-change" if action in {"accept", "reject"} else _READ, False,
+                                     "Bridge review uses an explicit workspace command.")
+       for action in ("list", "show", "accept", "reject")},
     "query": _Policy(_READ, True, "Search the active graph.", ("text", "limit"), ("text",)),
     "studio.status": _Policy(_READ, True, "Inspect Studio capability status."),
     "studio.graphs": _Policy(_READ, True, "List graph sources and compatibility."),

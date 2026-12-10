@@ -7,6 +7,10 @@
 
 ---
 
+## Engineering workflow update
+
+The working tree extends the snapshot baseline with evidence-backed plans, Python and TypeScript impact analysis, context inspection, reviewed cross-KG bridges, and resumable builds. Workspace and graph root options enable two additional read-only MCP tools. The original MCP registry contains five tools. Use the engineering workflow manual for installation, command examples, evaluation receipts, and current limits. [Engineering workflows](docs/engineering-workflows.md)
+
 ## 1. Mission & System Overview
 
 **Node-AI-V2** is a **KG-RAG-native AI agent harness** (Antigravity / Claude-Code / Codex style) built around:
@@ -50,7 +54,7 @@ D:\RAG-pipeline\Node-AI-V2\
 │   ├── memory_store.py              # SQLite WAL governed memory + anti-convergence guard (>1500 char HTML reject)
 │   ├── atlas_bridge.py              # Read-only .atlas/context & docs/atlas/*.md bridge
 │   ├── runtime_registry.py          # Registry with declared_sha256 for llama-swap.yaml
-│   ├── mcp_server.py                # Minimal MCP server (currently 4 tools; candidate for 22-tool expansion)
+│   ├── mcp_server.py                # Minimal MCP server (5 base tools plus 2 root-scoped tools)
 │   ├── providers/                   # Stdlib HTTP adapters (common.py KeepAliveOpener, openai, nvidia, openrouter, gemini)
 │   └── workflows/
 │       ├── plan_workflow.py         # Universal /plan (GeneralPlanRunner) for ANY active KG + Atlas context
@@ -144,9 +148,26 @@ Remove-Item -Recurse -Force -ErrorAction SilentlyContinue .pytest_tmp_run
 
 ---
 
-## 8. High-Value Next Steps
+## 8. Original snapshot proposals (historical)
 
 1. **Live Smoke Test** of `/settings`, `/model kimi` (22-tool NVIDIA NIM), `/plan <goal>` on `unified-kg.db`, and `--background` with `gpt-6.1-terra`.
 2. **Expand `node_ai/mcp_server.py`** from 4 tools to the full 22-tool OS Harness bus so external clients (Claude Code / Codex / Antigravity) can invoke `design_brief_pack`, `frontend_gate_check`, `memory_recall`, and `viz_generate`.
 3. **Install `llama-swap.exe`** on Windows PATH to run the 8.55 GB zero-swap RTX 3060 compact group (`llama31-8b-q4` + `qwen35-router` + `qwen3-embed` + `bge-reranker-v2`) live on `127.0.0.1:8090`.
 4. **Iterate on User's Scaffolded Site** in `D:\RAG-pipeline\Node-AI-V2\scaffold_dev_blog_portfolio_for_a_rag_kg_rag_python_ts_sq\`.
+
+
+## Home graph, reviewed changes, and local diffusion
+
+The generated home graph is published by `node-ai self build` and queried
+independently with `/self`. It indexes command policies, settings menus, OS
+tools, model profiles, observed installation state and verification receipts.
+`/diff` and `/undo` use durable change records. `/timeline`, `/workspace`,
+`/steer` and `/cancel` expose durable build state and controls.
+
+`node-ai image add GGUF` registers a local checkpoint by reference. Select
+a compatible recipe and companions to render. The built-in Klein and Qwen
+profiles carry candidate preview/final settings and prompt examples. On December 10, 2026 both built-in models rendered a 256 x 256 image natively on
+the Windows RTX 3060 workstation with sd-cli commit 1f84309 and seed 42. Klein used
+4 steps at CFG 1 and Qwen used 20 steps at CFG 6. Both models subsequently produced 768-square previews and 1024-square finals on the same GPU.
+Reference editing still needs separate qualification.
+See [engineering workflows](docs/engineering-workflows.md) for command examples.

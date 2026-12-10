@@ -186,7 +186,7 @@ def apply_settings_to_runtime(
                 except Exception:
                     pass
             def_kg = str(settings.get("default_kg") or "").strip()
-            if def_kg and hasattr(repl, "do_use"):
+            if def_kg and not os.environ.get("NLKE_NODE_AI_DB") and hasattr(repl, "do_use"):
                 try:
                     repl.do_use(def_kg)
                 except Exception:

@@ -35,7 +35,7 @@ class AICommandsMixin:
 
     def _chat_and_render(self, llm, prompt: str, kg_context: str, *, mode: str = "chat", header: str = "") -> str:
         """Render LLM response with optional live SSE streaming in TTY sessions."""
-        use_stream = bool(getattr(self, "stream_responses", False)) and callable(getattr(llm, "chat_stream", None))
+        use_stream = self.console.is_terminal and bool(getattr(self, "stream_responses", False)) and callable(getattr(llm, "chat_stream", None))
         if header:
             self.console.print(header)
         if use_stream:

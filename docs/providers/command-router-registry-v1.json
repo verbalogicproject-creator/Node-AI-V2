@@ -1,6 +1,225 @@
 {
   "commands": [
     {
+      "id": "self.query",
+      "cli_prefix": [
+        "self",
+        "query"
+      ],
+      "effect": "read-only",
+      "enabled": false,
+      "description": "Explicit engineering command.",
+      "arguments": []
+    },
+    {
+      "id": "self.build",
+      "cli_prefix": [
+        "self",
+        "build"
+      ],
+      "effect": "local-file-write",
+      "enabled": false,
+      "description": "Explicit engineering command.",
+      "arguments": []
+    },
+    {
+      "id": "self.status",
+      "cli_prefix": [
+        "self",
+        "status"
+      ],
+      "effect": "read-only",
+      "enabled": false,
+      "description": "Explicit engineering command.",
+      "arguments": []
+    },
+    {
+      "id": "self.coverage",
+      "cli_prefix": [
+        "self",
+        "coverage"
+      ],
+      "effect": "read-only",
+      "enabled": false,
+      "description": "Explicit engineering command.",
+      "arguments": []
+    },
+    {
+      "id": "self.conflicts",
+      "cli_prefix": [
+        "self",
+        "conflicts"
+      ],
+      "effect": "read-only",
+      "enabled": false,
+      "description": "Explicit engineering command.",
+      "arguments": []
+    },
+    {
+      "id": "patch.propose",
+      "cli_prefix": [
+        "patch",
+        "propose"
+      ],
+      "effect": "local-file-write",
+      "enabled": false,
+      "description": "Explicit engineering command.",
+      "arguments": []
+    },
+    {
+      "id": "patch.show",
+      "cli_prefix": [
+        "patch",
+        "show"
+      ],
+      "effect": "read-only",
+      "enabled": false,
+      "description": "Explicit engineering command.",
+      "arguments": []
+    },
+    {
+      "id": "patch.apply",
+      "cli_prefix": [
+        "patch",
+        "apply"
+      ],
+      "effect": "local-file-write",
+      "enabled": false,
+      "description": "Explicit engineering command.",
+      "arguments": []
+    },
+    {
+      "id": "patch.undo",
+      "cli_prefix": [
+        "patch",
+        "undo"
+      ],
+      "effect": "local-file-write",
+      "enabled": false,
+      "description": "Explicit engineering command.",
+      "arguments": []
+    },
+    {
+      "id": "image.doctor",
+      "cli_prefix": [
+        "image",
+        "doctor"
+      ],
+      "effect": "read-only",
+      "enabled": false,
+      "description": "Explicit engineering command.",
+      "arguments": []
+    },
+    {
+      "id": "image.setup",
+      "cli_prefix": [
+        "image",
+        "setup"
+      ],
+      "effect": "local-file-write",
+      "enabled": false,
+      "description": "Explicit engineering command.",
+      "arguments": []
+    },
+    {
+      "id": "image.generate",
+      "cli_prefix": [
+        "image",
+        "generate"
+      ],
+      "effect": "local-file-write",
+      "enabled": false,
+      "description": "Explicit engineering command.",
+      "arguments": []
+    },
+    {
+      "id": "image.edit",
+      "cli_prefix": [
+        "image",
+        "edit"
+      ],
+      "effect": "local-file-write",
+      "enabled": false,
+      "description": "Explicit engineering command.",
+      "arguments": []
+    },
+    {
+      "id": "image.add",
+      "cli_prefix": [
+        "image",
+        "add"
+      ],
+      "effect": "database-change",
+      "enabled": false,
+      "description": "Explicit engineering command.",
+      "arguments": []
+    },
+    {
+      "id": "image.list",
+      "cli_prefix": [
+        "image",
+        "list"
+      ],
+      "effect": "read-only",
+      "enabled": false,
+      "description": "Explicit engineering command.",
+      "arguments": []
+    },
+    {
+      "id": "impact",
+      "cli_prefix": [
+        "impact"
+      ],
+      "effect": "local-file-write",
+      "enabled": false,
+      "description": "Preparing the workspace impact index requires an explicit command.",
+      "arguments": []
+    },
+    {
+      "id": "bridges.list",
+      "cli_prefix": [
+        "bridges",
+        "list"
+      ],
+      "effect": "read-only",
+      "enabled": false,
+      "description": "Bridge review uses an explicit workspace command.",
+      "arguments": []
+    },
+    {
+      "id": "bridges.show",
+      "cli_prefix": [
+        "bridges",
+        "show"
+      ],
+      "effect": "read-only",
+      "enabled": false,
+      "description": "Bridge review uses an explicit workspace command.",
+      "arguments": []
+    },
+    {
+      "id": "bridges.accept",
+      "cli_prefix": [
+        "bridges",
+        "accept"
+      ],
+      "effect": "database-change",
+      "enabled": false,
+      "description": "Bridge review uses an explicit workspace command.",
+      "arguments": []
+    },
+    {
+      "id": "bridges.reject",
+      "cli_prefix": [
+        "bridges",
+        "reject"
+      ],
+      "effect": "database-change",
+      "enabled": false,
+      "description": "Bridge review uses an explicit workspace command.",
+      "arguments": []
+    },
+    {
       "id": "query",
       "cli_prefix": [
         "query"

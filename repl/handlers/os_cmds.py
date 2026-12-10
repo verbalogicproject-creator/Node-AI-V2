@@ -28,6 +28,9 @@ class OSCommandsMixin:
                 return False
             if auto_approve:
                 return True
+            if "proposal" in _args:
+                from node_ai.engineering_ui import review
+                return review(self, _args["proposal"])
             self.console.print(
                 Panel(
                     f"[bold yellow]Tier-3 Approval Required[/bold yellow]\n"
@@ -51,8 +54,8 @@ class OSCommandsMixin:
             db_path=Path(self.config.db_path),
             state_dir=runtime_state_dir(),
             kg_root=get_kg_paths().kg_root,
-            workspace_root=PROJECT_ROOT,
-            approval_callback=_approve,
+            workspace_root=Path.cwd(),
+            approval_callback=_approve, on_output=lambda text: self.console.print(text, end="", markup=False, highlight=False),
             on_switch_kg=_on_switch,
             local_router=getattr(self, "local_router", None),
         )
@@ -138,6 +141,12 @@ class OSCommandsMixin:
         use_stream = bool(getattr(self, "stream_responses", True)) and (
             session._is_openai() or session._is_remote_tool_capable()
         )
+        from node_ai.working_context import working_set
+        try:
+            request_text = working_set(self).compose(session, request_text)
+        except ValueError as exc:
+            self.console.print(str(exc))
+            return
         result = session.run_turn(request_text, on_token=_on_token if use_stream else None)
         elapsed_ms = int((time.perf_counter() - t0) * 1000)
         if streamed["any"]:
@@ -165,6 +174,47 @@ class OSCommandsMixin:
 
         if cmd in {"/exit", "/quit"}:
             return bool(self.do_exit("--force"))
+        if cmd in {"/self", "/palette", "/image", "/imagen-gen", "/diff", "/undo", "/fix", "/timeline", "/workspace", "/steer", "/cancel", "/ablate"}:
+            from node_ai.engineering_ui import handle
+            handle(self, cmd, rest)
+            return False
+        if cmd in {"/impact", "/context"}:
+            from node_ai.working_context import command
+            try:
+                command(self, cmd, rest)
+            except (OSError, ValueError) as exc:
+                self.console.print(str(exc))
+            return False
+        if cmd in {"/plan", "/design"} and rest.startswith("resume "):
+            from node_ai.workflows.build_run import resume
+            try:
+                resume(self, cmd[1:], rest[7:].strip())
+            except (OSError, ValueError) as exc:
+                self.console.print(str(exc))
+            return False
+        if cmd == "/design" and rest.split(" ", 1)[0] in {"new", "use-image"}:
+            import subprocess
+            from node_ai.web_builder import interactive, asset_patch
+            from node_ai.engineering_ui import review
+            from node_ai.changes import change
+            try:
+                if getattr(self, "_tier3_policy", "prompt") == "dry_run":
+                    raise ValueError("Design writes are disabled in dry-run mode")
+                if rest.partition(" ")[0] == "new":
+                    interactive(self, rest.partition(" ")[2])
+                else:
+                    import shlex
+                    args = shlex.split(rest, posix=False)[1:]
+                    if len(args) != 2:
+                        raise ValueError("/design use-image <receipt> <relative PNG destination>")
+                    state = self.config.state_dir
+                    record = asset_patch(state, args[0].strip('"'), args[1].strip('"'), Path.cwd())
+                    selected = review(self, record)
+                    if selected:
+                        change(state, record["id"], "apply", selected)
+            except (ValueError, OSError, subprocess.CalledProcessError) as exc:
+                self.console.print(str(exc))
+            return False
         if cmd == "/design":
             from node_ai.workflows.design_interview import run_interactive_design_interview
             run_interactive_design_interview(self, rest)
@@ -410,7 +460,7 @@ class OSCommandsMixin:
             target,
             db_path=Path(self.config.db_path),
             kg_root=get_kg_paths().kg_root,
-            workspace_root=PROJECT_ROOT,
+            workspace_root=Path.cwd(),
             state_root=runtime_state_dir(),
             llm=llm,
             offline=offline,
@@ -467,7 +517,7 @@ class OSCommandsMixin:
             spec,
             out_dir,
             db_path=Path(self.config.db_path),
-            workspace_root=PROJECT_ROOT,
+            workspace_root=Path.cwd(),
             llm=llm,
             offline=offline,
             approved=approved,
@@ -508,7 +558,7 @@ class OSCommandsMixin:
         res = review_code_path(
             target,
             db_path=Path(self.config.db_path),
-            workspace_root=PROJECT_ROOT,
+            workspace_root=Path.cwd(),
             llm=llm,
             offline=offline,
         )

@@ -253,7 +253,8 @@ def test_universal_plan_workflow_grounds_in_any_active_kg(tmp_path):
             {"id": 4, "topic": "Tests", "question": "CI?", "options": {"A": "Pytest", "B": "Script", "C": "Both", "D": "Custom"}},
         ],
     })
-    runner._call_llm = MagicMock(side_effect=[batch_json, "# Plan\n\n## Step 1\nUse `rag:fts5` and `rag:rerank`."])
+    runner._interview_llm = SimpleNamespace(chat=lambda *a, **kw: batch_json)
+    runner._planner_llm = SimpleNamespace(chat=lambda *a, **kw: "# Plan\n\n## Step 1\nUse `rag:fts5` and `rag:rerank`.")
     q_reply = runner.start_interview()
     assert "SQLite FTS5" in q_reply
 

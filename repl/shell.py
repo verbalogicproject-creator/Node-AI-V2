@@ -115,6 +115,7 @@ class NodeAIREPL(
         self.config.commands = sorted(
             name[3:] for name in dir(type(self)) if name.startswith("do_") and name != "do_EOF"
         )
+        self.workspace_root = Path.cwd().resolve()
         self._default_db_path = self.config.db_path
         self._validate_state_paths(self.config.db_path, getattr(session_manager, "state_file", None))
         Path(self.config.state_dir).mkdir(parents=True, exist_ok=True, mode=0o700)

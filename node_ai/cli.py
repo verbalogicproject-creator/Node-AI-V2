@@ -71,6 +71,16 @@ def build_parser():
                     epilog="No arguments: legacy REPL. Legacy automation: --command 'query words --keyword'. REPL: workspace <command>.")
     _common(parser)
     commands = parser.add_subparsers(dest="command", required=True, parser_class=Parser)
+    from .engineering_ui import register
+    register(commands, _common)
+    impact = commands.add_parser("impact", help="Trace Python and TypeScript callers")
+    _common(impact)
+    impact.add_argument("symbol")
+    impact.add_argument("--root", default=".")
+    bridges = commands.add_parser("bridges", help="Review directed cross-KG bridges")
+    _common(bridges)
+    bridges.add_argument("action", choices=("list", "show", "accept", "reject"))
+    bridges.add_argument("bridge_id", nargs="?")
     query = commands.add_parser("query", help="Literal graph search with node citations")
     _common(query)
     query.add_argument("text", help="Literal text; quote multi-word queries")
@@ -325,6 +335,20 @@ def _read_response_schema(source):
 
 
 def dispatch(opts):
+    if opts.command in {"self", "patch", "image", "design"}:
+        from .engineering_ui import dispatch as engineering_dispatch
+        try:
+            return engineering_dispatch(opts)
+        except (ValueError, OSError) as exc:
+            raise ServiceError("ENGINEERING_COMMAND_FAILED", str(exc), 1) from exc
+    if opts.command == "impact":
+        from .impact import query
+        return query(opts.symbol, opts.root, getattr(opts, "state_dir", None))
+    if opts.command == "bridges":
+        from .bridges import review
+        from node_ai_runtime import state_dir
+        return review(opts.action, opts.bridge_id, getattr(opts, "kg_root", None) or services.configured_paths().kg_root,
+                      getattr(opts, "state_dir", None) or state_dir())
     if opts.command == "query":
         return services.query_graph(services.configured_paths().node_ai, QueryRequest(opts.text, opts.limit))
     if opts.command == "doctor":

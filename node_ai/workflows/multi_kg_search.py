@@ -201,6 +201,8 @@ def search_all_kgs(
     fused.sort(key=lambda h: (-float(h.get("score", 0.0)), h["source_kg"], h["id"]))
     top_hits = fused[: max(1, min(int(limit), 25))]
 
+    from node_ai.bridges import lookup
+    bridged = lookup(top_hits, kg_root, base)
     answer: Optional[str] = None
     synthesizer: Optional[str] = None
     if use_local and top_hits:
@@ -208,6 +210,9 @@ def search_all_kgs(
             f"[{i}] [{h['source_kg']} :: node:{h['id']}] {h['name']} ({h.get('type', '')}): {(h.get('description') or '')[:450]}"
             for i, h in enumerate(top_hits[:8], 1)
         )
+        for i, edge in enumerate(bridged[:4], min(8, len(top_hits)) + 1):
+            pack += (f"\n[{i}] {edge['from_kg']}::{edge['from_id']} {edge['relation']} "
+                     f"{edge['to_kg']}::{edge['to_id']} ({edge['rationale']}): {edge['target_excerpt']}")
         rag_llm = router.for_role("fast_rag")
         answer = rag_llm.chat(
             f"Answer concisely in 1-2 paragraphs citing evidence as [N]. Question: {clean_q}",
@@ -225,5 +230,6 @@ def search_all_kgs(
         "catalog_size": len(catalog),
         "selected_kgs": [c["name"] for c in selected],
         "hits": top_hits,
+        "bridges": bridged,
         "answer": answer,
     }

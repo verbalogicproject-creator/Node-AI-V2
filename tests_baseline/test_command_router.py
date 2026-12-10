@@ -18,7 +18,27 @@ from node_ai.command_router import (
 from node_ai.contracts import ServiceError
 
 
-EXPECTED_ROUTES = {
+ENGINEERING_ROUTES = {
+    "image.add": "database-change",
+    "image.list": "read-only",
+    "self.query": "read-only",
+    "self.build": "local-file-write",
+    "self.status": "read-only",
+    "self.coverage": "read-only",
+    "self.conflicts": "read-only",
+    "patch.propose": "local-file-write",
+    "patch.show": "read-only",
+    "patch.apply": "local-file-write",
+    "patch.undo": "local-file-write",
+    "image.doctor": "read-only",
+    "image.setup": "local-file-write",
+    "image.generate": "local-file-write",
+    "image.edit": "local-file-write"
+}
+
+
+EXPECTED_ROUTES = set(ENGINEERING_ROUTES) | {
+    "impact", "bridges.list", "bridges.show", "bridges.accept", "bridges.reject",
     "query",
     "studio.status", "studio.graphs",
     "train.status", "train.catalog",
@@ -55,6 +75,9 @@ def test_registry_is_generated_from_all_current_cli_routes_and_classifies_effect
     assert len(registry.commands) == len(EXPECTED_ROUTES)
     disabled = {item.id: item.effect for item in registry.commands if not item.enabled}
     assert disabled == {
+        **ENGINEERING_ROUTES,
+        "impact": "local-file-write", "bridges.accept": "database-change", "bridges.reject": "database-change",
+        "bridges.list": "read-only", "bridges.show": "read-only",
         "providers.generate": "provider-request",
         "codex.publish": "database-change",
         "codex.rollback": "database-change",

@@ -1,0 +1,89 @@
+[
+  {
+    "repo": "node-ai",
+    "change": "30d3ecb",
+    "parent": "90d8402c8597955d5e95e166c14bda2f76a35c1f",
+    "symbol": "DesignInterviewRunner._call_llm",
+    "labeled_caller_file": "node_ai/workflows/design_interview.py",
+    "impact_found": true,
+    "impact_direct_files": [
+      "node_ai/workflows/design_interview.py"
+    ],
+    "impact_unresolved": 0,
+    "impact_cold_ms": 1041.42,
+    "impact_warm_ms": 86.55,
+    "rg_found": true,
+    "rg_candidate_files": 1,
+    "rg_ms": 56.53
+  },
+  {
+    "repo": "node-ai",
+    "change": "90d8402",
+    "parent": "ac48232553a75707f26d3e3ea0733001edaebe1a",
+    "symbol": "parse_design_args",
+    "labeled_caller_file": "tests_baseline/test_design_interview.py",
+    "impact_found": true,
+    "impact_direct_files": [
+      "node_ai/workflows/design_interview.py",
+      "tests_baseline/test_design_interview.py",
+      "tests_baseline/test_openai_responses_optimizations.py"
+    ],
+    "impact_unresolved": 0,
+    "impact_cold_ms": 1041.95,
+    "impact_warm_ms": 91.21,
+    "rg_found": true,
+    "rg_candidate_files": 3,
+    "rg_ms": 23.83
+  },
+  {
+    "repo": "node-ai",
+    "change": "ac48232",
+    "parent": "11a6bd8a296d375d262fbc7ab273671756d71944",
+    "symbol": "request_question_batch",
+    "labeled_caller_file": "node_ai/workflows/design_interview.py",
+    "impact_found": true,
+    "impact_direct_files": [
+      "node_ai/workflows/design_interview.py"
+    ],
+    "impact_unresolved": 0,
+    "impact_cold_ms": 1063.23,
+    "impact_warm_ms": 87.28,
+    "rg_found": true,
+    "rg_candidate_files": 1,
+    "rg_ms": 24.02
+  },
+  {
+    "repo": "ts-extras",
+    "change": "2adc96a",
+    "parent": "e7fd6c78873a67ed57dbc44ace4ec15e802d381d",
+    "symbol": "assertDefined",
+    "labeled_caller_file": "test/assert-defined.ts",
+    "impact_found": true,
+    "impact_direct_files": [
+      "test/assert-defined.ts"
+    ],
+    "impact_unresolved": 0,
+    "impact_cold_ms": 2674.87,
+    "impact_warm_ms": 27.54,
+    "rg_found": true,
+    "rg_candidate_files": 3,
+    "rg_ms": 14.71
+  },
+  {
+    "repo": "ts-extras",
+    "change": "b060b1d",
+    "parent": "f47b09f2d3345499b75e6a15c498ac401ca61109",
+    "symbol": "assertPresent",
+    "labeled_caller_file": "test/assert-present.ts",
+    "impact_found": true,
+    "impact_direct_files": [
+      "test/assert-present.ts"
+    ],
+    "impact_unresolved": 0,
+    "impact_cold_ms": 1147.45,
+    "impact_warm_ms": 17.84,
+    "rg_found": true,
+    "rg_candidate_files": 3,
+    "rg_ms": 12.71
+  }
+]

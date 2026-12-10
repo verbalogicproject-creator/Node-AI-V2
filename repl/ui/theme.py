@@ -141,7 +141,8 @@ def build_bottom_toolbar(repl: Any) -> List[Tuple[str, str]]:
     nodes_txt = f" ({nodes:,}n)" if nodes > 0 else ""
     model = _short_model_badge(repl)
     effort = str(getattr(repl, "_os_effort", "low") or "low")
-    agent_state = "agent" if getattr(repl, "agent_mode", True) else "cmd-only"
+    agent_state = getattr(repl, "_running_step", None) or "idle"
+    approval = getattr(repl, "_tier3_policy", "prompt")
     return [
         ("class:toolbar.brand", " NODE-AI V2 "),
         ("class:toolbar.sep", "│ "),
@@ -151,7 +152,7 @@ def build_bottom_toolbar(repl: Any) -> List[Tuple[str, str]]:
         ("class:toolbar.key", "MODEL "),
         ("class:toolbar.val", f"{model} ({effort}) "),
         ("class:toolbar.sep", "│ "),
-        ("class:toolbar.hint", f"{agent_state} · /plan · /design · /settings · /model · @node · exit "),
+        ("class:toolbar.hint", f"{Path.cwd().name} | {approval} | {agent_state} | @node "),
     ]
 
 

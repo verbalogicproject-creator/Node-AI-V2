@@ -1,0 +1,158 @@
+{
+  "version": 1,
+  "graphs": {
+    "rules": [
+      [
+        "focus",
+        "Focus ring",
+        "Keyboard focus indicator"
+      ],
+      [
+        "motion",
+        "Reduced motion",
+        "Motion preference"
+      ],
+      [
+        "state",
+        "Persistent store",
+        "Storage constraint"
+      ],
+      [
+        "timing",
+        "Animation duration",
+        "Transition time"
+      ]
+    ],
+    "checks": [
+      [
+        "focus_test",
+        "Focus ring",
+        "Inspector for visible keyboard focus"
+      ],
+      [
+        "motion_test",
+        "Reduced motion",
+        "Verifier for motion media query"
+      ],
+      [
+        "storage_test",
+        "Persistent store",
+        "Persistence assertion for SQLite"
+      ],
+      [
+        "duration_test",
+        "Animation duration",
+        "Verifier for transition time"
+      ]
+    ]
+  },
+  "edges": {
+    "rules": [
+      [
+        "motion",
+        "timing",
+        "constrains"
+      ]
+    ],
+    "checks": [
+      [
+        "focus_test",
+        "motion_test",
+        "precedes"
+      ],
+      [
+        "storage_test",
+        "duration_test",
+        "precedes"
+      ]
+    ]
+  },
+  "bridges": [
+    [
+      "focus",
+      "focus_test"
+    ],
+    [
+      "motion",
+      "motion_test"
+    ]
+  ],
+  "cases": [
+    [
+      "calibration",
+      "direct",
+      "checks",
+      "storage_test",
+      "Persistent store",
+      null
+    ],
+    [
+      "calibration",
+      "bridge",
+      "rules",
+      "focus",
+      "Focus ring",
+      [
+        "checks",
+        "focus_test"
+      ]
+    ],
+    [
+      "calibration",
+      "edge",
+      "checks",
+      "storage_test",
+      "Persistent store",
+      [
+        "checks",
+        "duration_test"
+      ]
+    ],
+    [
+      "calibration",
+      "empty",
+      "rules",
+      null,
+      "Zygomorphic",
+      null
+    ],
+    [
+      "holdout",
+      "direct",
+      "rules",
+      "timing",
+      "Animation duration",
+      null
+    ],
+    [
+      "holdout",
+      "bridge",
+      "rules",
+      "motion",
+      "Reduced motion",
+      [
+        "checks",
+        "motion_test"
+      ]
+    ],
+    [
+      "holdout",
+      "edge",
+      "rules",
+      "motion",
+      "Reduced motion",
+      [
+        "rules",
+        "timing"
+      ]
+    ],
+    [
+      "holdout",
+      "empty",
+      "checks",
+      null,
+      "Heliopause",
+      null
+    ]
+  ]
+}

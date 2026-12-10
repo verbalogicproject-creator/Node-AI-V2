@@ -119,6 +119,12 @@ def discover_cross_kg_bridges(
     """Compare two read-only KGs and write reviewable bridge edge proposals into state_dir/proposals/."""
     path_a = Path(kg_a).expanduser().resolve()
     path_b = Path(kg_b).expanduser().resolve()
+    from node_ai.bridges import revisions
+    def source_revisions():
+        if path_a.parent != path_b.parent or any(Path(str(p) + "-wal").exists() for p in (path_a, path_b)):
+            return {}
+        return revisions([path_a, path_b])
+    initial = source_revisions()
     nodes_a = _load_nodes_readonly(path_a)
     nodes_b = _load_nodes_readonly(path_b)
 
@@ -206,11 +212,14 @@ def discover_cross_kg_bridges(
     base = Path(state_root).expanduser().resolve() if state_root else default_state_dir()
     prop_dir = base / "proposals"
     prop_dir.mkdir(parents=True, exist_ok=True)
-    ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+    ts = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     out_file = prop_dir / f"bridges_{path_a.stem}_vs_{path_b.stem}_{ts}.json"
     assert_safe_state_target(out_file, [path_a, path_b])
 
+    final = source_revisions()
     report = {
+        "graph_root": str(path_a.parent) if path_a.parent == path_b.parent else None,
+        "revisions": initial if initial == final else {},
         "schema_version": "node-ai-cross-kg-bridges-v1",
         "kg_a": path_a.name,
         "kg_b": path_b.name,

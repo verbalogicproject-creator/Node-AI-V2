@@ -1,0 +1,188 @@
+{
+  "fixture_sha256": "6b16bdfc225d807c0ea0de7db25da42694769e7bac3b883a25448c5d10e66ab5",
+  "graphs": {
+    "checks.db": "9566597149432c1d6f12a86cbf2419b07922eb9113b0dc62be9fc0e8ad8ce355",
+    "rules.db": "1409b6d57632f0dca99dab476f23c80839777f074a18befe7dc6888229ab019d"
+  },
+  "budget_bytes": 1024,
+  "embedding_model": null,
+  "embedding_endpoint": "http://127.0.0.1:8090",
+  "observations": [
+    {
+      "split": "calibration",
+      "kind": "direct",
+      "mode": "lexical",
+      "query": "Persistent store",
+      "node_found": true,
+      "edge_found": null,
+      "unsupported_result": null,
+      "bytes": 101,
+      "ms": 2.496
+    },
+    {
+      "split": "calibration",
+      "kind": "direct",
+      "mode": "lexical+graph",
+      "query": "Persistent store",
+      "node_found": true,
+      "edge_found": null,
+      "unsupported_result": null,
+      "bytes": 192,
+      "ms": 7.714
+    },
+    {
+      "split": "calibration",
+      "kind": "bridge",
+      "mode": "lexical",
+      "query": "Focus ring",
+      "node_found": true,
+      "edge_found": false,
+      "unsupported_result": null,
+      "bytes": 80,
+      "ms": 2.891
+    },
+    {
+      "split": "calibration",
+      "kind": "bridge",
+      "mode": "lexical+graph",
+      "query": "Focus ring",
+      "node_found": true,
+      "edge_found": true,
+      "unsupported_result": null,
+      "bytes": 165,
+      "ms": 6.931
+    },
+    {
+      "split": "calibration",
+      "kind": "edge",
+      "mode": "lexical",
+      "query": "Persistent store",
+      "node_found": true,
+      "edge_found": false,
+      "unsupported_result": null,
+      "bytes": 101,
+      "ms": 2.284
+    },
+    {
+      "split": "calibration",
+      "kind": "edge",
+      "mode": "lexical+graph",
+      "query": "Persistent store",
+      "node_found": true,
+      "edge_found": true,
+      "unsupported_result": null,
+      "bytes": 192,
+      "ms": 5.174
+    },
+    {
+      "split": "calibration",
+      "kind": "empty",
+      "mode": "lexical",
+      "query": "Zygomorphic",
+      "node_found": null,
+      "edge_found": null,
+      "unsupported_result": false,
+      "bytes": 2,
+      "ms": 2.547
+    },
+    {
+      "split": "calibration",
+      "kind": "empty",
+      "mode": "lexical+graph",
+      "query": "Zygomorphic",
+      "node_found": null,
+      "edge_found": null,
+      "unsupported_result": false,
+      "bytes": 2,
+      "ms": 5.258
+    },
+    {
+      "split": "holdout",
+      "kind": "direct",
+      "mode": "lexical",
+      "query": "Animation duration",
+      "node_found": true,
+      "edge_found": null,
+      "unsupported_result": null,
+      "bytes": 80,
+      "ms": 2.308
+    },
+    {
+      "split": "holdout",
+      "kind": "direct",
+      "mode": "lexical+graph",
+      "query": "Animation duration",
+      "node_found": true,
+      "edge_found": null,
+      "unsupported_result": null,
+      "bytes": 80,
+      "ms": 5.184
+    },
+    {
+      "split": "holdout",
+      "kind": "bridge",
+      "mode": "lexical",
+      "query": "Reduced motion",
+      "node_found": true,
+      "edge_found": false,
+      "unsupported_result": null,
+      "bytes": 78,
+      "ms": 2.263
+    },
+    {
+      "split": "holdout",
+      "kind": "bridge",
+      "mode": "lexical+graph",
+      "query": "Reduced motion",
+      "node_found": true,
+      "edge_found": true,
+      "unsupported_result": null,
+      "bytes": 244,
+      "ms": 6.363
+    },
+    {
+      "split": "holdout",
+      "kind": "edge",
+      "mode": "lexical",
+      "query": "Reduced motion",
+      "node_found": true,
+      "edge_found": false,
+      "unsupported_result": null,
+      "bytes": 78,
+      "ms": 2.273
+    },
+    {
+      "split": "holdout",
+      "kind": "edge",
+      "mode": "lexical+graph",
+      "query": "Reduced motion",
+      "node_found": true,
+      "edge_found": true,
+      "unsupported_result": null,
+      "bytes": 244,
+      "ms": 6.116
+    },
+    {
+      "split": "holdout",
+      "kind": "empty",
+      "mode": "lexical",
+      "query": "Heliopause",
+      "node_found": null,
+      "edge_found": null,
+      "unsupported_result": false,
+      "bytes": 2,
+      "ms": 2.562
+    },
+    {
+      "split": "holdout",
+      "kind": "empty",
+      "mode": "lexical+graph",
+      "query": "Heliopause",
+      "node_found": null,
+      "edge_found": null,
+      "unsupported_result": false,
+      "bytes": 2,
+      "ms": 6.171
+    }
+  ]
+}

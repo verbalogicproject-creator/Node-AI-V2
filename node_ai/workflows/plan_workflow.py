@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from contextlib import closing
 from datetime import datetime, timezone
+import json
+import re
 import os
 from pathlib import Path
 import sys
@@ -18,8 +20,9 @@ from typing import Any, Callable, Dict, List, Optional
 from rich.markdown import Markdown
 from rich.panel import Panel
 
+from .build_run import STEP_PROMPT
 from node_ai import atlas_bridge, memory_store
-from node_ai.os_harness import OSHarnessContext, OSHarnessSession
+from node_ai.bridges import digest
 from node_ai.user_settings import load_settings
 from node_ai.workflows.design_interview import (
     DESIGN_BATCH_JSON_SCHEMA,
@@ -67,6 +70,7 @@ GENERAL_PLANNER_SYSTEM_PROMPT = (
     "3. **File & Module Plan** (exact file paths with [NEW]/[MODIFY] and clear responsibilities)\n"
     "4. **Step-by-Step Implementation Sequence** (ordered, concrete steps with interfaces/schemas)\n"
     "5. **Edge Cases, Safety & Invariants** (error handling, boundaries, read-only/security rules)\n"
+    "Use [evidence:<id>] for references to supplied KG, Atlas or memory items.\n"
     "6. **Verification Plan** (exact automated tests and manual verification steps)\n"
     "Be concrete, actionable, and concise—no filler."
 )
@@ -84,6 +88,7 @@ class GeneralPlanRunner(DesignInterviewRunner):
         except ValueError:
             top_k = 10
 
+        errors = {}
         hits: List[Dict[str, Any]] = []
         if self.config.kg_path.is_file():
             try:
@@ -99,28 +104,34 @@ class GeneralPlanRunner(DesignInterviewRunner):
                             "description": str(h.get("description", ""))[:260],
                             "score": h.get("score", 0),
                         })
-            except Exception:
-                pass
+            except Exception as exc:
+                errors["kg"] = str(exc)
+        else:
+            errors["kg"] = "KG unavailable"
 
         atlas_items = []
         try:
-            atlas_res = atlas_bridge.load_atlas_context(
+            atlas_res = atlas_bridge.query_workspace_atlas(
                 self.config.workspace_root, query=self.config.idea, limit=6
             )
             atlas_items = atlas_res.get("items") or []
-        except Exception:
-            pass
+        except Exception as exc:
+            errors["atlas"] = str(exc)
 
         memories = []
         try:
             mem_res = memory_store.recall(
                 query=self.config.idea[:120], limit=6, state_root=self.config.state_dir
             )
-            memories = mem_res.get("entries", []) if isinstance(mem_res, dict) else list(mem_res or [])
-        except Exception:
-            pass
+            memories = mem_res.get("matches", []) if isinstance(mem_res, dict) else list(mem_res or [])
+        except Exception as exc:
+            errors["memory"] = str(exc)
 
         self._kg_brief = {
+            "schema_version": 1,
+            "kg_path": str(self.config.kg_path),
+            "kg_revision": digest(self.config.kg_path) if self.config.kg_path.is_file() else None,
+            "errors": errors,
             "kg_name": self.config.kg_path.name,
             "kg_hits": hits,
             "atlas_items": atlas_items,
@@ -134,19 +145,45 @@ class GeneralPlanRunner(DesignInterviewRunner):
         hits = brief.get("kg_hits") or []
         if hits:
             lines.append("TOP KG EVIDENCE:")
-            for h in hits[:10]:
+            for h in hits:
                 lines.append(f"- [{h.get('id')}] ({h.get('type')}) {h.get('name')}: {h.get('description')}")
         atlas_items = brief.get("atlas_items") or []
         if atlas_items:
             lines.append("\nWORKSPACE ATLAS CONTEXT:")
-            for it in atlas_items[:5]:
-                lines.append(f"- {it.get('source', 'atlas')}: {str(it.get('snippet', ''))[:220]}")
+            for index, it in enumerate(atlas_items, 1):
+                lines.append(f"- [atlas:{index}] {it.get('source', 'atlas')}: {str(it.get('excerpt', ''))[:220]}")
         memories = brief.get("memories") or []
         if memories:
             lines.append("\nPROJECT MEMORY:")
-            for m in memories[:5]:
-                lines.append(f"- ({m.get('category', 'note')}) {str(m.get('content', ''))[:200]}")
+            for m in memories:
+                lines.append(f"- [memory:{m.get('id')}] ({m.get('category', 'note')}) {str(m.get('value', ''))[:200]}")
+        working = getattr(self, "working_context", None)
+        if working is not None:
+            from node_ai.os_harness import OSHarnessSession, OSHarnessContext
+            llm = self._get_planner_llm() if self.state.ready_for_plan else self._get_interview_llm()
+            session = OSHarnessSession(llm, OSHarnessContext(self.config.kg_path, self.config.state_dir,
+                                       self.config.kg_path.parent, self.config.workspace_root))
+            return working.compose(session, "ACTIVE KG: " + brief["kg_name"])
+        if not hits and not atlas_items and not memories:
+            lines.append("No supplied evidence. Omit evidence citations and explicitly state the evidence gap.")
         return "\n".join(lines)
+
+    def _interview_reply(self, prompt, system):
+        llm = self._get_interview_llm()
+        if isinstance(llm, OpenAIAssistant):
+            schema = {"type": "json_schema", "name": "general_interview", "strict": True,
+                      "schema": {"type": "object", "properties": {
+                          "directions": {"type": "array", "items": {"type": "string"}},
+                          "locked_summary": {"type": "string"}, "ready_for_plan": {"type": "boolean"},
+                          "questions": DESIGN_BATCH_JSON_SCHEMA["schema"]["properties"]["questions"]},
+                          "required": ["directions", "locked_summary", "ready_for_plan", "questions"],
+                          "additionalProperties": False}}
+            reply = llm.chat_responses_stream(prompt, instructions=system, text_format=schema,
+                                              previous_response_id=self.state.interview_response_id,
+                                              prompt_cache_key="node-ai-v2-plan-interview-v2")
+            self.state.interview_response_id = llm.last_response_id
+            return reply
+        return self._call_llm(llm, prompt, system=system, max_tokens=3200)
 
     def start_interview(self) -> str:
         kg_ctx = self._compact_kg_context()
@@ -157,17 +194,10 @@ class GeneralPlanRunner(DesignInterviewRunner):
             f"then provide EXACTLY 4 structured A/B/C/D questions to expand and lock the architecture. "
             f"Return ONLY the raw JSON object."
         )
-        reply = self._call_llm(
-            self._get_interview_llm(),
-            user_msg,
-            system=system_msg,
-            json_schema=DESIGN_BATCH_JSON_SCHEMA,
-            cache_key="node-ai-v2-plan-interview-v1",
-            use_prev_response_id=True,
-        )
+        reply = self._interview_reply(user_msg, system_msg)
         self.state.transcript.append({"role": "user", "content": f"Goal: {self.config.idea}"})
         self.state.transcript.append({"role": "assistant", "content": reply})
-        self.state.questions_asked = 4
+        self.state.question_count = 4
         return reply
 
     def answer_question(self, user_answer: str) -> str:
@@ -184,20 +214,13 @@ class GeneralPlanRunner(DesignInterviewRunner):
             f"A/B/C/D questions. Otherwise set `ready_for_plan: true` and `questions: []`. "
             f"Return ONLY the raw JSON object."
         )
-        reply = self._call_llm(
-            self._get_interview_llm(),
-            user_msg,
-            system=system_msg,
-            json_schema=DESIGN_BATCH_JSON_SCHEMA,
-            cache_key="node-ai-v2-plan-interview-v1",
-            use_prev_response_id=True,
-        )
+        reply = self._interview_reply(user_msg, system_msg)
         self.state.transcript.append({"role": "assistant", "content": reply})
         parsed = parse_question_batch(reply)
         if parsed and parsed.get("ready_for_plan"):
-            self.state.completed = True
+            self.state.ready_for_plan = True
         elif "[INTERVIEW_COMPLETE]" in reply:
-            self.state.completed = True
+            self.state.ready_for_plan = True
         return reply
 
     def generate_plan(
@@ -212,7 +235,7 @@ class GeneralPlanRunner(DesignInterviewRunner):
         transcript_text = "\n\n".join(
             f"{m['role'].upper()}: {m['content']}" for m in self.state.transcript
         )
-        system_msg = f"{GENERAL_PLANNER_SYSTEM_PROMPT}\n\n{kg_ctx}"
+        system_msg = f"{GENERAL_PLANNER_SYSTEM_PROMPT}{STEP_PROMPT}\n\n{kg_ctx}"
         user_msg = (
             f"Project Goal: {self.config.idea}\n\n"
             f"Completed Architectural Interview:\n{transcript_text}\n\n"
@@ -220,18 +243,16 @@ class GeneralPlanRunner(DesignInterviewRunner):
         )
         use_bg = self.config.background_plan if use_background is None else use_background
         chain_prev_id = (
-            self._interview_last_response_id
+            self.state.interview_response_id
             if (
                 self.config.cross_stage_cache
-                and getattr(self, "_interview_last_response_id", None)
+                and self.state.interview_response_id
                 and self.config.planner_model == self.config.interview_model
             )
             else None
         )
         llm = self._get_planner_llm()
-        if hasattr(self, "_call_llm_override") or getattr(type(self._call_llm), "__name__", "") == "MagicMock":
-            plan_md = self._call_llm(llm, user_msg, system=system_msg, max_tokens=4000)
-        elif use_bg and isinstance(llm, OpenAIAssistant) and hasattr(llm, "chat_responses_background"):
+        if use_bg and isinstance(llm, OpenAIAssistant) and hasattr(llm, "chat_responses_background"):
             plan_md = llm.chat_responses_background(
                 user_msg,
                 instructions=system_msg,
@@ -251,6 +272,19 @@ class GeneralPlanRunner(DesignInterviewRunner):
             plan_md = llm.chat_stream(user_msg, kg_context=system_msg, on_token=on_token)
         else:
             plan_md = self._call_llm(llm, user_msg, system=system_msg, max_tokens=4000)
+        brief = self.load_kg_brief()
+        allowed = {str(h["id"]) for h in brief["kg_hits"]}
+        allowed.update(f"memory:{m['id']}" for m in brief["memories"])
+        allowed.update(f"atlas:{i}" for i in range(1, len(brief["atlas_items"]) + 1))
+        allowed.update("kg:" + str(h["id"]) for h in brief["kg_hits"])
+        working = getattr(self, "working_context", None)
+        if working is not None:
+            allowed = {item["id"] for item in working.last_selection["selected"]}
+            brief["submitted_context"] = working.last_selection
+        cited = re.findall(r"\[evidence:([^\]\n]+)\]", plan_md)
+        unknown = set(cited).difference(allowed)
+        if unknown:
+            return {"ok": False, "error": "Unknown evidence references: " + ", ".join(sorted(unknown))}
         if _is_llm_error_text(plan_md):
             return {
                 "ok": False,
@@ -264,9 +298,10 @@ class GeneralPlanRunner(DesignInterviewRunner):
         self.state.plan_markdown = plan_md
         plans_dir = self.config.state_dir / "plans"
         plans_dir.mkdir(parents=True, exist_ok=True)
-        ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+        ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_%f")
         plan_path = plans_dir / f"plan_{_slug(self.config.idea)}_{ts}.md"
         assert_safe_state_target(plan_path, [self.config.kg_path])
+        plan_path.with_suffix(".evidence.json").write_text(json.dumps(self.load_kg_brief(), ensure_ascii=False, indent=2), encoding="utf-8")
         plan_path.write_text(plan_md, encoding="utf-8")
         self.state.plan_path = plan_path
         return {
@@ -285,47 +320,8 @@ class GeneralPlanRunner(DesignInterviewRunner):
         on_trace: Optional[Callable[[Dict[str, Any]], None]] = None,
     ) -> Dict[str, Any]:
         """Stage 3: Build approved plan via the 22-tool OS Harness and record concise memory."""
-        target = Path(output_dir).expanduser().resolve()
-        ctx = OSHarnessContext(
-            db_path=self.config.kg_path,
-            state_dir=self.config.state_dir,
-            kg_root=self.config.kg_path.parent,
-            workspace_root=self.config.workspace_root,
-            approval_callback=approval_callback,
-        )
-        session = OSHarnessSession(
-            self._get_builder_llm(),
-            ctx,
-            on_trace=on_trace,
-            tool_reasoning_effort=self.config.builder_effort,
-        )
-        build_prompt = (
-            f"Execute the approved implementation plan below inside `{target}` using `scaffold_write_files` "
-            f"(and `run_shell_command` only if needed for verification; never touch .db or .env).\n\n"
-            f"{self.state.plan_markdown[:9000]}"
-        )
-        turn = session.run_turn(build_prompt)
-
-        try:
-            summary_note = f"Plan for '{self.config.idea[:80]}' built into {target.name} (planner={self.config.planner_model})."
-            memory_store.record(
-                f"plan_{_slug(self.config.idea)[:24]}",
-                summary_note,
-                tags="plan-workflow",
-                category="constraint",
-                project=target.name,
-                state_root=self.config.state_dir,
-            )
-        except Exception:
-            pass
-
-        return {
-            "output_dir": str(target),
-            "builder_model": self.config.builder_model,
-            "builder_effort": self.config.builder_effort,
-            "answer": turn.answer,
-            "trace": turn.trace,
-        }
+        from .build_run import build
+        return build(self, output_dir, approval_callback, on_trace, "plan")
 
 
 def run_interactive_plan_workflow(repl: Any, raw_args: str) -> None:
@@ -353,7 +349,7 @@ def run_interactive_plan_workflow(repl: Any, raw_args: str) -> None:
         idea=idea,
         kg_path=kg_path,
         state_dir=state_root,
-        workspace_root=PROJECT_ROOT,
+        workspace_root=getattr(repl,"workspace_root",PROJECT_ROOT),
         interview_model=opts["interview_model"],
         interview_effort=opts["interview_effort"],
         planner_model=opts["planner_model"],
@@ -366,7 +362,12 @@ def run_interactive_plan_workflow(repl: Any, raw_args: str) -> None:
     if not opts.get("no_picker") and not opts.get("explicit_flags"):
         if not _prompt_model_and_effort_picker(repl, cfg, skip_interview=bool(from_transcript)):
             return
-    runner = GeneralPlanRunner(cfg)
+    runner = GeneralPlanRunner(cfg, console=repl.console)
+    from node_ai.working_context import persist, working_set
+    active_context = working_set(repl)
+    active_context.replace_plan_evidence(runner.load_kg_brief(), cfg.workspace_root)
+    persist(repl)
+    runner.working_context = active_context
 
     if from_transcript:
         tpath = Path(from_transcript).expanduser()
@@ -395,7 +396,10 @@ def run_interactive_plan_workflow(repl: Any, raw_args: str) -> None:
 
         while True:
             batch = parse_question_batch(reply)
-            if batch:
+            if _is_llm_error_text(reply):
+                repl.console.print(reply)
+                return
+            if batch.get("parsed"):
                 if batch.get("directions"):
                     repl.console.print("\n[bold white]Architectural Directions[/bold white]")
                     for idx, d in enumerate(batch["directions"], 1):
@@ -403,10 +407,10 @@ def run_interactive_plan_workflow(repl: Any, raw_args: str) -> None:
                 if batch.get("locked_summary"):
                     repl.console.print(f"\n[green]✓ Locked:[/green] {batch['locked_summary']}")
                 questions = batch.get("questions") or []
-                if batch.get("ready_for_plan") or not questions or runner.state.completed:
+                if batch.get("ready_for_plan") or not questions or runner.state.ready_for_plan:
                     break
-                for q in questions:
-                    render_question_card(repl.console, q)
+                for index, q in enumerate(questions, 1):
+                    render_question_card(repl.console, index, len(questions), q)
                 collected = _collect_batch_answers(repl, questions)
                 if collected is None:
                     repl.console.print("[dim]Plan interview cancelled.[/dim]")
@@ -418,7 +422,7 @@ def run_interactive_plan_workflow(repl: Any, raw_args: str) -> None:
                     reply = runner.answer_question(formatted)
             else:
                 repl.console.print(Markdown(reply))
-                if runner.state.completed:
+                if runner.state.ready_for_plan:
                     break
                 try:
                     ans = input("you › ").strip()
@@ -497,18 +501,19 @@ def run_interactive_plan_workflow(repl: Any, raw_args: str) -> None:
             refinement = input("Refinement instructions: ").strip()
         except (EOFError, KeyboardInterrupt):
             return
-        if refinement:
-            runner.state.transcript.append({"role": "user", "content": f"Plan refinement: {refinement}"})
-            plan_res = runner.generate_plan(use_background=cfg.background_plan)
-            if plan_res.get("ok"):
-                repl.console.print(Markdown(plan_res["plan_markdown"]))
-                repl.console.print(f"\n[green]✓ Updated plan saved to[/green] [cyan]{plan_res['plan_path']}[/cyan]\n")
-                choice = input("Build this updated plan now? [y/N]: ").strip().lower()
-                if choice not in {"y", "yes"}:
-                    return
-            else:
-                repl.console.print(f"[red]Refinement failed:[/red] {plan_res.get('error')}")
+        if not refinement:
+            return
+        runner.state.transcript.append({"role": "user", "content": f"Plan refinement: {refinement}"})
+        plan_res = runner.generate_plan(use_background=cfg.background_plan)
+        if plan_res.get("ok"):
+            repl.console.print(Markdown(plan_res["plan_markdown"]))
+            repl.console.print(f"\n[green]✓ Updated plan saved to[/green] [cyan]{plan_res['plan_path']}[/cyan]\n")
+            choice = input("Build this updated plan now? [y/N]: ").strip().lower()
+            if choice not in {"y", "yes"}:
                 return
+        else:
+            repl.console.print(f"[red]Refinement failed:[/red] {plan_res.get('error')}")
+            return
     elif not choice.startswith("b"):
         repl.console.print("[dim]Plan saved. You can review or execute it anytime.[/dim]")
         return
@@ -526,6 +531,11 @@ def run_interactive_plan_workflow(repl: Any, raw_args: str) -> None:
         if tier3_policy == "dry_run":
             repl.console.print(Panel(f"[yellow]Dry-Run Policy (no mutation)[/yellow]\nTool: [cyan]{tool_name}[/cyan]\n{preview}", border_style="yellow"))
             return False
+        if getattr(repl, "_tier3_policy", "prompt") == "dry_run":
+            return False
+        if "proposal" in _args:
+            from node_ai.engineering_ui import review
+            return review(repl, _args["proposal"])
         repl.console.print(Panel(f"[bold yellow]Tier-3 Approval[/bold yellow]\nTool: [cyan]{tool_name}[/cyan]\n{preview}", border_style="yellow"))
         try:
             return input("Approve? [y/N]: ").strip().lower() in {"y", "yes"}

@@ -1,0 +1,49 @@
+﻿kind|gold|support|query
+regression|workflow:/design resume|test:test_journal_denial_resume_and_execution_lock|resume an interrupted design build
+test|test:test_journal_denial_resume_and_execution_lock|test:test_reconcile_interrupted_effect|Which regression test exercises resuming a journaled build and prevents two runners from executing it?
+test|test:test_reconcile_interrupted_effect||Where is the test for reconciling a pending effect after interruption?
+test|test:test_large_component_download_resumes_exact_ranges||Which test verifies that a partially downloaded image model resumes from the exact byte range?
+implementation|symbol:engineering_ui.handle||Which function handles the REPL engineering commands such as patch review?
+implementation|symbol:os_cmds._handle_unified_slash||Where is the REPL's unified slash-command dispatcher implemented?
+exact|slash:/impact||What does /impact do?
+exact|slash:/context||How do I use /context?
+exact|slash:/palette||What is /palette for?
+exact|slash:/timeline||What does /timeline show?
+exact|slash:/workspace||What does /workspace recover?
+exact|slash:/settings||What does /settings control?
+exact|slash:/ablate||What does /ablate do?
+exact|slash:/imagen-gen||What is /imagen-gen for?
+exact|workflow:/plan resume||How do I invoke /plan resume?
+exact|slash:/undo||What does /undo do?
+exact|slash:/gate||What does /gate check?
+exact|slash:/steer||How do I use /steer?
+exact|slash:/cancel||What does /cancel interrupt?
+exact|slash:/viz||What opens the graph view with /viz?
+paraphrase|workflow:/design resume||I closed the shell halfway through a frontend build. How do I pick up from the saved run?
+paraphrase|workflow:/plan resume||The plan's execution was interrupted. How do I restart that run from its journal?
+paraphrase|slash:/context||How can I keep one source excerpt pinned in the working context for my next request?
+paraphrase|slash:/palette||I forgot the slash command name. Can I search for it by what it does?
+paraphrase|slash:/impact||Before changing a Python function, how can I inspect which callers depend on it?
+paraphrase|slash:/timeline||Where do I see the shell commands and exit codes from a previous build?
+paraphrase|slash:/workspace||How can I recover the goal, pending changes, and next step for this project?
+paraphrase|slash:/undo||How can I reverse a previously approved patch?
+paraphrase|slash:/fix||What's the quickest way to ask for a small repair based on a failing test?
+paraphrase|slash:/steer||Can I send a correction to a design build from a second REPL while it runs?
+paraphrase|slash:/cancel||How do I stop a running build by ID from another terminal?
+paraphrase|workflow:design asset||Generate two seeded hero images, let me pick one, and offer its PNG as a reviewed project change.
+paraphrase|workflow:cascade ablation||Can I compare a cascade against a run with one stage removed?
+paraphrase|workflow:reviewed bridges||How can I connect knowledge graphs using a relationship that has been reviewed?
+paraphrase|command:node-ai image doctor||Which CLI command checks installed model components and the last successful image render?
+paraphrase|command:node-ai image add||How do I register a diffusion GGUF without copying the weights into the project?
+paraphrase|command:node-ai image list||Which workspace CLI command lists my registered image models?
+paraphrase|command:node-ai self coverage||Which CLI command lists Node-AI capabilities missing recorded verification?
+paraphrase|command:node-ai self conflicts||Which CLI command compares the home graph command inventory for contradictions?
+paraphrase|slash:/use||How do I switch the active graph without changing the graph queried by /self?
+paraphrase|slash:/diff||Where can I inspect the proposed file changes before applying them?
+paraphrase|slash:/trace||How do I inspect recent OS tool calls from this session?
+unsupported|||How do I sync Node-AI workspaces through a built-in OneDrive connector?
+unsupported|||How can I deploy the project with Node-AI's direct Shopify publishing command?
+unsupported|||Which built-in command can translate a PNG into a Figma project and publish it?
+unsupported|||How do I recover a remote PostgreSQL database to its state yesterday through Node-AI?
+unsupported|||Which model profile records a successful native TPU image render?
+unsupported|||What is the exact slash command to order replacement GPU hardware from a supplier?

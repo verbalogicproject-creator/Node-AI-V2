@@ -24,6 +24,7 @@ from rich.markdown import Markdown
 from rich.panel import Panel
 from rich.table import Table
 
+from .build_run import STEP_PROMPT
 from node_ai import memory_store
 from node_ai.os_harness import OSHarnessContext, OSHarnessSession
 from node_ai.workflows.frontend_gate import run_frontend_gate
@@ -148,9 +149,12 @@ def parse_question_batch(raw_text: str) -> Dict[str, Any]:
             blob = blob[start : end + 1]
     try:
         data = json.loads(blob)
-        if isinstance(data, dict) and isinstance(data.get("questions"), list) and data["questions"]:
+        if isinstance(data, dict) and isinstance(data.get("questions"), list) and (data["questions"] or data.get("ready_for_plan") is True):
             return {
                 "parsed": True,
+                "ready_for_plan": data.get("ready_for_plan") is True,
+                "directions": data.get("directions", []),
+                "locked_summary": data.get("locked_summary", ""),
                 "thesis": str(data.get("thesis") or "").strip(),
                 "questions": data["questions"][:4],
                 "raw": text,
@@ -201,7 +205,9 @@ def _is_llm_error_text(text: str) -> bool:
         return True
     return (
         clean.startswith("openai (") and ("request failed:" in clean or "setup failed:" in clean)
-    ) or clean.startswith("error:")
+    ) or clean.startswith(("error:", "nvidia nim error (", "nvidia nim is not configured",
+                           "nvidia nim request failed:", "openrouter error (", "openrouter request failed:",
+                           "openrouter is not configured"))
 
 
 def _slug(text: str) -> str:
@@ -272,6 +278,19 @@ class DesignInterviewRunner:
         self._planner_llm = planner_llm
         self._builder_llm = builder_llm
         self.state = DesignInterviewState(config=config)
+
+    def load_transcript_file(self, path: Path) -> None:
+        self.state.transcript = [{"role": "user", "content": path.read_text(encoding="utf-8")}]
+        self.state.ready_for_plan = True
+
+    def save_transcript(self) -> Path:
+        folder = self.config.state_dir / "interviews"
+        folder.mkdir(parents=True, exist_ok=True)
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_%f")
+        path = folder / f"interview_{_slug(self.config.idea)}_{stamp}.md"
+        assert_safe_state_target(path, [self.config.kg_path])
+        path.write_text("\n\n".join(f"### {m['role'].upper()}\n{m['content']}" for m in self.state.transcript), encoding="utf-8")
+        return path
 
     def _make_llm(self, model_name: str, effort: str) -> Any:
         provider, resolved = resolve_design_model(model_name)
@@ -471,7 +490,7 @@ class DesignInterviewRunner:
             f"Write the complete, file-by-file Markdown implementation plan grounded in the KG evidence."
         )
         context_blob = (
-            f"{PLANNER_SYSTEM_PROMPT}\n\n"
+            f"{PLANNER_SYSTEM_PROMPT}{STEP_PROMPT}\n\n"
             f"=== FRONTEND-DESIGN KG BRIEF PACK ({self.config.kg_path.name}) ===\n"
             f"{json.dumps(refreshed_pack, ensure_ascii=False)[:6500]}"
         )
@@ -519,7 +538,7 @@ class DesignInterviewRunner:
 
         plans_dir = self.config.state_dir / "plans"
         plans_dir.mkdir(parents=True, exist_ok=True)
-        ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+        ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_%f")
         plan_path = plans_dir / f"design_plan_{_slug(self.config.idea)}_{ts}.md"
         assert_safe_state_target(plan_path, [self.config.kg_path])
         plan_path.write_text(plan_md, encoding="utf-8")
@@ -540,58 +559,18 @@ class DesignInterviewRunner:
         on_trace: Optional[Callable[[Dict[str, Any]], None]] = None,
     ) -> Dict[str, Any]:
         """Stage 3: Build approved plan via Luna (medium) + scaffold_write_files, then run frontend_gate_check."""
-        target = Path(output_dir).expanduser().resolve()
-        ctx = OSHarnessContext(
-            db_path=self.config.kg_path,
-            state_dir=self.config.state_dir,
-            kg_root=self.config.kg_path.parent,
-            workspace_root=self.config.workspace_root,
-            approval_callback=approval_callback,
-        )
-        session = OSHarnessSession(
-            self._get_builder_llm(),
-            ctx,
-            on_trace=on_trace,
-            tool_reasoning_effort=self.config.builder_effort,
-        )
-        build_prompt = (
-            f"Execute the approved frontend implementation plan below by writing all project files "
-            f"into `{target}` using `scaffold_write_files` (never touch .db or .env). "
-            f"Follow every locked hex token, typography rule, component recipe, and anti-slop rule.\n\n"
-            f"{self.state.plan_markdown[:9000]}"
-        )
-        turn = session.run_turn(build_prompt)
-
-        gate = run_frontend_gate(target) if target.exists() else {"ok": False, "files_scanned": 0, "fail_count": 0, "warn_count": 0, "findings": []}
-
-        # Persist concise project constraint memory (governed by anti-convergence guard)
-        try:
-            summary_note = f"Design plan for '{self.config.idea[:80]}' built into {target.name} (planner={self.config.planner_model})."
-            memory_store.record(
-                f"design_{_slug(self.config.idea)[:24]}",
-                summary_note,
-                tags="frontend,design-interview",
-                category="constraint",
-                project=target.name,
-                state_root=self.config.state_dir,
-            )
-        except Exception:
-            pass
-
-        return {
-            "output_dir": str(target),
-            "builder_model": self.config.builder_model,
-            "builder_effort": self.config.builder_effort,
-            "answer": turn.answer,
-            "trace": turn.trace,
-            "gate": gate,
-        }
+        from .build_run import build
+        return build(self, output_dir, approval_callback, on_trace, "design")
 
 
 def parse_design_args(raw_args: str, *, saved_settings: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Parse `/design [--from-transcript <file>] [--interviewer <m>] [--interview-effort <e>] [--planner <m>] [--planner-effort <e>] [--builder <m>] [--builder-effort <e>] [--background] [--no-picker] [--out <dir>] <idea>`."""
     try:
-        tokens = shlex.split(raw_args)
+        lexer = shlex.shlex(raw_args, posix=True)
+        lexer.whitespace_split = True
+        lexer.commenters = ""
+        lexer.escape = ""
+        tokens = list(lexer)
     except ValueError:
         tokens = raw_args.split()
     s = saved_settings or {}
@@ -745,6 +724,13 @@ def _collect_batch_answers(repl: Any, questions: List[Dict[str, Any]]) -> Option
 
 def run_interactive_design_interview(repl: Any, raw_args: str) -> None:
     """Interactive Antigravity/Claude-Code REPL entrypoint for `/design <idea>` or `/design --from-transcript <file>`."""
+    if raw_args.startswith("asset "):
+        from node_ai.design_asset import design_asset
+        try:
+            design_asset(repl, raw_args[6:])
+        except (ValueError, OSError) as exc:
+            repl.console.print(str(exc), markup=False)
+        return
     from node_ai.user_settings import load_settings
     saved = getattr(repl, "_user_settings", None) or load_settings()
     opts = parse_design_args(raw_args, saved_settings=saved)
@@ -754,7 +740,7 @@ def run_interactive_design_interview(repl: Any, raw_args: str) -> None:
     if transcript_file is not None:
         tf = transcript_file.expanduser()
         if not tf.is_file():
-            cand = default_state_dir() / "interviews" / tf.name
+            cand = Path(getattr(repl.config, "state_dir", default_state_dir())) / "interviews" / tf.name
             if cand.is_file():
                 tf = cand
             else:
@@ -772,7 +758,7 @@ def run_interactive_design_interview(repl: Any, raw_args: str) -> None:
         )
         return
 
-    state_root = default_state_dir()
+    state_root = Path(getattr(repl.config, "state_dir", default_state_dir()))
     kg_path = resolve_frontend_kg_path(repl.config.db_path, state_root)
     cfg = DesignInterviewConfig(
         idea=idea,
@@ -798,8 +784,7 @@ def run_interactive_design_interview(repl: Any, raw_args: str) -> None:
     runner = DesignInterviewRunner(cfg, console=repl.console)
 
     if transcript_file is not None:
-        runner.state.transcript = [{"role": "user", "content": transcript_text}]
-        runner.state.ready_for_plan = True
+        runner.load_transcript_file(transcript_file)
         render_section_rule(repl.console, "Stage 1 Skipped", f"Loaded {transcript_file.name}")
     else:
         round_num = 1
@@ -865,15 +850,7 @@ def run_interactive_design_interview(repl: Any, raw_args: str) -> None:
 
         # Auto-save completed transcript so it is never lost
         try:
-            int_dir = state_root / "interviews"
-            int_dir.mkdir(parents=True, exist_ok=True)
-            ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
-            saved_t = int_dir / f"interview_{_slug(idea)}_{ts}.md"
-            assert_safe_state_target(saved_t, [kg_path])
-            saved_t.write_text(
-                "\n\n".join(f"### {m['role'].upper()}\n{m['content']}" for m in runner.state.transcript),
-                encoding="utf-8",
-            )
+            saved_t = runner.save_transcript()
             repl.console.print(f"[dim]✓ Interview transcript saved to {saved_t}[/dim]")
         except Exception:
             pass
@@ -958,6 +935,11 @@ def run_interactive_design_interview(repl: Any, raw_args: str) -> None:
         out_dir = Path(raw_out) if raw_out else default_out
 
     def _approve(tool_name: str, preview: str, _args: Dict[str, Any]) -> bool:
+        if getattr(repl, "_tier3_policy", "prompt") == "dry_run":
+            return False
+        if "proposal" in _args:
+            from node_ai.engineering_ui import review
+            return review(repl, _args["proposal"])
         repl.console.print(Panel(f"[bold yellow]Approve {tool_name}?[/bold yellow]\n{preview}", border_style="yellow"))
         try:
             return input("Write these files? [y/N]: ").strip().lower() in {"y", "yes"}

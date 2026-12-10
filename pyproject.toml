@@ -26,10 +26,10 @@ py-modules = ["node_ai_runtime", "shared_config", "node_ai_repl", "boot_greeting
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["node_ai*", "repl*", "tools*"]
-exclude = ["tests*", "flags*", "eco-system*"]
+exclude = ["node_ai.ts_impact*", "tests*", "flags*", "eco-system*"]
 
 [tool.setuptools.package-data]
-node_ai = ["assets/*.js", "assets/*.json", "assets/evaluations/*.json", "assets/licenses/*.txt"]
+node_ai = ["ts_impact/*.json", "ts_impact/*.cjs", "assets/*.js", "assets/*.json", "assets/evaluations/*.json", "assets/evaluations/*.psv", "assets/licenses/*.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests_baseline"]

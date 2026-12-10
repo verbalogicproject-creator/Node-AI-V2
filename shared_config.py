@@ -115,10 +115,11 @@ def get_kg_paths() -> KGPaths:
     def resolved(name, default):
         return Path(os.environ.get(name, str(default))).expanduser().resolve()
 
+    home_graph = state_dir / "built_kgs" / "Node-AI.db"
     return KGPaths(
         kg_root=kg_root,
         unified_master=resolved("NLKE_UNIFIED_DB", unified_default),
-        node_ai=resolved("NLKE_NODE_AI_DB", kg_root / "unified-kg.db"),
+        node_ai=resolved("NLKE_NODE_AI_DB", home_graph if home_graph.is_file() else kg_root / "unified-kg.db"),
         code_kg=resolved("NLKE_CODE_KG_DB", kg_root / "code_kg.db"),
         error_db=resolved("NLKE_ERROR_DB", state_dir / "error.db"),
         doc_embeddings=resolved("NLKE_DOC_EMBEDDINGS_DB", kg_root / "doc_embeddings.db"),

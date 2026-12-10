@@ -15,6 +15,11 @@ from .contracts import Capability, QueryRequest, ServiceError
 
 
 CAPABILITIES = (
+    Capability("self", ("build","query","status","coverage","conflicts"), (), "Published source-backed home graph."),
+    Capability("patch", ("propose","show","apply","undo"), (), "Reviewable workspace changes with digest-bound undo."),
+    Capability("image", ("doctor","setup","generate","edit"), (), "Local GGUF image generation and artifact receipts."),
+    Capability("impact", ("query",), (), "Source-located Python and TypeScript impact analysis."),
+    Capability("bridges", ("list", "show", "accept", "reject"), (), "Review graph-revision-bound bridges."),
     Capability("query", ("literal-graph-search",), ("hybrid-retrieval", "context-packets"),
                "Literal substring search over normalized nodes; no semantic score or generated answer."),
     Capability("studio", ("status", "graphs"), ("recipes", "build", "evaluate", "publish", "rollback"),

@@ -71,8 +71,8 @@ def _tool(
 
 OS_TOOL_SPECS: List[Dict[str, Any]] = [
     # ---- Tier 1: Auto Read-Only (13 tools) ----
-    _tool("kg_query", 1, "Ranked FTS5/TF-IDF/semantic search on active KG (returns 1-hop neighbors; optional node_type filter with schema fallback).",
-          {"term": {"type": "string"}, "node_type": {"type": "string"}, "limit": {"type": "integer", "minimum": 1, "maximum": 15}}, ["term"]),
+    _tool("kg_query", 1, "Ranked FTS5/TF-IDF/semantic search on active KG, or search Node-AI capabilities with scope=home (returns 1-hop neighbors; optional node_type filter with schema fallback).",
+          {"term": {"type": "string"}, "scope": {"type": "string", "enum": ["active", "home"]}, "node_type": {"type": "string"}, "limit": {"type": "integer", "minimum": 1, "maximum": 15}}, ["term"]),
     _tool("design_brief_pack", 1, "1-call frontend design brief bundle: styles, hex palettes, font pairings, anti-slop rules, UI components, and stack rules.",
           {"domain": {"type": "string"}, "aesthetic": {"type": "string"}, "stack": {"type": "string"}}, ["domain"]),
     _tool("kg_neighbors", 1, "1-hop edges around a node ID or name.",
@@ -196,6 +196,9 @@ class OSHarnessContext:
     approval_callback: Optional[ApprovalCallback] = None
     on_switch_kg: Optional[Callable[[Path], None]] = None
     local_router: Any = None
+    build_root: Optional[Path] = None
+    on_output: Optional[Callable[[str], None]] = None
+    cancelled: Optional[Callable[[], bool]] = None
 
     def resolve_kg_path(self, name_or_path: str) -> Optional[Path]:
         raw = (name_or_path or "").strip()
@@ -286,6 +289,14 @@ def execute_os_tool(
 
     try:
         # ---- Tier 1: Read-Only ----
+        if name == "kg_query" and args.get("scope") == "home":
+            from node_ai.home_graph import inspect
+            result = inspect("query", str(args.get("term","")), ctx.state_dir)
+            rows = result.get("matches",[])
+            limit = max(1,min(15,int(args.get("limit",5))))
+            result["matches"] = rows[:limit]
+            return _bounded_json(result, max_chars=7500), {
+                "tool":name,"tier":tier,"status":"ok","summary":f"Home graph: {len(result['matches'])} matches"}
         if name in {"kg_query", "kg_neighbors", "kg_path", "kg_stats"}:
             with closing(open_graph_connection(ctx.db_path)) as conn:
                 out = execute_readonly_kg_tool(name, args, conn, ctx.db_path, state_dir=ctx.state_dir)
@@ -553,6 +564,8 @@ def execute_os_tool(
             return out, {"tool": name, "tier": tier, "status": "ok", "summary": f"saved #{entry.get('id', '?')}"}
 
         # ---- Tier 3: Strict Approval Gate ----
+        if ctx.cancelled and ctx.cancelled():
+            raise InterruptedError("Build cancellation requested")
         if name == "scaffold_write_files":
             out_dir_raw = str(args.get("output_dir", "")).strip()
             files = args.get("files") or []
@@ -562,6 +575,8 @@ def execute_os_tool(
             out_dir = Path(out_dir_raw)
             if not out_dir.is_absolute():
                 out_dir = (ctx.workspace_root / out_dir).resolve()
+            if ctx.build_root and out_dir.resolve() != ctx.build_root:
+                raise ValueError("Output differs from the approved build directory")
             validated: List[Tuple[Path, str]] = []
             for item in files:
                 rel_p = str(item.get("path", "")).strip()
@@ -569,21 +584,20 @@ def execute_os_tool(
                 target = validate_safe_relative_file(out_dir, rel_p)
                 validated.append((target, content))
 
-            preview = f"Write {len(validated)} file(s) into {out_dir}: " + ", ".join(
-                str(t.relative_to(out_dir.resolve())) for t, _ in validated[:8]
-            )
-            approved = bool(ctx.approval_callback and ctx.approval_callback(name, preview, args))
+            from node_ai.changes import plan,change
+            proposal = plan(out_dir.resolve() if out_dir.exists() else out_dir, ctx.state_dir,
+                            [{"op":"write","path":item["path"],"content":item["content"]} for item in files])
+            preview = "Write files in " + str(out_dir) + "\n" + "\n".join(
+                item["diff"] or item["path"] for item in proposal["items"])
+            approved = ctx.approval_callback and ctx.approval_callback(name, preview, {**args, "proposal":proposal})
             if not approved:
-                out = _bounded_json({"status": "denied", "reason": "User approval required for Tier-3 file write.", "preview": preview})
-                return out, {"tool": name, "tier": tier, "status": "denied", "summary": "approval denied"}
-
-            written = []
-            for target, content in validated:
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_text(content, encoding="utf-8")
-                written.append(str(target))
-            out = _bounded_json({"status": "written", "output_dir": str(out_dir), "files": written})
-            return out, {"tool": name, "tier": tier, "status": "ok", "summary": f"wrote {len(written)} files"}
+                return _bounded_json({"status":"denied","change_id":proposal["id"]}), {"tool":name,"tier":tier,"status":"denied","summary":"approval denied"}
+            if ctx.build_root and ctx.build_root != out_dir.resolve():
+                raise ValueError("Build root changed")
+            change(ctx.state_dir,proposal["id"],"apply",approved if isinstance(approved,dict) else None)
+            written=[str(path) for i,(path,_) in enumerate(validated) if not isinstance(approved,dict) or str(i) in approved]
+            return _bounded_json({"status":"written","output_dir":str(out_dir),"files":written,"change_id":proposal["id"]}), {
+                "tool":name,"tier":tier,"status":"ok","files":written,"change_id":proposal["id"],"summary":f"wrote {len(written)} files"}
 
         if name == "run_shell_command":
             command = str(args.get("command", "")).strip()
@@ -596,21 +610,13 @@ def execute_os_tool(
             if not approved:
                 out = _bounded_json({"status": "denied", "reason": "User approval required for Tier-3 shell command.", "preview": preview})
                 return out, {"tool": name, "tier": tier, "status": "denied", "summary": "approval denied"}
-            proc = subprocess.run(
-                command,
-                shell=True,
-                cwd=str(ctx.workspace_root),
-                capture_output=True,
-                text=True,
-                timeout=timeout,
-            )
-            out = _bounded_json({
-                "status": "completed",
-                "exit_code": proc.returncode,
-                "stdout": (proc.stdout or "")[:3000],
-                "stderr": (proc.stderr or "")[:1500],
-            })
-            return out, {"tool": name, "tier": tier, "status": "ok", "summary": f"rc={proc.returncode}"}
+            from node_ai.shell_check import check
+            result = check(command, ctx.build_root or ctx.workspace_root, ctx.state_dir, timeout,
+                           notify=ctx.on_output, cancelled=ctx.cancelled)
+            rc = result["exit_code"]
+            return _bounded_json({"status":"completed", **result}), {
+                "tool": name, "tier": tier, "status": "ok" if rc == 0 else "error",
+                **result, "summary": f"rc={rc}"}
 
     except Exception as exc:
         out = _bounded_json({"error": str(exc)})
@@ -624,6 +630,7 @@ OS_SYSTEM_PROMPT = (
     "You are Node-AI-V2 OS Harness — an intelligent Knowledge-Graph Operating System assistant. "
     "You operate the user's Knowledge Graphs, visualizations, workflows, memory, and workspace "
     "via permission-tiered tools:\n"
+    "For questions about your own commands, features, image models, availability or evidence, use kg_query with scope=home. Cite the source and distinguish recorded from candidate capabilities.\n"
     "- Tier 1 (auto read-only): kg_query, design_brief_pack, kg_neighbors, kg_path, kg_stats, list_kgs, use_kg, "
     "search_all_kgs, cluster_kg, audit_kg, codex_query, atlas_context, memory_recall, read_workspace_file.\n"
     "- Tier 2 (auto safe state_dir/): viz_generate, kg_build, bridge_kgs, enrich_kg, memory_record.\n"
@@ -645,6 +652,7 @@ class OSHarnessTurnResult:
     input_tokens: int = 0
     cached_tokens: int = 0
     auto_compacted: bool = False
+    exhausted: bool = False
 
 
 class OSHarnessSession:
@@ -925,6 +933,7 @@ class OSHarnessSession:
             ]
 
         return OSHarnessTurnResult(
+            exhausted=True,
             answer="Reached maximum OS tool rounds without a final response.",
             trace=turn_trace,
             backend=self.llm.display_name,
@@ -995,6 +1004,7 @@ class OSHarnessSession:
                 self.messages.append({"role": "tool", "tool_call_id": cid, "content": out_json})
 
         return OSHarnessTurnResult(
+            exhausted=True,
             answer="Reached maximum local OS tool rounds without a final response.",
             trace=turn_trace,
             backend=self.llm.display_name,
@@ -1102,6 +1112,7 @@ class OSHarnessSession:
                 self.messages.append({"role": "tool", "tool_call_id": cid, "content": out_json})
 
         return OSHarnessTurnResult(
+            exhausted=True,
             answer="Reached maximum remote OS tool rounds without a final response.",
             trace=turn_trace,
             backend=self.llm.display_name,

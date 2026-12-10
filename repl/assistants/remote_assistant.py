@@ -140,9 +140,9 @@ class RemoteProviderAssistant:
         request = GenerationRequest(
             messages=tuple(messages),
             model=self.MODEL,
-            max_output_tokens=min(self.MAX_TOKENS, 16384),
+            max_output_tokens=min(self.MAX_TOKENS, 2048),
             temperature=0.6 if self.MODEL in _NVIDIA_THINKING_MODELS else 0.3,
-            timeout_seconds=self.TIMEOUT_SECONDS,
+            timeout_seconds=min(self.TIMEOUT_SECONDS, 120),
         )
         adapter = importlib.import_module(self._cfg["module"])
         try:
