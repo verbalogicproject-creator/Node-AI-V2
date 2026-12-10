@@ -641,6 +641,8 @@ class OSHarnessTurnResult:
     backend: str = ""
     rounds: int = 0
     response_id: Optional[str] = None
+    input_tokens: int = 0
+    cached_tokens: int = 0
 
 
 class OSHarnessSession:
@@ -670,6 +672,15 @@ class OSHarnessSession:
         self.last_response_id = None
         self.messages = [{"role": "system", "content": OS_SYSTEM_PROMPT}]
         self.history_traces = []
+
+    def compact(self) -> Dict[str, Any]:
+        """Compact server-side Responses API conversation state via `POST /v1/responses/compact`."""
+        if not self._is_openai() or not hasattr(self.llm, "compact_response"):
+            return {"ok": False, "error": "Server-side compaction requires an active OpenAI Responses session."}
+        res = self.llm.compact_response(self.last_response_id)
+        if res.get("ok") and res.get("response_id"):
+            self.last_response_id = str(res["response_id"])
+        return res
 
     def _emit_trace(self, entry: Dict[str, Any], turn_trace: List[Dict[str, Any]]) -> None:
         turn_trace.append(entry)
@@ -868,6 +879,8 @@ class OSHarnessSession:
                     backend=self.llm.display_name,
                     rounds=rounds_used,
                     response_id=prev_id,
+                    input_tokens=int(getattr(self.llm, "last_input_tokens", 0) or 0),
+                    cached_tokens=int(getattr(self.llm, "last_cached_tokens", 0) or 0),
                 )
 
             parsed_calls: List[Tuple[str, str, Dict[str, Any]]] = []

@@ -15,7 +15,8 @@ import json
 import math
 import os
 from pathlib import Path
-from typing import Any, Dict, Iterator, List, Optional
+import time
+from typing import Any, Callable, Dict, Iterator, List, Optional
 import urllib.request
 
 from rich.console import Console
@@ -97,6 +98,9 @@ class OpenAIAssistant:
         self.total_input_tokens = 0
         self.total_output_tokens = 0
         self.total_reasoning_tokens = 0
+        self.total_cached_tokens = 0
+        self.last_input_tokens = 0
+        self.last_cached_tokens = 0
         self._initialized = False
         self._silent = silent
         self._api_key: Optional[str] = None
@@ -234,6 +238,9 @@ class OpenAIAssistant:
         previous_response_id: Optional[str] = None,
         text_format: Optional[Dict[str, Any]] = None,
         prompt_cache_key: Optional[str] = None,
+        prompt_cache_retention: Optional[str] = None,
+        context_management: Optional[List[Dict[str, Any]]] = None,
+        background: bool = False,
         stream: bool = False,
     ) -> bytes:
         payload: Dict[str, Any] = {
@@ -252,7 +259,20 @@ class OpenAIAssistant:
             payload["text"] = {"format": text_format}
         if prompt_cache_key:
             payload["prompt_cache_key"] = prompt_cache_key
-        if stream:
+        retention = prompt_cache_retention or os.environ.get("NODE_AI_PROMPT_CACHE_RETENTION", "").strip()
+        if retention:
+            payload["prompt_cache_retention"] = retention
+        cm = context_management
+        if cm is None:
+            raw_thresh = os.environ.get("NODE_AI_COMPACT_THRESHOLD", "").strip()
+            if raw_thresh.isdigit() and int(raw_thresh) >= 4096:
+                cm = [{"type": "compaction", "compact_threshold": int(raw_thresh)}]
+        if cm:
+            payload["context_management"] = cm
+        if background:
+            payload["background"] = True
+            payload["store"] = True
+        elif stream:
             payload["stream"] = True
         return json.dumps(payload, ensure_ascii=True, separators=(",", ":")).encode("utf-8")
 
@@ -262,12 +282,20 @@ class OpenAIAssistant:
         out_tok = usage.get("output_tokens")
         details = usage.get("output_tokens_details")
         reason_tok = details.get("reasoning_tokens") if isinstance(details, dict) else None
+        in_details = usage.get("input_tokens_details")
+        cached_tok = in_details.get("cached_tokens") if isinstance(in_details, dict) else None
         if type(in_tok) is int and in_tok >= 0:
             self.total_input_tokens += in_tok
+            self.last_input_tokens = in_tok
         if type(out_tok) is int and out_tok >= 0:
             self.total_output_tokens += out_tok
         if type(reason_tok) is int and reason_tok >= 0:
             self.total_reasoning_tokens += reason_tok
+        if type(cached_tok) is int and cached_tok >= 0:
+            self.total_cached_tokens += cached_tok
+            self.last_cached_tokens = cached_tok
+        else:
+            self.last_cached_tokens = 0
 
     @staticmethod
     def _extract_responses_output(data: Dict[str, Any]) -> tuple[str, List[Dict[str, Any]]]:
@@ -410,6 +438,139 @@ class OpenAIAssistant:
             return f"OpenAI ({self.MODEL}) request failed: {self.last_error}."
         except Exception as exc:
             self.last_error = "network_failed" if "timed out" in str(exc).lower() else "provider_failed"
+            return f"OpenAI ({self.MODEL}) request failed: {self.last_error}."
+
+    def compact_response(self, previous_response_id: Optional[str] = None) -> Dict[str, Any]:
+        """Call `POST /v1/responses/compact` to compact server-side conversation state cleanly."""
+        self._ensure_initialized()
+        if not self.api_available or not self._api_key:
+            return {"ok": False, "error": f"OpenAI ({self.MODEL}) not configured ({self.last_error})."}
+        target_id = previous_response_id or self.last_response_id
+        if not target_id:
+            return {"ok": False, "error": "No active Responses API chain to compact yet."}
+        compact_url = RESPONSES_URL + "/compact"
+        try:
+            common.assert_exact_origin(compact_url, ORIGIN)
+            body = json.dumps(
+                {"model": self.MODEL, "previous_response_id": target_id},
+                ensure_ascii=True,
+                separators=(",", ":"),
+            ).encode("utf-8")
+            result = common.execute_request(
+                compact_url,
+                headers={
+                    "Accept": "application/json",
+                    "Authorization": "Bearer " + self._api_key,
+                    "Content-Type": "application/json",
+                },
+                body=body,
+                timeout_seconds=min(self.TIMEOUT_SECONDS, 90.0),
+                status_code_map=_STATUS_CODE_MAP,
+                opener=self._opener,
+            )
+            data = json.loads(result.raw.decode("utf-8"))
+            new_id = data.get("id") if isinstance(data.get("id"), str) else target_id
+            self.last_response_id = new_id
+            self._record_responses_usage(data)
+            return {"ok": True, "response_id": new_id, "usage": data.get("usage") or {}}
+        except ServiceError as exc:
+            self.last_error = _ERROR_CODE_CATEGORY.get(exc.code, "provider_failed")
+            return {"ok": False, "error": f"Compaction failed: {self.last_error}."}
+        except Exception as exc:
+            return {"ok": False, "error": f"Compaction failed: {exc}"}
+
+    def chat_responses_background(
+        self,
+        user_message: str,
+        *,
+        instructions: Optional[str] = None,
+        previous_response_id: Optional[str] = None,
+        prompt_cache_key: Optional[str] = None,
+        poll_interval: float = 2.0,
+        max_wait_seconds: float = 600.0,
+        on_status: Optional[Callable[[str, float], None]] = None,
+    ) -> str:
+        """Submit `/v1/responses` with `background: true` and poll `GET /v1/responses/{id}` until complete."""
+        self._ensure_initialized()
+        if not self.api_available or not self._api_key:
+            return f"OpenAI ({self.MODEL}) setup failed: {self.last_error}. Run --doctor for diagnostics."
+
+        headers = {
+            "Accept": "application/json",
+            "Authorization": "Bearer " + self._api_key,
+            "Content-Type": "application/json",
+        }
+        resp_id: Optional[str] = None
+        started = time.monotonic()
+        try:
+            common.assert_exact_origin(RESPONSES_URL, ORIGIN)
+            body = self._build_responses_payload(
+                user_message,
+                instructions_override=instructions,
+                previous_response_id=previous_response_id,
+                prompt_cache_key=prompt_cache_key,
+                background=True,
+                stream=False,
+            )
+            submit = common.execute_request(
+                RESPONSES_URL,
+                headers=headers,
+                body=body,
+                timeout_seconds=60.0,
+                status_code_map=_STATUS_CODE_MAP,
+                opener=self._opener,
+            )
+            data = json.loads(submit.raw.decode("utf-8"))
+            resp_id = data.get("id") if isinstance(data.get("id"), str) else None
+            status = str(data.get("status") or "queued")
+            if on_status is not None:
+                on_status(status, 0.0)
+
+            opener = self._opener or common.default_opener()
+            while resp_id and status in {"queued", "in_progress"}:
+                elapsed = time.monotonic() - started
+                if elapsed >= max_wait_seconds:
+                    self.last_error = "network_failed"
+                    return f"OpenAI ({self.MODEL}) request failed: network_failed (background timeout after {int(elapsed)}s)."
+                if poll_interval > 0:
+                    time.sleep(poll_interval)
+                poll_url = f"{RESPONSES_URL}/{resp_id}"
+                common.assert_exact_origin(poll_url, ORIGIN)
+                req = urllib.request.Request(poll_url, headers=headers, method="GET")
+                with opener.open(req, timeout=30.0) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+                status = str(data.get("status") or "in_progress")
+                if on_status is not None:
+                    on_status(status, time.monotonic() - started)
+
+            if status != "completed":
+                self.last_error = "provider_failed"
+                return f"OpenAI ({self.MODEL}) request failed: background status={status}."
+
+            text, _ = self._extract_responses_output(data)
+            self._record_responses_usage(data)
+            if resp_id:
+                self.last_response_id = resp_id
+            self.live_verified = True
+            self.last_error = None
+            return text or "(No text returned by Background Responses API.)"
+        except KeyboardInterrupt:
+            if resp_id:
+                try:
+                    cancel_url = f"{RESPONSES_URL}/{resp_id}/cancel"
+                    common.assert_exact_origin(cancel_url, ORIGIN)
+                    common.execute_request(
+                        cancel_url, headers=headers, body=b"{}", timeout_seconds=10.0,
+                        status_code_map=_STATUS_CODE_MAP, opener=self._opener,
+                    )
+                except Exception:
+                    pass
+            raise
+        except ServiceError as exc:
+            self.last_error = _ERROR_CODE_CATEGORY.get(exc.code, "provider_failed")
+            return f"OpenAI ({self.MODEL}) request failed: {self.last_error}."
+        except Exception:
+            self.last_error = "provider_failed"
             return f"OpenAI ({self.MODEL}) request failed: {self.last_error}."
 
     def chat_agentic(self, question: str, db_conn, db_path, *, max_rounds: int = 6) -> str:
@@ -663,11 +824,18 @@ class OpenAIAssistant:
         except (KeyError, ValueError):
             pass
 
+        cache_hit_rate = (
+            round(self.total_cached_tokens / self.total_input_tokens, 4)
+            if self.total_input_tokens > 0
+            else 0.0
+        )
         return {
             "provider": self.PROVIDER,
             "model": self.MODEL,
             "reasoning_effort": self.reasoning_effort,
             "input_tokens": self.total_input_tokens,
+            "cached_tokens": self.total_cached_tokens,
+            "cache_hit_rate": cache_hit_rate,
             "output_tokens": self.total_output_tokens,
             "reasoning_tokens": self.total_reasoning_tokens,
             "total_tokens": self.total_input_tokens + self.total_output_tokens,

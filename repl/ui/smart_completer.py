@@ -12,6 +12,7 @@ SLASH_COMMANDS: Dict[str, str] = {
     "/tools": "List all 22 OS Harness tools & permission tiers",
     "/trace": "Show recent OS Harness tool calls",
     "/clear": "Clear conversational OS Harness history",
+    "/compact": "Compact server-side OpenAI Responses context (saves tokens)",
     "/use": "Switch active Knowledge Graph (.db)",
     "/model": "Switch LLM provider or local GGUF alias",
     "/effort": "Set GPT-6-Luna reasoning effort (none|low|medium|high)",
@@ -228,6 +229,7 @@ class NodeAISmartCompleter(Completer):
                 yield from self._yield_scored(
                     (
                         ("--from-transcript", "Skip Stage 1 and plan from a saved interview file"),
+                        ("--background", "Run Stage-2 plan in OpenAI Background Mode (zero timeout risk)"),
                         ("--interview-effort high", "Faster interview (default: xhigh)"),
                         ("--interview-effort xhigh", "Maximum architectural depth (default)"),
                         ("--planner terra", "Use gpt-6.1-terra for step-by-step plan (default)"),

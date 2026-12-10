@@ -136,9 +136,13 @@ class OSCommandsMixin:
         else:
             self.console.print()
             self.console.print(Markdown(result.answer))
+        cache_txt = ""
+        if result.input_tokens > 0:
+            pct = int(round(100.0 * result.cached_tokens / result.input_tokens))
+            cache_txt = f" | Cache: {pct}%"
         self.console.print(
             f"\n[dim]Backend: {result.backend} | Effort: {eff_label} | Rounds: {result.rounds} "
-            f"| Tools: {len(result.trace)} | {elapsed_ms}ms[/dim]"
+            f"| Tools: {len(result.trace)}{cache_txt} | {elapsed_ms}ms[/dim]"
         )
 
     def _handle_unified_slash(self, line: str) -> bool:
@@ -169,6 +173,17 @@ class OSCommandsMixin:
             if getattr(self, "_os_session", None):
                 self._os_session.clear()
             self.console.print("[green]✓[/green] Conversation history cleared.")
+            return False
+        if cmd == "/compact":
+            session = getattr(self, "_os_session", None)
+            if session is None:
+                self.console.print("[dim]No active OS Harness session to compact yet.[/dim]")
+                return False
+            res = session.compact()
+            if res.get("ok"):
+                self.console.print(f"[green]✓[/green] Server-side context compacted -> [cyan]{res.get('response_id')}[/cyan]")
+            else:
+                self.console.print(f"[yellow]{res.get('error', 'Compaction unavailable.')}[/yellow]")
             return False
         if cmd == "/use":
             self.do_use(rest)

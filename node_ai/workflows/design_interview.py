@@ -236,6 +236,7 @@ class DesignInterviewConfig:
     builder_effort: str = "medium"
     min_questions: int = 4
     max_questions: int = 7
+    background_plan: bool = False
     output_dir: Optional[Path] = None
 
 
@@ -448,9 +449,11 @@ class DesignInterviewRunner:
         self,
         *,
         refinement_note: str = "",
+        background: Optional[bool] = None,
         on_token: Optional[Callable[[str], None]] = None,
+        on_status: Optional[Callable[[str, float], None]] = None,
     ) -> Dict[str, Any]:
-        """Stage 2: Hand off transcript + refreshed KG brief pack to Terra (high) with live SSE streaming."""
+        """Stage 2: Hand off transcript + refreshed KG brief pack to Terra (high) via SSE streaming or Background Mode."""
         combined_text = " ".join(m["content"] for m in self.state.transcript if m["role"] == "user")
         stack_guess = ""
         for st in ("nextjs", "react", "astro", "svelte", "vue", "html-tailwind", "shadcn"):
@@ -471,11 +474,27 @@ class DesignInterviewRunner:
             f"=== FRONTEND-DESIGN KG BRIEF PACK ({self.config.kg_path.name}) ===\n"
             f"{json.dumps(refreshed_pack, ensure_ascii=False)[:6500]}"
         )
+        use_bg = self.config.background_plan if background is None else bool(background)
+        # Preserve Stage-1 KV cache when planner uses the same OpenAI model as interviewer
+        chain_prev_id = (
+            self.state.interview_response_id
+            if self.config.planner_model == self.config.interview_model and self.state.interview_response_id
+            else None
+        )
         llm = self._get_planner_llm()
-        if isinstance(llm, OpenAIAssistant) and hasattr(llm, "chat_responses_stream"):
+        if use_bg and isinstance(llm, OpenAIAssistant) and hasattr(llm, "chat_responses_background"):
+            plan_md = llm.chat_responses_background(
+                prompt,
+                instructions=context_blob,
+                previous_response_id=chain_prev_id,
+                prompt_cache_key="node-ai-v2-design-planner-v1",
+                on_status=on_status,
+            )
+        elif isinstance(llm, OpenAIAssistant) and hasattr(llm, "chat_responses_stream"):
             plan_md = llm.chat_responses_stream(
                 prompt,
                 instructions=context_blob,
+                previous_response_id=chain_prev_id,
                 prompt_cache_key="node-ai-v2-design-planner-v1",
                 on_token=on_token,
             )
@@ -581,6 +600,7 @@ def parse_design_args(raw_args: str) -> Dict[str, Any]:
         "builder_effort": "medium",
         "output_dir": None,
         "from_transcript": None,
+        "background_plan": False,
         "no_picker": False,
         "explicit_flags": False,
         "idea_parts": [],
@@ -614,6 +634,9 @@ def parse_design_args(raw_args: str) -> Dict[str, Any]:
             i += 2
         elif tok == "--no-picker":
             opts["no_picker"] = True
+            i += 1
+        elif tok == "--background":
+            opts["background_plan"] = True
             i += 1
         elif tok == "--out" and i + 1 < len(tokens):
             opts["output_dir"] = Path(tokens[i + 1])
@@ -755,6 +778,7 @@ def run_interactive_design_interview(repl: Any, raw_args: str) -> None:
         planner_effort=opts["planner_effort"],
         builder_model=opts["builder_model"],
         builder_effort=opts["builder_effort"],
+        background_plan=opts["background_plan"],
         output_dir=opts["output_dir"],
     )
 
@@ -846,13 +870,15 @@ def run_interactive_design_interview(repl: Any, raw_args: str) -> None:
         except Exception:
             pass
 
-    # Stage 2: Planner generates KG-grounded step-by-step plan (with retry / fallback guard)
+    # Stage 2: Planner generates KG-grounded step-by-step plan (SSE default + --background / [B]ackground retry)
     refinement = ""
+    use_bg = cfg.background_plan
     while True:
+        mode_lbl = "background polling" if use_bg else "streaming"
         render_section_rule(
             repl.console,
             "Stage 2 — KG-Grounded Implementation Plan",
-            f"{cfg.planner_model} ({cfg.planner_effort}) · streaming",
+            f"{cfg.planner_model} ({cfg.planner_effort}) · {mode_lbl}",
         )
         streamed = {"any": False}
 
@@ -863,21 +889,33 @@ def run_interactive_design_interview(repl: Any, raw_args: str) -> None:
             sys.stdout.write(delta)
             sys.stdout.flush()
 
-        plan_res = runner.generate_plan(refinement_note=refinement, on_token=_on_plan_token)
-        if streamed["any"]:
-            sys.stdout.write("\n")
-            sys.stdout.flush()
+        if use_bg:
+            with repl.console.status(f"[cyan]Background job queued ({cfg.planner_model})...[/cyan]", spinner="dots") as st:
+                def _on_bg_status(status: str, elapsed: float) -> None:
+                    st.update(f"[cyan]Background ({cfg.planner_model}): {status} ({int(elapsed)}s)...[/cyan]")
+                plan_res = runner.generate_plan(refinement_note=refinement, background=True, on_status=_on_bg_status)
+        else:
+            plan_res = runner.generate_plan(refinement_note=refinement, background=False, on_token=_on_plan_token)
+            if streamed["any"]:
+                sys.stdout.write("\n")
+                sys.stdout.flush()
 
         if not plan_res.get("ok", True):
             repl.console.print(f"[red]Planner error:[/red] {plan_res.get('error', 'unknown error')}")
             try:
-                fb = input("Planner failed — [R]etry / [F]allback to another model (e.g. luna, kimi, nemotron-ultra) / [C]ancel: ").strip()
+                fb = input(
+                    "Planner failed — [B]ackground retry / [R]etry stream / [F]allback model (luna, kimi, nemotron-ultra) / [C]ancel: "
+                ).strip()
             except (EOFError, KeyboardInterrupt):
                 return
             low_fb = fb.lower()
             if low_fb in {"c", "cancel"} or not low_fb:
                 repl.console.print("[yellow]Design plan cancelled.[/yellow]")
                 return
+            if low_fb in {"b", "background"}:
+                use_bg = True
+                runner._planner_llm = None
+                continue
             if low_fb in {"r", "retry"}:
                 runner._planner_llm = None
                 continue
