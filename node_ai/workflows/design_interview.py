@@ -17,6 +17,7 @@ import json
 from pathlib import Path
 import re
 import shlex
+import sys
 from typing import Any, Callable, Dict, List, Optional
 
 from rich.markdown import Markdown
@@ -94,6 +95,44 @@ BATCH_INTERVIEW_SYSTEM_PROMPT = (
     "(4) Tech Stack, Runtime & Hard Constraints.\n"
     "- Never invent KG node IDs not present in the provided KG brief pack."
 )
+
+
+DESIGN_BATCH_JSON_SCHEMA: Dict[str, Any] = {
+    "type": "json_schema",
+    "name": "frontend_design_interview_batch",
+    "strict": True,
+    "schema": {
+        "type": "object",
+        "properties": {
+            "thesis": {"type": "string"},
+            "questions": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "question": {"type": "string"},
+                        "why": {"type": "string"},
+                        "options": {
+                            "type": "object",
+                            "properties": {
+                                "A": {"type": "string"},
+                                "B": {"type": "string"},
+                                "C": {"type": "string"},
+                                "D": {"type": "string"},
+                            },
+                            "required": ["A", "B", "C", "D"],
+                            "additionalProperties": False,
+                        },
+                    },
+                    "required": ["question", "why", "options"],
+                    "additionalProperties": False,
+                },
+            },
+        },
+        "required": ["thesis", "questions"],
+        "additionalProperties": False,
+    },
+}
 
 
 def parse_question_batch(raw_text: str) -> Dict[str, Any]:
@@ -208,6 +247,7 @@ class DesignInterviewState:
     transcript: List[Dict[str, str]] = field(default_factory=list)
     question_count: int = 0
     ready_for_plan: bool = False
+    interview_response_id: Optional[str] = None
     plan_markdown: str = ""
     plan_path: Optional[Path] = None
 
@@ -245,7 +285,8 @@ class DesignInterviewRunner:
             llm.MAX_TOKENS = 16384
             return llm
         llm = OpenAIAssistant(self.console, model=resolved, reasoning_effort=effort)
-        # High/xhigh reasoning + full file-by-file plans routinely take >60s non-streaming
+        llm.api_mode = "responses"
+        # High/xhigh reasoning + full file-by-file plans routinely take >60s
         llm.TIMEOUT_SECONDS = 240.0 if effort in {"high", "xhigh", "max"} else 120.0
         llm.MAX_TOKENS = 16384
         return llm
@@ -317,7 +358,19 @@ class DesignInterviewRunner:
             + "Return the JSON object with `thesis` and exactly 4 high-leverage A/B/C/D questions."
         )
         self.state.transcript.append({"role": "user", "content": user_msg})
-        raw = self._call_llm(self._get_interview_llm(), user_msg, system=context_blob, max_tokens=3200)
+        llm = self._get_interview_llm()
+        if isinstance(llm, OpenAIAssistant) and hasattr(llm, "chat_responses_stream"):
+            raw = llm.chat_responses_stream(
+                user_msg,
+                instructions=context_blob,
+                text_format=DESIGN_BATCH_JSON_SCHEMA,
+                previous_response_id=self.state.interview_response_id,
+                prompt_cache_key="node-ai-v2-design-interview-v1",
+            )
+            if llm.last_response_id:
+                self.state.interview_response_id = llm.last_response_id
+        else:
+            raw = self._call_llm(llm, user_msg, system=context_blob, max_tokens=3200)
         if _is_llm_error_text(raw):
             return {"ok": False, "error": raw.strip(), "parsed": False, "thesis": "", "questions": [], "raw": raw}
         self.state.transcript.append({"role": "assistant", "content": raw})
@@ -391,8 +444,13 @@ class DesignInterviewRunner:
             self.state.ready_for_plan = True
         return reply
 
-    def generate_plan(self, *, refinement_note: str = "") -> Dict[str, Any]:
-        """Stage 2: Hand off transcript + refreshed KG brief pack to Terra (high) and save Markdown plan."""
+    def generate_plan(
+        self,
+        *,
+        refinement_note: str = "",
+        on_token: Optional[Callable[[str], None]] = None,
+    ) -> Dict[str, Any]:
+        """Stage 2: Hand off transcript + refreshed KG brief pack to Terra (high) with live SSE streaming."""
         combined_text = " ".join(m["content"] for m in self.state.transcript if m["role"] == "user")
         stack_guess = ""
         for st in ("nextjs", "react", "astro", "svelte", "vue", "html-tailwind", "shadcn"):
@@ -413,7 +471,18 @@ class DesignInterviewRunner:
             f"=== FRONTEND-DESIGN KG BRIEF PACK ({self.config.kg_path.name}) ===\n"
             f"{json.dumps(refreshed_pack, ensure_ascii=False)[:6500]}"
         )
-        plan_md = self._call_llm(self._get_planner_llm(), prompt, system=context_blob, max_tokens=4000)
+        llm = self._get_planner_llm()
+        if isinstance(llm, OpenAIAssistant) and hasattr(llm, "chat_responses_stream"):
+            plan_md = llm.chat_responses_stream(
+                prompt,
+                instructions=context_blob,
+                prompt_cache_key="node-ai-v2-design-planner-v1",
+                on_token=on_token,
+            )
+        elif isinstance(llm, RemoteProviderAssistant) and hasattr(llm, "chat_stream") and on_token is not None:
+            plan_md = llm.chat_stream(prompt, kg_context=context_blob, on_token=on_token)
+        else:
+            plan_md = self._call_llm(llm, prompt, system=context_blob, max_tokens=4000)
         if _is_llm_error_text(plan_md):
             return {
                 "ok": False,
@@ -783,13 +852,21 @@ def run_interactive_design_interview(repl: Any, raw_args: str) -> None:
         render_section_rule(
             repl.console,
             "Stage 2 — KG-Grounded Implementation Plan",
-            f"{cfg.planner_model} ({cfg.planner_effort})",
+            f"{cfg.planner_model} ({cfg.planner_effort}) · streaming",
         )
-        with repl.console.status(
-            f"[cyan]Drafting step-by-step plan with {cfg.planner_model} (effort={cfg.planner_effort})...[/cyan]",
-            spinner="dots",
-        ):
-            plan_res = runner.generate_plan(refinement_note=refinement)
+        streamed = {"any": False}
+
+        def _on_plan_token(delta: str) -> None:
+            if not streamed["any"]:
+                sys.stdout.write("\n")
+                streamed["any"] = True
+            sys.stdout.write(delta)
+            sys.stdout.flush()
+
+        plan_res = runner.generate_plan(refinement_note=refinement, on_token=_on_plan_token)
+        if streamed["any"]:
+            sys.stdout.write("\n")
+            sys.stdout.flush()
 
         if not plan_res.get("ok", True):
             repl.console.print(f"[red]Planner error:[/red] {plan_res.get('error', 'unknown error')}")
@@ -811,7 +888,8 @@ def run_interactive_design_interview(repl: Any, raw_args: str) -> None:
             runner._planner_llm = None
             continue
 
-        repl.console.print(Markdown(plan_res["plan_markdown"]))
+        if not streamed["any"]:
+            repl.console.print(Markdown(plan_res["plan_markdown"]))
         repl.console.print(f"\n[green]✓[/green] Plan saved to [cyan]{plan_res['plan_path']}[/cyan]")
 
         try:

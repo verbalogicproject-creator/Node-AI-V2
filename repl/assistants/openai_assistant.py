@@ -229,13 +229,16 @@ class OpenAIAssistant:
         input_data: Any,
         *,
         mode: str = "chat",
+        instructions_override: Optional[str] = None,
         tools: Optional[List[Dict[str, Any]]] = None,
         previous_response_id: Optional[str] = None,
+        text_format: Optional[Dict[str, Any]] = None,
+        prompt_cache_key: Optional[str] = None,
         stream: bool = False,
     ) -> bytes:
         payload: Dict[str, Any] = {
             "model": self.MODEL,
-            "instructions": self.get_system_prompt(mode),
+            "instructions": instructions_override if instructions_override is not None else self.get_system_prompt(mode),
             "input": input_data,
             "max_output_tokens": self.MAX_TOKENS,
         }
@@ -245,6 +248,10 @@ class OpenAIAssistant:
             payload["tools"] = tools
         if previous_response_id:
             payload["previous_response_id"] = previous_response_id
+        if text_format:
+            payload["text"] = {"format": text_format}
+        if prompt_cache_key:
+            payload["prompt_cache_key"] = prompt_cache_key
         if stream:
             payload["stream"] = True
         return json.dumps(payload, ensure_ascii=True, separators=(",", ":")).encode("utf-8")
@@ -321,6 +328,88 @@ class OpenAIAssistant:
             return f"OpenAI ({self.MODEL}) request failed: {self.last_error}."
         except Exception:
             self.last_error = "provider_failed"
+            return f"OpenAI ({self.MODEL}) request failed: {self.last_error}."
+
+    def chat_responses_stream(
+        self,
+        user_message: str,
+        *,
+        instructions: Optional[str] = None,
+        text_format: Optional[Dict[str, Any]] = None,
+        previous_response_id: Optional[str] = None,
+        prompt_cache_key: Optional[str] = None,
+        on_token: Optional[Any] = None,
+    ) -> str:
+        """Stream `/v1/responses` over SSE with optional `previous_response_id`, `json_schema`, and `prompt_cache_key`."""
+        self._ensure_initialized()
+        if not self.api_available or not self._api_key:
+            return f"OpenAI ({self.MODEL}) setup failed: {self.last_error}. Run --doctor for diagnostics."
+
+        try:
+            common.assert_exact_origin(RESPONSES_URL, ORIGIN)
+            body = self._build_responses_payload(
+                user_message,
+                instructions_override=instructions,
+                previous_response_id=previous_response_id,
+                text_format=text_format,
+                prompt_cache_key=prompt_cache_key,
+                stream=True,
+            )
+            req = urllib.request.Request(
+                RESPONSES_URL,
+                data=body,
+                headers={
+                    "Accept": "text/event-stream",
+                    "Authorization": "Bearer " + self._api_key,
+                    "Content-Type": "application/json",
+                },
+                method="POST",
+            )
+            opener = self._opener or common.default_opener()
+            chunks: List[str] = []
+            resp_id: Optional[str] = None
+            with opener.open(req, timeout=self.TIMEOUT_SECONDS) as resp:
+                for raw_line in resp:
+                    line = raw_line.decode("utf-8", errors="replace").strip()
+                    if not line.startswith("data:"):
+                        continue
+                    data_str = line[5:].strip()
+                    if data_str == "[DONE]":
+                        break
+                    try:
+                        event = json.loads(data_str)
+                    except ValueError:
+                        continue
+                    etype = event.get("type", "")
+                    if etype == "response.output_text.delta":
+                        delta = str(event.get("delta") or "")
+                        if delta:
+                            chunks.append(delta)
+                            if on_token is not None:
+                                on_token(delta)
+                    elif etype in {"response.created", "response.completed"}:
+                        r_obj = event.get("response") or {}
+                        if isinstance(r_obj.get("id"), str):
+                            resp_id = r_obj["id"]
+                        if etype == "response.completed":
+                            self._record_responses_usage(r_obj)
+                            if not chunks:
+                                fallback_text, _ = self._extract_responses_output(r_obj)
+                                if fallback_text:
+                                    chunks.append(fallback_text)
+                                    if on_token is not None:
+                                        on_token(fallback_text)
+            if resp_id:
+                self.last_response_id = resp_id
+            text = "".join(chunks)
+            self.live_verified = True
+            self.last_error = None
+            return text or "(No text returned by Responses API.)"
+        except ServiceError as exc:
+            self.last_error = _ERROR_CODE_CATEGORY.get(exc.code, "provider_failed")
+            return f"OpenAI ({self.MODEL}) request failed: {self.last_error}."
+        except Exception as exc:
+            self.last_error = "network_failed" if "timed out" in str(exc).lower() else "provider_failed"
             return f"OpenAI ({self.MODEL}) request failed: {self.last_error}."
 
     def chat_agentic(self, question: str, db_conn, db_path, *, max_rounds: int = 6) -> str:

@@ -289,3 +289,56 @@ def test_nvidia_nim_streaming_emits_reasoning_and_content(monkeypatch):
     assert "".join(reasons) == "Thinking about GPUs..."
     assert opener.last_payload["chat_template_kwargs"] == {"enable_thinking": True}
     assert opener.last_payload["max_tokens"] == 16384
+
+
+def test_openai_responses_stream_supports_json_schema_cache_key_and_prev_id():
+    import json
+    from node_ai.workflows.design_interview import DESIGN_BATCH_JSON_SCHEMA
+    from repl.assistants.openai_assistant import OpenAIAssistant
+
+    sse = [
+        b'data: {"type":"response.created","response":{"id":"resp_stream_42"}}\n',
+        b'data: {"type":"response.output_text.delta","delta":"{\\"thesis\\":\\"Swiss\\","}\n',
+        b'data: {"type":"response.output_text.delta","delta":"\\"questions\\":[]}"}\n',
+        b'data: {"type":"response.completed","response":{"id":"resp_stream_42","usage":{"input_tokens":100,"output_tokens":20}}}\n',
+        b"data: [DONE]\n",
+    ]
+
+    class _FakeResp:
+        def __iter__(self):
+            return iter(sse)
+        def __enter__(self):
+            return self
+        def __exit__(self, *a):
+            return False
+
+    class _FakeOpener:
+        def __init__(self):
+            self.payload = None
+        def open(self, req, timeout=60):
+            self.payload = json.loads(req.data.decode("utf-8"))
+            return _FakeResp()
+
+    opener = _FakeOpener()
+    llm = OpenAIAssistant(model="gpt-6.1-terra", reasoning_effort="high", opener=opener)
+    llm.api_available = True
+    llm._api_key = "sk-test-offline"
+    llm._initialized = True
+
+    tokens = []
+    out = llm.chat_responses_stream(
+        "Build plan",
+        instructions="Static dev prompt",
+        text_format=DESIGN_BATCH_JSON_SCHEMA,
+        previous_response_id="resp_prev_1",
+        prompt_cache_key="node-ai-v2-design-interview-v1",
+        on_token=tokens.append,
+    )
+    assert out == '{"thesis":"Swiss","questions":[]}'
+    assert "".join(tokens) == out
+    assert llm.last_response_id == "resp_stream_42"
+    assert opener.payload["previous_response_id"] == "resp_prev_1"
+    assert opener.payload["prompt_cache_key"] == "node-ai-v2-design-interview-v1"
+    assert opener.payload["text"]["format"]["type"] == "json_schema"
+    assert opener.payload["text"]["format"]["strict"] is True
+    assert opener.payload["stream"] is True
